@@ -75,7 +75,7 @@
     },
     {
       "copies": 1,
-      "nickname": "Ponce de Leon",
+      "nickname": "Ponce de León",
       "name": "Хуан Понсе де Леон",
       "type": "exploration",
       "description": "1474–1521. Искатель источника вечной молодости",
@@ -116,7 +116,7 @@
     },
     {
       "copies": 1,
-      "nickname": "Bartolome de las Casas",
+      "nickname": "Bartolomé de las Casas",
       "name": "Бартоломе де лас Касас",
       "type": "religious",
       "description": "1484–1566. Защитник прав индейцев",
@@ -138,7 +138,7 @@
     },
     {
       "copies": 1,
-      "nickname": "Hernan Cortes",
+      "nickname": "Hernán Cortés",
       "name": "Эрнан Кортес",
       "type": "military",
       "description": "1485–1547. Завоеватель Империи Ацтеков",
@@ -159,7 +159,7 @@
     },
     {
       "copies": 1,
-      "nickname": "Juan de Sepulveda",
+      "nickname": "Juan de Sepúlveda",
       "name": "Хуан де Сепульведа",
       "type": "religious",
       "description": "1494–1573. Сторонник порабощения индейцев",
@@ -536,7 +536,7 @@
       "name": "Бенджамин Франклин",
       "type": "political",
       "description": "1706–1790. Философ, учёный и дипломат",
-      "effect": "→ +2 🔔",
+      "effect": "→ +1 🔔",
       "price": "5 🔔",
       "image": "benjamin franklin.png,50,30,100",
       "$fx": {
@@ -546,12 +546,12 @@
             "icons": [
               "bells"
             ],
-            "add": 2
+            "add": 1
           }
         ],
         "onGain": []
       },
-      "$checked": "2f641d0438"
+      "$checked": "b06d277b7c"
     },
     {
       "copies": 1,
@@ -642,7 +642,7 @@
     },
     {
       "copies": 1,
-      "nickname": "Thaddeus Kosciuszko",
+      "nickname": "Thaddeus Kościuszko",
       "name": "Тадеуш Костюшко",
       "type": "military",
       "description": "1746–1817. Военный инженер, генерал Армии США",
@@ -672,7 +672,7 @@
       "name": "Илай Витни",
       "type": "economy",
       "description": "1765–1825. Изобретатель хлопкового волокноотделителя",
-      "effect": "Бесплатно получи <i>кузницу</i> (если возможно). → +1 📦",
+      "effect": "Бесплатно получи <i>мастерскую</i> (если возможно). → +1 📦",
       "price": "2 🔔",
       "image": "eli whitney.png,50,0,100",
       "$fx": {
@@ -694,27 +694,27 @@
           }
         ]
       },
-      "$checked": "5cb3b29ddd"
+      "$checked": "f1fbfa875a"
     },
     {
       "copies": 1,
-      "nickname": "Simon Bolivar",
+      "nickname": "Simón Bolívar",
       "name": "Симон Боливар",
       "type": "military",
       "description": "1783–1830. Руководитель Войны за независимость испанских колоний",
-      "effect": "Финал: +3 ПО за каждую неоккупированную колонию, если вы патриот",
+      "effect": "Финал: +2 ПО за каждую неоккупированную колонию, если вы патриот",
       "price": "4 🔔",
       "image": "simon bolivar.png,50,80,100",
       "$fx": {
         "mods": [
           {
             "mod": "pointsPerPatriotColony",
-            "value": 3
+            "value": 2
           }
         ],
         "onGain": []
       },
-      "$checked": "cde7f475a7"
+      "$checked": "77966c3335"
     },
     {
       "copies": 1,

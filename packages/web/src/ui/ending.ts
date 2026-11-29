@@ -50,9 +50,9 @@ function history(p: number) {
 function standings(ranked: NonNullable<typeof D.over>['players']) {
   const over = D.over!, labels = [...new Set(ranked.flatMap((x) => x.parts.map((q) => q.label)))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
   const val = (x: (typeof ranked)[number], l: string) => x.parts.find((q) => q.label === l)?.value ?? 0, best = labels.map((l) => Math.max(...ranked.map((x) => val(x, l))));
-  const cols = `grid-template-columns:28px minmax(0,1fr) repeat(${labels.length},34px) 52px`;
-  const head = `<li class="ehead" style="${cols}"><span></span><span></span>${labels.map((l) => `<span title="${named(l)}">${sign(l)}</span>`).join('')}<span>${icon('vp', 20)}</span></li>`;
-  return `<ol class="erank">${head}${ranked.map((x) => `<li class="${x.qualifies ? '' : 'out'}${x.player === me ? ' me' : ''}" style="${cols}"><span class="eem">${Places.em(x.player, 28)}${x.side === 'loyalist' ? `<span class="loy" title="${t('loyalist')}">${icon('king', 11)}</span>` : ''}</span><b><span class="enm">${Places.name(x.player)}</span>${over.winners.includes(x.player) ? ` <span title="${t('ending.winner')}">${icon('winner', 17)}</span>` : ''}</b>${labels.map((l, q) => { const v = val(x, l); return `<span class="${v && v === best[q] ? 'best' : ''}">${v || '–'}</span>`; }).join('')}<strong>${x.score}</strong></li>`).join('')}</ol>`;
+  const cols = `grid-template-columns:minmax(0,1fr) repeat(${labels.length},34px) 52px`;
+  const head = `<li class="ehead" style="${cols}"><span></span>${labels.map((l) => `<span title="${named(l)}">${sign(l)}</span>`).join('')}<span>${icon('vp', 20)}</span></li>`;
+  return `<ol class="erank">${head}${ranked.map((x) => `<li class="${x.qualifies ? '' : 'out'}${x.player === me ? ' me' : ''}" style="${cols}"><b><span class="enm">${Places.name(x.player)}</span>${x.side === 'loyalist' ? ` <span title="${t('loyalist')}">${icon('king', 17)}</span>` : ''}${over.winners.includes(x.player) ? ` <span title="${t('ending.winner')}">${icon('winner', 17)}</span>` : ''}</b>${labels.map((l, q) => { const v = val(x, l); return `<span class="${v && v === best[q] ? 'best' : ''}">${v || '–'}</span>`; }).join('')}<strong>${x.score}</strong></li>`).join('')}</ol>`;
 }
 /** Shown once the sieges are told (the war box's last step). */
 export function ending() {
@@ -64,7 +64,7 @@ export function ending() {
   const why = !r.qualifies ? t('ending.kept_no') : '';
   el.className = `ending ${kind}`;
   el.innerHTML = `<div class="ebox"><figure class="epic"><img src="art/event/${e.pic}.webp" alt=""></figure><div class="etext">
-<p class="eside">${Places.em(me, 30)}${Places.name(me)} · ${t(r.side)}</p><h2>${pick(e.title)}</h2><p class="eline">${pick(e.line)}${why ? ` ${why}` : ''}</p>
+<p class="eside">${Places.name(me)} · ${t(r.side)}</p><h2>${pick(e.title)}</h2><p class="eline">${pick(e.line)}${why ? ` ${why}` : ''}</p>
 <div class="escore"><strong>${r.score}${icon('vp', 30)}</strong><span>${ordinal(place)} ${t('ending.of', { length: ranked.length })}<small>${D.year}, ${t('ending.rounds', { round: D.round })}</small></span></div>
 ${history(me)}
 ${standings(ranked)}

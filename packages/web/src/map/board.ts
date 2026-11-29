@@ -55,7 +55,7 @@ function count(v: Village, x: number, y: number) {
 /** A ship under the pointer: what is in its hold, and the infantry if it is aboard. */
 function cargoPlate(i: number, x: number, y: number) {
   const p = D.players[i], hold: Record<string, number> = p.hold, l = RES.filter((r) => hold[r]).map((r): [string, number] => [r, hold[r]]);
-  if (p.inf === 'ship') l.push(['infantry', 1]);
+  if (p.inf === 'ship') l.push(['pawn', 1]);
   const w = l.length ? l.length * 34 + 10 : 66, item = ([k, n]: [string, number], j: number) => `<svg x="${7 + j * 34}" y="2" width="15" height="15" viewBox="0 0 24 24" color="#f7f1e1">${SHAPES[k]}</svg><text x="${24 + j * 34}" y="15" font-size="14.500" font-weight="800" fill="#f7f1e1">${n}</text>`;
   return `<g transform="translate(${x - w / 2} ${y})"><rect width="${w}" height="19" rx="9.500" fill="#0f3436e6"/>${l.length ? l.map(item).join('') : `<text x="${w / 2}" y="14.500" text-anchor="middle" font-size="13" font-weight="700" fill="#f7f1e1" fill-opacity=".8">${t('board.empty')}</text>`}</g>`;
 }
@@ -114,7 +114,7 @@ function overview(sp: Spaces, at: Put, near: (c: number) => boolean) {
   const ships = new Map<number, number>();
   D.players.forEach((p, i) => {
     const mine = i === me;
-    if (typeof p.ship === 'number') {
+    if (p.ship >= 0) {
       const s = sp[`cell:${p.ship}`], hit = s?.attack && !mine, k = ships.get(p.ship) ?? 0, d = k * 12; ships.set(p.ship, k + 1);
       put(`s${i}`, p.ship, 32 + d, 32 + d, (x, y) => (hit ? halo(x + 32, y + 32, 16) : '') + dot(x + 32 + d, y + 32 + d, 16, p.color, SHAPES.ship!) + (p.damage ? `<text x="${x + 46 + d}" y="${y + 24 + d}" font-size="15" font-weight="800" fill="#ff6a52" stroke="#1c2a2a" stroke-width="3" paint-order="stroke">−${p.damage}</text>` : '') + (hit ? pill(x + 32, y + 62, pick(ACT.attack)) : ''), 5);
       if (near(p.ship) && !hit) put(`hs${i}`, p.ship, 32, 32, (x, y) => cargoPlate(i, x + 32, y + 50), 3000);
@@ -141,7 +141,8 @@ function landings(): Landing[] {
 }
 /** Starts the landing when the war is new and the map is in view; once the game is over (or loaded at war) it is all there at once. */
 function muster() {
-  const w = D.war; if (!w) { ARMY.key = ''; return; }
+  // No war (a new game, or Undo back before it): no army on the map.
+  const w = D.war; if (!w) { clearTimeout(ARMY.timer); Object.assign(ARMY, { key: '', plan: [], shown: 0, timer: 0 }); return; }
   const key = `${Sim.s.seed} ${w.tactic} ${w.pool} ${w.sieges.length}`;
   if (key !== ARMY.key) { ARMY.key = key; ARMY.plan = landings(); ARMY.shown = D.over || Sim.replay ? ARMY.plan.length : 0; clearTimeout(ARMY.timer); ARMY.timer = 0; }
   if (ARMY.shown >= ARMY.plan.length || ARMY.timer || X.reports.length || S.view !== 'map' || document.body.classList.contains('titled')) return;
@@ -168,7 +169,9 @@ const REDCOAT = Sprite.redcoat(), REFSHIP = Sprite.refShip();
 /** Everything that stands on the map now. */
 function things(sp: Spaces) {
   const o: Thing[] = [], lift = !!S.card;
-  const glow = (x: number, y: number) => `<ellipse cx="${x}" cy="${y}" rx="33" ry="13" fill="#fff08a" fill-opacity=".25" stroke="#fff08a" stroke-width="4"/>`, own = (x: number, y: number, r = 25) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.36}" fill="none" stroke="#fff" stroke-width="3.400"/>`;
+  const glow = (x: number, y: number) => `<ellipse cx="${x}" cy="${y}" rx="33" ry="13" fill="#fff08a" fill-opacity=".25" stroke="#fff08a" stroke-width="4"/>`, own = (x: number, y: number, r = 25, on = false) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.36}" fill="none" stroke="${on ? '#fff08a' : '#fff'}" stroke-width="${on ? 4.500 : 3.400}"/>`;
+  // In a move, the piece picked to move has a yellow ring.
+  const moving = D.move?.player === me && D.pending?.kind === 'move' && !Sim.busy ? B.moving().actor : null;
   const put = (id: string, c: number, dx: number, dy: number, html: (x: number, y: number) => string, z = 0, hit = false) => { if (shown && shown[c] === '0') return; const [x, y] = at(c); o.push({ id, x: x + dx, y: y + dy, z: Math.round(y + dy + z), hit, html: html(x, y) }); };
   // What lies on land that is still being painted waits for it.
   const near = (c: number) => S.hov === c || S.look === c || S.over === `cell:${c}`;
@@ -181,9 +184,9 @@ function things(sp: Spaces) {
   for (const c of D.colonies) { const s = sp[`cell:${c.cell}`]; put(`c${c.cell}`, c.cell, 32, 56, (x, y) => (s?.attack ? glow(x + 32, y + 50) : '') + SVG(x - 2, y - 6, 68, Sprite.colony(c)) + (warPlate(c, 0, 0) ? '' : roundel(x + 20, y + 52, c.owner, 24)) + (s?.attack ? pill(x + 32, y - 12, pick(ACT.attack)) : '')); /* In the war its plate stands over the soldiers around it. */ if (warPlate(c, 0, 0)) put(`w${c.cell}`, c.cell, 32, 56, (x, y) => warPlate(c, x, y)!, 2500, true); if (near(c.cell) && !warPlate(c, 0, 0)) put(`h${c.cell}`, c.cell, 32, 56, (x, y) => colonyPlate(c, x + 32, y + 57), 3000); }
   D.players.forEach((p, i) => {
     const mine = i === me;
-    if (typeof p.ship === 'number') { const s = sp[`cell:${p.ship}`], hit = s?.attack && !mine; put(`s${i}`, p.ship, 32, 54, (x, y) => (hit ? glow(x + 32, y + 52) : mine ? own(x + 32, y + 54, 30) : '') + SVG(x, y - 3, 64, Sprite.ship(i)) + (p.damage ? `<text x="${x + 10}" y="${y + 14}" font-size="17" font-weight="800" fill="#ff6a52" stroke="#1c2a2a" stroke-width="3" paint-order="stroke">−${p.damage}</text>` : '') + (hit ? pill(x + 32, y + 66, pick(ACT.attack)) : '')); if (near(p.ship) && !hit) put(`hs${i}`, p.ship, 32, 54, (x, y) => cargoPlate(i, x + 32, y + 58), 3000); }
+    if (p.ship >= 0) { const s = sp[`cell:${p.ship}`], hit = s?.attack && !mine; put(`s${i}`, p.ship, 32, 54, (x, y) => (hit ? glow(x + 32, y + 52) : mine ? own(x + 32, y + 54, 30, moving === 'ship') : '') + SVG(x, y - 3, 64, Sprite.ship(i)) + (p.damage ? `<text x="${x + 10}" y="${y + 14}" font-size="17" font-weight="800" fill="#ff6a52" stroke="#1c2a2a" stroke-width="3" paint-order="stroke">−${p.damage}</text>` : '') + (hit ? pill(x + 32, y + 66, pick(ACT.attack)) : '')); if (near(p.ship) && !hit) put(`hs${i}`, p.ship, 32, 54, (x, y) => cargoPlate(i, x + 32, y + 58), 3000); }
     // Infantry is drawn a little smaller than its 64-unit picture, with its feet where they were.
-    if (typeof p.inf === 'number') { const c = colonyAt(p.inf), s = sp[`cell:${p.inf}`], hit = s?.attack && !mine && !c; put(`i${i}`, p.inf, c ? 6 : 32, 58, (x, y) => (hit ? glow(x + 32, y + 54) : mine ? own(x + (c ? 6 : 32), y + (c ? 52 : 57), c ? 14 : 16) : '') + SVG(x + (c ? -18 : 5), y + 9, c ? 48 : 54, Sprite.infantry(i)) + (hit ? pill(x + 32, y + 68, pick(ACT.attack)) : ''), 2); }
+    if (typeof p.inf === 'number') { const c = colonyAt(p.inf), s = sp[`cell:${p.inf}`], hit = s?.attack && !mine && !c; put(`i${i}`, p.inf, c ? 6 : 32, 58, (x, y) => (hit ? glow(x + 32, y + 54) : mine ? own(x + (c ? 6 : 32), y + (c ? 52 : 57), c ? 14 : 16, moving === 'infantry') : '') + SVG(x + (c ? -18 : 5), y + 9, c ? 48 : 54, Sprite.infantry(i)) + (hit ? pill(x + 32, y + 68, pick(ACT.attack)) : ''), 2); }
   });
   muster();
   const men = new Map<number, number>(), last = ARMY.plan[ARMY.shown - 1];
@@ -202,11 +205,20 @@ function things(sp: Spaces) {
   return o;
 }
 /** A thin pale outline, so that a bare pictogram reads on water and on land alike. */
+/** Where a colony can be founded: a stake in the ground with a waving swallowtail pennant in the player's colour, its shadow at the foot. */
+const siteFlag = (x: number, y: number) => {
+  const c = D.players[me]?.color ?? '#c9a43a';
+  return `<g class="site" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><ellipse cx="0" cy="12" rx="5" ry="1.800" fill="#0005"/>`
+    + `<path d="M0 12V-10" stroke="#2b1a0c" stroke-width="2.400" stroke-linecap="round"/><path d="M0 12V-10" stroke="#8a5a2b" stroke-width="1" stroke-linecap="round"/>`
+    + `<path d="M1-9.500q4-2 7.500 0t7 0l-2.800 4.300 2.800 4.300q-3.500 2-7 0t-7.500 0Z" fill="${c}" stroke="#fff" stroke-width="1.100" stroke-linejoin="round"/>`
+    + `<path d="M1-9.500q4-2 7.500 0t7 0l-2.800 4.300 2.800 4.300q-3.500 2-7 0t-7.500 0Z" fill="url(#billow)" opacity=".6"/>`
+    + `<circle cx="0" cy="-10.600" r="1.600" fill="#e8c35a" stroke="#2b1a0c" stroke-width=".7"/></g>`;
+};
 const HALO = '<defs><filter id="halo" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.200" result="d"/><feFlood flood-color="#f7f1e1" flood-opacity=".9"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
 $('defs').innerHTML = DEFS + HALO;
 /** An element on the map and the thing it last showed. */
 interface Shown { el: HTMLDivElement; q?: Thing; gone?: number }
-const layer = document.querySelector<HTMLElement>('.sprites')!, paths = document.querySelector<SVGSVGElement>('svg.paths')!, above = document.querySelector<SVGSVGElement>('svg.paths.top')!, sprites = new Map<string, Shown>();
+const layer = document.querySelector<HTMLElement>('.sprites')!, paths = document.querySelector<SVGSVGElement>('svg.paths')!, above = document.querySelector<SVGSVGElement>('svg.paths.high')!, sprites = new Map<string, Shown>();
 /** Keeps the elements in step with the game. Only what changed is drawn again. */
 function draw(fade = false) {
   resize();
@@ -246,6 +258,8 @@ function reach() {
   // A decision that is answered by a cell on the map (where the ship starts, a free colony, a refuge): its cells are marked.
   const pick = PICK.has(Sim.kind() ?? '') ? new Set(Sim.legal().map((c) => c.cell).filter((c): c is number => typeof c === 'number')) : null;
   if (!S.card && !mv && !pick) { if (paths.innerHTML) paths.innerHTML = ''; if (above.innerHTML) above.innerHTML = ''; return; }
+  // Until the map is laid out (a game opened straight into a move), its points are not known yet: drawn on the next frame that has them.
+  if (!Number.isFinite(B.stage.point(0, 0)[0])) return;
   const sp = S.card ? Places.spaces(S.card) : {}, pt = (x: number, y: number) => B.stage.point(x, y).slice(0, 2).map((v) => v.toFixed(1)).join(' '), quad = (c: number, q = 0) => { const [x, y] = at(c); return `M${pt(x + q, y + q)}L${pt(x + 64 - q, y + q)}L${pt(x + 64 - q, y + 64 - q)}L${pt(x + q, y + 64 - q)}Z`; };
   const sea = new Set<number>(), foot = new Set<number>(), closed = new Set<number>();
   if (pick) for (const c of pick) sea.add(c);
@@ -255,18 +269,39 @@ function reach() {
   // The cell under the pointer: the way there, or the closed land it would explore.
   const over = S.over ?? '', h = over.startsWith('cell:') ? +over.slice(5) : null, way = h === null ? undefined : mv?.ways.get(h);
   const o: Partial<Opt>[] | null | undefined = h === null ? null : pick ? (pick.has(h) ? [{}] : null) : mv ? (way ? [{ path: way.path }] : closed.has(h) ? [{}] : null) : sp[over]?.options;
-  const go = o?.find((q) => q.path?.length), inf = typeof P.inf === 'number' ? P.inf : P.ship, from = mv ? (mv.move.token === 'ship' ? P.ship : inf) : go?.a === 'moveInfantry' ? inf : P.ship;
-  const sites = mv ? [...mv.ways].filter(([c, n]) => n.foot && !map.colonyProblem(Sim.s, c)).map(([c]) => c) : Object.entries(sp).filter(([id, s]) => id.startsWith('cell:') && s.site).map(([id]) => +id.slice(5)), flag = (c: number) => { const [x, y] = at(c), [a, b2] = B.stage.point(x + 50, y + 16); return `<g transform="translate(${a.toFixed(1)} ${b2.toFixed(1)})"><path d="M0 12V-9" stroke="#3a2614" stroke-width="2"/><path d="M1-9h11l-3 4 3 4H1Z" fill="#fff08a" stroke="#3a2614" stroke-width="1.200"/></g>`; };
-  // The closed land to explore, and the pointer over it, are marked over the clouds.
-  const hit = o?.length && h !== null ? `<path d="${quad(h, 3)}" fill="#fff08a" fill-opacity=".4" stroke="#fff" stroke-width="3.500" stroke-linejoin="round"/>` : '', up = h !== null && !D.open[h];
-  above.innerHTML = area(closed, 'closed') + (up ? hit : '');
-  paths.innerHTML = area(sea, 'sea') + area(foot, 'foot') + (up ? '' : hit) + sites.map(flag).join('') + (go?.path ? `<polyline points="${[from, ...go.path].map((c: number) => { const [x, y] = at(c); return pt(x + 32, y + 32); }).join(',')}" class="way"/>` : '') + (mv ? cost(way, true) : go ? cost(Places.wayOf(go as Opt), false) : '');
+  const go = o?.find((q) => q.path?.length), inf = typeof P.inf === 'number' ? P.inf : P.ship, from = mv ? (mv.actor === 'ship' ? P.ship : inf) : go?.a === 'moveInfantry' ? inf : P.ship;
+  const sites = mv ? [...mv.ways].filter(([c, n]) => n.foot && !map.colonyProblem(Sim.s, c)).map(([c]) => c) : Object.entries(sp).filter(([id, s]) => id.startsWith('cell:') && s.site).map(([id]) => +id.slice(5)), flag = (c: number) => { const [x, y] = at(c), [a, b2] = B.stage.point(x + 50, y + 16); return siteFlag(a, b2); };
+  // The closed land to explore is marked over the clouds, a tile at a time, each with a spyglass; the tile under the pointer is lit whole.
+  const tile = h !== null && closed.has(h) ? D.frag[h] : null, hit = o?.length && h !== null && tile === null ? `<path class="aim" d="${quad(h, 4)}"/>` : '', up = h !== null && !D.open[h];
+  const tiles = (mv?.frags ?? []).map((f) => { const cells = new Set<number>(); D.frag.forEach((x, c) => { if (x === f) cells.add(c); }); return { f, cells }; });
+  const glass = ({ f, cells }: { f: number; cells: Set<number> }) => { let sx = 0, sy = 0; for (const c of cells) { const [x, y] = at(c); sx += x + 32; sy += y + 32; } const [a, b] = B.stage.point(sx / cells.size, sy / cells.size), on = f === tile, r = on ? 17 : 14, k = D.settings.move.explore;
+    // The tile under the pointer: what exploring it costs on the spyglass, and what it does under it.
+    return `<g class="glass${on ? ' on' : ''}" transform="translate(${a.toFixed(1)} ${b.toFixed(1)})"><circle r="${r}"/><svg x="${-r * 0.6}" y="${-r * 0.6}" width="${r * 1.2}" height="${r * 1.2}" viewBox="0 0 24 24">${SHAPES.explore}</svg>${on && mv ? `<g class="due" transform="translate(${r * 0.78} ${-r * 0.78})"><circle r="8.500"/><text y="3.800">${k}</text></g>${tag(t('board.explore'), r + 13)}` : ''}</g>`; };
+  above.innerHTML = tiles.map(({ f, cells }) => area(cells, f === tile ? 'closed on' : 'closed')).join('') + tiles.map(glass).join('') + (up ? hit : '');
+  // The way: a line from the piece to the cell, with each step's points on the cells it passes; on the cell it ends, what it costs in all and the points left after.
+  const w = mv ? way : go ? Places.wayOf(go as Opt) : undefined, line = go?.path ? [from, ...go.path].map((c: number) => { const [x, y] = at(c); return pt(x + 32, y + 32); }) : null;
+  const end = line && w ? `<g class="goal" transform="translate(${line[line.length - 1]})"><circle r="13"/><text y="5">${w.costs.reduce((n, k) => n + k, 0)}</text>${rest(w.left, 26)}</g>` : '';
+  // Over a tile to explore, the part of the map the piece stands in is outlined, as that is what the tile must border (rule M-5); from Europe, the piece's own cell.
+  const at0 = mv ? (mv.actor === 'ship' ? P.ship : P.inf) : null, own = tile !== null && typeof at0 === 'number' ? (D.frag[at0]! >= 0 ? new Set(D.frag.flatMap((x, c) => (x === D.frag[at0] ? [c] : []))) : new Set([at0])) : null;
+  paths.innerHTML = area(sea, 'sea') + area(foot, 'foot') + (own ? area(own, 'home') : '') + (up ? '' : hit) + sites.map(flag).join('') + (line ? `<polyline points="${line.join(',')}" class="way-under"/><polyline points="${line.join(',')}" class="way"/>` : '') + cost(w) + end;
 }
-/* What the way costs: each step's points on the cell it enters; on a move, also the points spent of those there were at its end (an agent in hand says it in the bubble by the pointer). */
-function cost(w: Way | undefined, total: boolean) {
+/* What the way costs: each step's points in a small circle in the middle of the cell it passes; the cell it ends on shows the whole cost instead. */
+function cost(w: Way | undefined) {
   if (!w?.path.length) return '';
-  const spot = (c: number, dy: number) => { const [x, y] = at(c), [a, b] = B.stage.point(x + 32, y + 32 + dy); return `translate(${a.toFixed(1)} ${b.toFixed(1)})`; }, spent = w.costs.reduce((n, k) => n + k, 0);
-  return w.path.map((c, i) => `<g class="pace" transform="${spot(c, 0)}"><circle r="10"/><text y="4.500">${w.costs[i]}</text></g>`).join('') + (total ? `<g class="spent" transform="${spot(w.c, -26)}"><rect x="-21" y="-12" width="42" height="24" rx="12"/><text y="5">${spent}/${spent + w.left}</text></g>` : '');
+  const spot = (c: number) => { const [x, y] = at(c), [a, b] = B.stage.point(x + 32, y + 32); return `translate(${a.toFixed(1)} ${b.toFixed(1)})`; };
+  return w.path.slice(0, -1).map((c, i) => `<g class="pace" transform="${spot(c)}"><circle r="8"/><text y="3.800">${w.costs[i]}</text></g>`).join('');
+}
+/** A small tag `dy` below a mark on the map: the points left after a move, or what the mark does. */
+const tag = (s: string, dy: number) => { const w = s.length * 6.4 + 16; return `<g class="rest" transform="translate(0 ${dy})"><rect x="${-w / 2}" y="-9" width="${w}" height="18" rx="9"/><text y="4">${s}</text></g>`; };
+const rest = (n: number, dy: number) => tag(t('board.left', { n }), dy);
+/** What the pointer over cell `c` would do in a move, said in the bubble by it: the points it costs of those left, or null. */
+function tip(c: number): string | null {
+  const m = B.moving(), w = m.ways.get(c), ship = m.actor === 'ship';
+  // The points are on the cell itself; the bubble only names what is not plain going there.
+  if (w) return w.foot && ship ? `<b>${t('places.land_infantry')}</b>` : null;
+  const other = ship ? (typeof P.inf === 'number' ? P.inf : null) : P.ship;
+  if (other === c && B.canPick(ship ? 'infantry' : 'ship')) return `<b>${t(ship ? 'board.use_pawn' : 'board.use_ship')}</b>`;
+  return null;
 }
 /* Bonus resources lie on the ground: painted once into their own layer of the map. */
 let grounded = '';
@@ -288,7 +323,9 @@ async function edge() {
   q.fillStyle = '#f6e2ae'; q.fillRect(0, 5.8 * k, 8, 1.35 * k);
   const p = g.createPattern(h, 'repeat')!; p.setTransform(new DOMMatrix().rotate(38).scale(1 / k));
   const ring = (a: number, r: number, w: number, style: string | CanvasPattern, alpha: number) => { g.globalAlpha = alpha; g.strokeStyle = style; g.lineWidth = w; g.beginPath(); g.roundRect(a, a, S - a * 2, S - a * 2, r); g.stroke(); };
-  if (B.grid) { g.globalAlpha = 0.2; g.strokeStyle = '#fff'; g.beginPath(); for (let i = 64; i < S; i += 64) { g.moveTo(i, 0); g.lineTo(i, S); g.moveTo(0, i); g.lineTo(S, i); } g.stroke(); }
+  // The one cell grid, in the plane above the clouds, so that everything on the map (land, clouds, marks) is seen against the same lines.
+  const l = document.querySelector<HTMLCanvasElement>('canvas.grid')!; l.width = l.height = B.grid ? S * k : 0;
+  if (B.grid) { const e = l.getContext('2d')!; e.scale(k, k); e.globalAlpha = 0.2; e.strokeStyle = '#fff'; e.beginPath(); for (let i = 64; i < S; i += 64) { e.moveTo(i, 0); e.lineTo(i, S); e.moveTo(0, i); e.lineTo(S, i); } e.stroke(); }
   for (let i = 0; i < 30; i++) { const a = 62 - i * 2, m = (1 - i / 30) ** 0.9; ring(a, 29 + i, 2.1, p, 0.46 * m); ring(a, 29 + i, 2.1, '#bfe3ea', 0.06 * m); }
   ring(64, 28, 1.7, '#f6dfa4', 0.72);
   g.globalAlpha = 0.72; g.font = '700 24px "Alegreya SC"'; g.letterSpacing = '6px'; g.textAlign = 'center'; g.fillStyle = '#fbeecb'; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#124468';
@@ -375,19 +412,28 @@ function clouds() {
   const box: [number, number, number, number] | null = changed.length ? [(Math.min(...xs) - 1) * 64, (Math.min(...ys) - 1) * 64, (Math.max(...xs) + 2) * 64, (Math.max(...ys) + 2) * 64] : null;
   drawClouds(document.querySelector<HTMLCanvasElement>('canvas.clouds')!, devicePixelRatio > 1 ? 2.6 : 2, box);
 }
-/** The token on the move: where it can still go, the closed fragments it could explore, and the legal choices; kept for the move and the length of the log. */
-interface Moving { move: Move; n: number; ways: Map<number, Way>; frags: number[]; legal: Opt[] }
+/** The piece picked to move (`actor`, the engine's token unless the other was picked): where it can still go, the closed fragments it could explore, and the legal choices; kept for the move, the piece and the length of the log. */
+interface Moving { move: Move; n: number; actor: 'ship' | 'infantry'; ways: Map<number, Way>; frags: number[]; legal: Opt[] }
 let moved: Moving | null = null, cam: Stage | null = null;
 const B = {
   ground, view, VIEW, look,
   /** Lean as far as this while the tilt follows the zoom, whatever the person chose; null gives their choice back. */
-  lean(x: number | null) { lean = x; if (cam) look(); }, draw, edge, land, bubble, terrain,
+  lean(x: number | null) { lean = x; if (cam) look(); }, draw, edge, land, bubble, terrain, tip,
   /** The cell grid, with the names of columns and rows. */
   get grid() { return Options.grid; }, set grid(v: boolean) { Options.grid = v; keepOptions(); },
   /** Pan, zoom and tilt of the map, once it is open. */
   get stage(): Stage { if (!cam) throw new Error('the map is not open yet'); return cam; },
   /** Where the token on the move can still go, and what it could uncover. Only asked during a move, which always has its token and points. */
-  moving(): Moving { const move = D.move!; if (moved?.move === move && moved.n === Sim.s.log.length) return moved; const l: Opt[] = Sim.legal(); moved = { move, n: Sim.s.log.length, ways: Places.ways(move.token, move.points), frags: l.filter((c) => c.c === 'explore').map((c): number => c.frag), legal: l }; return moved; },
+  moving(): Moving {
+    const move = D.move!, actor = S.actor && B.canPick(S.actor) ? S.actor : move.token;
+    if (moved?.move === move && moved.n === Sim.s.log.length && moved.actor === actor) return moved;
+    const l: Opt[] = Sim.legal(), from = actor === 'ship' ? P.ship : P.inf;
+    // The other piece explores as the engine would let it once it takes over the points.
+    const frags = actor === move.token ? l.filter((c) => c.c === 'explore').map((c): number => c.frag) : move.points >= D.settings.move.explore && typeof from === 'number' ? map.explorable(Sim.s, from) : [];
+    moved = { move, n: Sim.s.log.length, actor, ways: Places.ways(actor, move.points), frags, legal: l }; return moved;
+  },
+  /** Whether this piece may be picked to move now: the engine's token always, the other when it may take over the points. */
+  canPick(k: 'ship' | 'infantry') { return D.move?.token === k || (k === 'infantry' ? typeof P.inf === 'number' : true) && Sim.legal().some((c) => c.c === 'switch'); },
   fit() { resize(); const a = view.auto ? 0 : view.tilt, S = SIZE(); B.stage.frame(0, 0, S, S, [70 - a, 0, 150 - a * 3, 0]); },
   /** The whole inner map between the top line and the hand. */
   home() { resize(); const z = Math.max(0.05, Math.min(innerWidth / 900, (innerHeight - 200) / 715)), m = SIZE() / 2; B.stage.frame(m - innerWidth / 2 / z, m - innerHeight / 2 / z, m + innerWidth / 2 / z, m + innerHeight / 2 / z); const [x, , k] = B.stage.get(); B.stage.set([x, innerHeight / 2 - (m + 8) * k - 4, k]); },

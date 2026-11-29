@@ -24,7 +24,7 @@ export const agentBase = (nick: string) => (NATIVE_IDS.has(toId(nick)) ? toId(ni
 /** A card's printed text as checked against its effect: its non-empty parts joined. */
 export const printedText = (...parts: string[]) => parts.map((p) => String(p ?? '').trim()).filter(Boolean).join(' / ');
 
-export const toId = (s: string) => s.toLowerCase().replace(/[’'`]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+export const toId = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'`]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const title = (s: string) => { const t = s.replace(/_/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 const EDU: Record<string, Education> = { '👒': 0, '📖': 1, '🎓': 2 };
 const ICONS: Record<string, Icon> = { '🐟': 'food', '🪵': 'timber', '🌿': 'crops', '📦': 'goods', '🪙': 'silver' };

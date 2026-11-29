@@ -43,6 +43,26 @@ export function findLoyalist(s: State): number | null {
   const order = rebelOrder(s), last = order.at(-1)!;
   return s.def.settings.war.noLoyalistOnTie && loyalistTie(s, order) ? null : last;
 }
+/**
+ * War-path (`war.nativeWarPath`): every settlement at `hostileFrom` or more sends 🟥 equal to its population to the patriot colony nearest to it
+ * (ties by turn order). Cubes per colony cell. `o` overrides a tribe's hostility or a settlement's population, for weighing a gift or an attack.
+ */
+export function warParties(s: State, loyalist: number | null, o: { hostility?: (tribe: string) => number; pop?: (n: number) => number } = {}): Map<number, number> {
+  const out = new Map<number, number>(), from = s.def.settings.war.hostileFrom, n = s.players.length, order = (p: number) => (p - s.first + n) % n;
+  for (const z of s.settlements) {
+    if (!z.alive || (o.hostility?.(z.tribe) ?? s.hostility[z.tribe]) < from) continue;
+    const pop = o.pop?.(z.n) ?? z.pop;
+    if (pop <= 0) continue;
+    let best: { cell: number; owner: number } | null = null, d = Infinity;
+    for (const c of s.colonies) {
+      if (c.owner === loyalist) continue;
+      const k = distance(s, z.cell, c.cell);
+      if (k < d || (k === d && best && order(c.owner) < order(best.owner))) { d = k; best = c; }
+    }
+    if (best) out.set(best.cell, (out.get(best.cell) ?? 0) + pop);
+  }
+  return out;
+}
 /** Whether the two least rebellious players tie on 🔔, ✝️ and 🟡 alike, so that only the turn order would tell them apart (W-2). */
 export function loyalistTie(s: State, order = rebelOrder(s)): boolean {
   const a = s.players[order.at(-1)!], b = s.players[order.at(-2)!];
@@ -51,11 +71,11 @@ export function loyalistTie(s: State, order = rebelOrder(s)): boolean {
 
 task('warStart', (s, t) => {
   const set = s.def.settings.war, order = rebelOrder(s), loyalist = findLoyalist(s), n = s.players.length;
-  const id = s.tacticDeck.pop()!, first = loyalist ?? order[0];
+  const id = s.tacticDeck.pop()!, first = loyalist ?? s.first; // with no loyalist, the first player starts (DD-161)
   const turn = s.players.map((_, k) => (first + k) % n);
   s.war = { loyalist, tactic: id, pool: 0, order, turn, sieges: [], hands: {}, gained: {}, swapped: {}, supply: { militia: set.militiaCards, mercenary: set.mercenaryCards } };
   const eff = tactic(s);
-  const hostile = count(s.settlements, (x) => x.alive && s.hostility[x.tribe] >= set.hostileFrom);
+  const hostile = set.nativeWarPath ? 0 : count(s.settlements, (x) => x.alive && s.hostility[x.tribe] >= set.hostileFrom);
   s.war.pool = s.ref + hostile * set.hostileCubes + (eff.t === 'cubes' ? eff.add : 0);
   // Every colony has its slot, numbered in founding order: the patriots' from the most rebellious, then the loyalist's.
   // The table plays the sieges from the loyalist's colony 1, clockwise; no siege changes another, so the order changes no result.
@@ -67,6 +87,8 @@ task('warStart', (s, t) => {
     const each = Math.floor(s.war.pool / targets.length), rest = s.war.pool % targets.length;
     targets.forEach((x, k) => { x.cubes = each + (k < rest ? 1 : 0); });
   }
+  // War-path: the hostile settlements' warriors join the siege of the patriot colony nearest to each.
+  if (set.nativeWarPath) for (const [cell, n] of warParties(s, loyalist)) { const x = s.war.sieges.find((y) => y.cell === cell)!; x.cubes += n; s.war.pool += n; }
   // Who declared independence (20 🔔 or more) and everyone's bells, for telling why the war began and why the loyalist sides with the King.
   // `tie`: the fewest 🔔, ✝️ and 🟡 were tied, so nobody sides with the King.
   const tie = loyalist === null && hasLoyalist(s) && !s.players.every((p) => p.bells >= set.bells);

@@ -1,8 +1,10 @@
 import type { State } from '@col/engine';
-import { buildingDefence, findLoyalist, hasLoyalist, rebelOrder, scorePlayer, util } from '@col/engine';
+import { buildingDefence, findLoyalist, hasLoyalist, rebelOrder, scorePlayer, util, warParties } from '@col/engine';
 import { holdChance } from './war.ts';
 
-export interface Change { strength?: number; ref?: number; gold?: number; /** Defence of one more colony. */ colony?: number; /** Building defence added to every colony. */ defence?: number }
+export interface Change { strength?: number; ref?: number; gold?: number; /** Defence of one more colony. */ colony?: number; /** Building defence added to every colony. */ defence?: number;
+  /** War-path: a tribe's hostility or a settlement's population as if changed, by a gift, a preaching or an attack. */
+  natives?: Parameters<typeof warParties>[2] }
 export interface Forecast {
   points: number; qualifies: number;
   /** How far the easiest colony is from being safe, 0 to 1. Building a defence pays off only at the end. */
@@ -34,7 +36,7 @@ export function outlook(s: State, collections: string[][], p: number, loyalist: 
   const set = s.def.settings, pl = s.players[p], n = s.players.length;
   const mine = s.colonies.filter((c) => c.owner === p);
   const rate = Math.max(n * 0.7, s.ref / Math.max(1, s.round));
-  const hostile = s.settlements.reduce((k, z) => k + (z.alive && s.hostility[z.tribe] >= set.war.hostileFrom ? set.war.hostileCubes : 0), 0);
+  const hostile = set.war.nativeWarPath ? 0 : s.settlements.reduce((k, z) => k + (z.alive && s.hostility[z.tribe] >= set.war.hostileFrom ? set.war.hostileCubes : 0), 0);
   const pool = Math.max(0, s.ref + hostile + (o.ref ?? 0) + rate * rounds);
   const targets = s.colonies.filter((c) => c.owner !== loyalist).length + (o.colony !== undefined && p !== loyalist ? 1 : 0);
   const power = (q: number) => (collections[q] ?? []).reduce((k, c) => k + cardPower(s, c), 0);
@@ -57,6 +59,10 @@ export function outlook(s: State, collections: string[][], p: number, loyalist: 
   const build = buildingDefence(s, p).reduce((k, b) => k + b.value, 0) + (o.defence ?? 0);
   const base = mine.map((c) => set.war.baseDefence + s.def.terrain[s.map.terrain[c.cell]!].defence + build);
   if (o.colony !== undefined) base.push(set.war.baseDefence + build + o.colony);
+  // War-path: the warriors of hostile settlements come on top at the colony nearest to them.
+  const parties = set.war.nativeWarPath ? warParties(s, loyalist, o.natives) : null;
+  const party = mine.map((c) => (parties?.get(c.cell) ?? 0) * set.war.refStrength);
+  if (o.colony !== undefined) party.push(0);
   if (!base.length) return { points: 0, qualifies: 0, progress: 0 };
   const civ = (collections[p] ?? []).filter((c) => c !== '?' && !util.isMilitary(s, c)).length;
   const allies = s.settlements.filter((z) => z.alive && z.ally === p).length * set.war.allyCubes;
@@ -69,7 +75,7 @@ export function outlook(s: State, collections: string[][], p: number, loyalist: 
   const progress = Math.min(1, (strongest + free + paid) / threat);
   for (const e of NOISE) {
     const attack = cubes * set.war.refStrength + foe / Math.max(1, targets) * 1.5 + 0.7 + e * (0.4 + cubes * 0.12);
-    const needs = base.map((b) => Math.max(0, attack - b)).sort((a, b) => a - b);
+    const needs = base.map((b, i) => Math.max(0, attack + party[i] - b)).sort((a, b) => a - b);
     let best = -1, bq = 0;
     for (let h = 0; h <= needs.length; h++) {
       // Defend the h easiest colonies; the rest are left to luck.

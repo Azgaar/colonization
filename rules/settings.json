@@ -1,7 +1,8 @@
 {
   "players": {
     "min": 1,
-    "max": 5
+    "max": 5,
+    "startGold": 5
   },
   "hand": {
     "size": 5
@@ -46,7 +47,7 @@
     "costPer": "operation"
   },
   "explore": {
-    "diagonal": false
+    "diagonal": true
   },
   "hold": {
     "size": 4,
@@ -109,16 +110,21 @@
     "preachMin": 0,
     "afterAttack": 5,
     "giftResource": "any",
-    "giftByPrice": true
+    "giftByPrice": true,
+    "settlementDefence": 1,
+    "populationDefends": false
   },
   "activation": {
     "giftMaxHostility": 2,
     "raidMinHostility": 4,
-    "gift": 1
+    "gift": 1,
+    "everyRound": false,
+    "pressure": 0
   },
   "raid": {
     "resources": 2,
-    "stoppedBy": "stockade"
+    "stoppedBy": "fort",
+    "keptBy": "stockade"
   },
   "production": {
     "emptyMeans": "noToken"
@@ -153,7 +159,8 @@
     "tokenBonus": 1,
     "baseDefence": 1,
     "loyalistFrom": 3,
-    "noLoyalistOnTie": true
+    "noLoyalistOnTie": true,
+    "nativeWarPath": true
   },
   "score": {
     "patriotColony": 6,

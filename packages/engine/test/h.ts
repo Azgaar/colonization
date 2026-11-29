@@ -23,6 +23,8 @@ export function game(n = 2, d = def): State {
   while (s.pending!.kind === 'startCell') applyInPlace(s, { c: 'start', cell: at(0, 2 * s.pending!.player) });
   s.first = 0;
   s.current = 0;
+  // Card tests count gold from 0; the starting gold (settings.players.startGold) has its own test.
+  for (const p of s.players) p.gold = 0;
   world(s, {});
   turn(s, 0);
   return s;

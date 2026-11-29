@@ -3,6 +3,7 @@ import { RESOURCES, type ChoiceOption, type Node, type Resource } from '@col/dat
 import { $, art, cap, cellName, colonyName, D, me, P, pick, settlementAt, t, table as words } from '../data.ts';
 import { icon } from '../icons.ts';
 import { Places } from '../places.ts';
+import { Board } from '../map/board.ts';
 import { Sim, type Entry, type Opt, type Pending } from '../sim.ts';
 import { S, X } from '../state.ts';
 import { Texts, trait } from '../texts.ts';
@@ -12,7 +13,7 @@ import { goods } from './goods.ts';
 import { bigCard, btn, choice, name, panel, res } from './kit.ts';
 import { results } from './reports.ts';
 import { holdChance as holdOdds } from './war.ts';
-import { back, banner, card, chance, colorOf, crest, fight, frontLines, isAgents, lines, men, odds, stage, strongest, warPower } from './siege.ts';
+import { back, banner, card, chance, colorOf, fight, frontLines, isAgents, lines, men, odds, stage, strongest, warPower } from './siege.ts';
 /** How a choice looks on a button: a picture, a title and a line under it. */
 interface Face { img?: string; title: string; sub?: string }
 /** What a decision shows: a panel, a bar over the map, or a large card. */
@@ -37,7 +38,7 @@ export function look(c: Opt, d: Pending): Face {
   if (c.r) return { title: `${c.n ? `${c.n} × ` : ''}${res(c.r)}`, sub: c.from ? t(c.from === 'wh' ? 'warehouse' : 'hold') : '' };
   if (c.settlement) return { img: art.tribe(D.settlements[c.settlement - 1].tribe), title: pick(D.names.tribes[D.settlements[c.settlement - 1].tribe]) };
   if (c.cell !== undefined) return { title: where(c.cell) };
-  if (c.player !== undefined) return { title: `${Places.em(c.player, 24)} ${name(c.player)}` };
+  if (c.player !== undefined) return { title: name(c.player) };
   if (c.n !== undefined) return { title: String(c.n) };
   if (c.c === 'pay' && d.gold !== undefined) { const r: Resource = d.res; return { title: pick(WORD.pay), sub: Places.plus(-(d.kind === 'boycott' ? d.gold * P.wh[r] : d.gold), 'gold', 16) }; }
   if (c.c === 'refuse' && d.ref) return { title: pick(WORD.refuse), sub: `${Places.plus(d.ref, 'ref', 16)}${d.bells ? ` ${Places.plus(d.bells, 'bells', 16)}` : ''}` };
@@ -75,8 +76,11 @@ const might = (card: string, c: Combat, side: 'a' | 'd') => { const kind = side 
 const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
   move(d, legal) {
     const m = D.move; if (!m) return '';
-    const ship = m.token === 'ship', has = (k: string) => legal.some((c) => c.c === k);
-    return { bar: true, html: `<span class="ttl">${t(ship ? 'ship' : 'infantry')}: <b>${m.points}</b> ${t('decisions.points_left', { n: m.points })}</span><span class="tip">${[t('decisions.click_lit'), has('explore') ? t('decisions.click_clouds') : ''].filter(Boolean).join(', ')}</span>${has('cargo') ? btn(t('decisions.load_unload'), choice({ c: 'cargo' }), 'hot') : ''}${has('embark') ? btn(t('decisions.take_infantry'), choice({ c: 'embark' })) : ''}${has('switch') ? btn(t(ship ? 'act.moveInfantry' : 'act.moveShip'), choice({ c: 'switch' })) : ''}${btn(t('decisions.end_move'), choice({ c: 'end' }), 'go')}` };
+    const mv = Board.moving(), actor = mv.actor, ship = actor === 'ship', has = (k: string) => k === 'explore' ? mv.frags.length > 0 : legal.some((c) => c.c === k);
+    // Which piece moves: the ship or the pawn, when the pawn stands on the map. Picking is free; the piece picked takes over the points when it moves.
+    const who = (k: 'ship' | 'infantry') => { const on = actor === k; return `<button class="who${on ? ' on' : ''}" ${on ? 'aria-pressed="true"' : Board.canPick(k) ? `data-actor="${k}"` : 'disabled'} title="${t(k === 'ship' ? 'board.use_ship' : 'board.use_pawn')}">${icon(k === 'ship' ? 'ship' : 'pawn', 20)}${t(k)}</button>`; };
+    const pieces = typeof P.inf === 'number' ? `<span class="whos">${who('ship')}${who('infantry')}</span>` : `<span class="ttl">${icon(ship ? 'ship' : 'pawn', 20)} ${t(ship ? 'ship' : 'infantry')}:</span>`;
+    return { bar: true, html: `${pieces}<span class="ttl"><b>${m.points}</b> ${t('decisions.points_left', { n: m.points })}</span><span class="tip">${[t('decisions.click_lit'), has('explore') ? t('decisions.click_clouds') : ''].filter(Boolean).join(', ')}</span>${has('cargo') ? btn(t('decisions.load_unload'), choice({ c: 'cargo' }), 'hot') : ''}${has('embark') ? btn(t('decisions.take_infantry'), choice({ c: 'embark' })) : ''}${btn(t('decisions.end_move'), choice({ c: 'end' }), 'go')}` };
   },
   cargo() {
     X.cargo ??= { wh: { ...P.wh }, hold: { ...P.hold }, was: { ...P.hold } };
@@ -109,8 +113,8 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
     const myLines = [...lines([...mine.parts.filter((p) => !isAgents(p)), ...(picked.length ? [{ label: 'cards', value: picked.length }] : [])]), ...(agents ? [{ label: t('battle.agents'), value: agents }] : [])];
     const theirLines = [...lines(theirs.parts.filter((p) => !isAgents(p) && p.label !== 'cards')), ...(played ? [{ label: t('battle.agents'), value: played }] : []), ...(unseen ? [{ label: t('battle.agents'), value: `+0–${most}`, hid: true }] : [])];
     const tribe = c.target === 'settlement' ? settlementAt(c.cell)?.tribe : undefined;
-    const left = banner(colorOf(me), crest(me), name(me), total, false, myLines);
-    const right = banner(foe === null ? '#6b4a2b' : colorOf(foe), foe === null ? `<img class="screst" src="${tribe ? art.tribe(tribe) : ''}" alt="">` : crest(foe), foe === null ? (tribe ? pick(D.names.tribes[tribe]) : '') : name(foe), known, unseen > 0, theirLines);
+    const left = banner(colorOf(me), '', name(me), total, false, myLines);
+    const right = banner(foe === null ? '#6b4a2b' : colorOf(foe), foe === null ? `<img class="screst" src="${tribe ? art.tribe(tribe) : ''}" alt="">` : '', foe === null ? (tribe ? pick(D.names.tribes[tribe]) : '') : name(foe), known, unseen > 0, theirLines);
     const mineRow = [...(side === 'a' ? [c.card] : []), ...picked].map((k) => card(k, { w: 62, power: might(k, c, side) })).join('');
     const theirRow = (side === 'd' ? card(c.card, { w: 62, power: played }) : '') + Array.from({ length: Math.min(unseen, 6) }, () => back(foe, 50)).join('');
     const hand = P.hand.map((h, i) => (legal.some((q) => q.card === h) ? card(h, { button: true, power: might(h, c, side), cls: X.sel.includes(i) ? ' sel' : '', attrs: `data-sel="${i}" aria-pressed="${X.sel.includes(i)}"` }) : '')).join('');
@@ -136,7 +140,7 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
 function siege(i: number, act: string, fall = false) {
   const x = D.war?.sieges[i]; if (!x) return '';
   const a = x.attack.total, d = x.defence.total, share = a + d ? (d / (a + d)) * 100 : 50;
-  return `<button class="sg" ${act || 'disabled'} style="--pc:${D.players[x.owner]!.color}">${Places.em(x.owner, 34)}<span class="sgn"><b>${name(x.owner)}</b><small>${colonyName(x)}</small>${cards(x)}</span>${men(x.cubes, 10)}<span class="sgv"><span class="nums"><b>${d}</b><i>${a}</i></span><span class="wtug"><i style="width:${share.toFixed(1)}%"></i><i></i></span><small>${fall ? t('decisions.chance_to_fall') : t('odds')} ${((fall ? 1 - holdOdds(x, x.counter ? '' : D.war!.tactic) : holdOdds(x, x.counter ? '' : D.war!.tactic)) * 100).toFixed(0)}%</small></span></button>`;
+  return `<button class="sg" ${act || 'disabled'} style="--pc:${D.players[x.owner]!.color}"><span class="sgn"><b>${name(x.owner)}</b><small>${colonyName(x)}</small>${cards(x)}</span>${men(x.cubes, 10)}<span class="sgv"><span class="nums"><b>${d}</b><i>${a}</i></span><span class="wtug"><i style="width:${share.toFixed(1)}%"></i><i></i></span><small>${fall ? t('decisions.chance_to_fall') : t('odds')} ${((fall ? 1 - holdOdds(x, x.counter ? '' : D.war!.tactic) : holdOdds(x, x.counter ? '' : D.war!.tactic)) * 100).toFixed(0)}%</small></span></button>`;
 }
 /** How many cards lie face down on a colony, defending and attacking: everyone sees the counts, not the cards (DD-123). */
 function cards(x: NonNullable<typeof D.war>['sieges'][number]) {
@@ -145,6 +149,8 @@ function cards(x: NonNullable<typeof D.war>['sieges'][number]) {
 }
 /** War cards, which no agent can be swapped for. */
 const WAR = ['brave', 'militia', 'mercenary'];
+/** A stepper's minus or plus, drawn so that it sits in the middle of its round button whatever the font. */
+const SIGN = (d: string) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 /** The muster (W-6): militia for bells, then mercenaries for gold, each chosen with a stepper and taken with one button; your war army as it will be; what the others raised, in the open. */
 function muster(kind: 'militia' | 'mercenaries', legal: Opt[]): Shown {
   const w = D.war!, most = Math.max(0, ...legal.map((c) => c.n as number)), n = (X.muster = Math.min(most, Math.max(0, X.muster)));
@@ -158,7 +164,7 @@ function muster(kind: 'militia' | 'mercenaries', legal: Opt[]): Shown {
   const offer = (k: 'militia' | 'mercenaries') => {
     const on = k === kind, done = kind === 'mercenaries' && k === 'militia', card0 = k === 'militia' ? 'militia' : 'mercenary';
     const cost = k === 'militia' ? `${pick0?.bells ? `−${pick0.bells}` : '0'}${icon('bells', 16)}` : `${n ? `−${n * gold}` : '0'}${icon('gold', 16)}`;
-    const step = on ? `<div class="mstep"><button data-muster="-1" ${n <= 0 ? 'disabled' : ''} aria-label="−">−</button><b>${n}</b><button data-muster="1" ${n >= most ? 'disabled' : ''} aria-label="+">+</button><span class="mcost">${cost}</span></div>${btn(n ? t(k === 'militia' ? 'war.call_n' : 'war.hire_n', { n }) : t(k === 'militia' ? 'war.no_militia' : 'war.no_mercenaries'), pick0 ? choice(pick0) : 'disabled', 'go')}` : '';
+    const step = on ? `<div class="mstep"><button data-muster="-1" ${n <= 0 ? 'disabled' : ''} aria-label="−">${SIGN('M2 7h10')}</button><b>${n}</b><button data-muster="1" ${n >= most ? 'disabled' : ''} aria-label="+">${SIGN('M2 7h10M7 2v10')}</button><span class="mcost">${cost}</span></div>${btn(n ? t(k === 'militia' ? 'war.call_n' : 'war.hire_n', { n }) : t(k === 'militia' ? 'war.no_militia' : 'war.no_mercenaries'), pick0 ? choice(pick0) : 'disabled', 'go')}` : '';
     const got = done ? count('militia', w.gained[me] ?? []) : 0;
     return `<section class="moffer${on ? ' on' : ''}">${card(card0, { w: 84, power: 1 })}<div><h3>${t(k === 'militia' ? 'decisions.call_militia' : 'decisions.hire_mercenaries')}<small class="shave">${k === 'militia' ? `${P.bells}${icon('bells', 15)}` : `${P.gold}${icon('gold', 15)}`}</small></h3>`
       + `<p>${t(k === 'militia' ? 'war.militia_rule' : 'war.mercenary_rule', { gold: `${gold} ${icon('gold', 14)}`, bells: icon('bells', 14), power: icon('power', 14) })}</p>${step}${done ? `<p class="mgot">${got ? `+${got} ${pick(D.agents.militia!)}` : t('war.no_militia')}</p>` : ''}</div></section>`;

@@ -1,5 +1,5 @@
 /** What the interface shows, taken from a game state. The caller sees only what seat `me` may know. */
-import { actionsFor, buildingDefence, buildPrice, buildingYield, cellYield, combatStrength, docksYields, findLoyalist, map, WAR_CARDS, recruitCost, scorePlayer, sellPrice, siegeStrength, taxRate, util, viewFor, workableCells, year, type State } from '@col/engine';
+import { actionsFor, buildingDefence, buildPrice, buildingYield, cellYield, combatStrength, docksYields, findLoyalist, warParties, map, WAR_CARDS, recruitCost, scorePlayer, sellPrice, siegeStrength, taxRate, util, viewFor, workableCells, year, type State } from '@col/engine';
 import type { AgentDef, GameDef, Icon, TerrainId } from '@col/data';
 import { COLONIAL } from './colonial.ts';
 
@@ -61,6 +61,8 @@ export function exportState(s: State, me: number) {
       agents: util.collection(p).length + (s.war?.gained[i]?.length ?? 0), score: scorePlayer(s, i).score, parts: scorePlayer(s, i).parts, color: def.nations[p.nation].color,
     })),
     price: { ...s.price }, demand: { ...s.demand }, pier: s.pier.map((x) => [x[0], x.length] as [string, number]), salon: s.salon.slice(), ref: s.ref, left: { ...s.buildingsLeft }, cap: util.warehouseCap(s, me), loyal: findLoyalist(s),
+    // War-path: the 🟥 hostile settlements would bring to each patriot colony.
+    parties: Object.fromEntries(def.settings.war.nativeWarPath ? warParties(s, findLoyalist(s)) : []) as Record<number, number>,
     recruit: recruitCost(s), agentsLeft: s.agentDeck.length + s.agentDiscard.length, event: s.event,
     actions: record(mine ? cards : [], (c) => actionsFor(s, me, c)),
     build: record(mine ? ['', ...cards] : [], (c) => record(Object.keys(def.buildings), (b) => buildPrice(s, me, c || null, b))),

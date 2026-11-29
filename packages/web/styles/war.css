@@ -55,8 +55,6 @@ body.war .hand,body.war .door,body.war #heaps,body.war .side,body.war .kingbox {
 .erank li .best { color:var(--ochre) }
 .erank b { display:flex;align-items:center;gap:5px;font:700 17px var(--sc);min-width:0 }
 .erank .enm { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
-.erank .eem { position:relative;display:block;width:28px;height:28px }
-.erank .loy { position:absolute;left:17px;top:17px;width:15px;height:15px;border-radius:50%;background:#0f3436;display:grid;place-items:center;box-shadow:0 1px 4px #0009 }
 .erank strong { display:flex;align-items:center;justify-content:flex-end;gap:3px;font:800 24px/1 var(--sc) }
 .efather { width:20px;height:20px;border-radius:50%;object-fit:cover;object-position:50% 15%;border:1.5px solid var(--bone) }
 .eacts { display:flex;gap:8px;justify-content:flex-end;margin-top:4px }
@@ -74,14 +72,6 @@ body.atwar .hand,body.atwar .door,body.atwar #heaps,body.atwar .side { display:n
 /* Why the war began, and why the loyalist sides with the King. */
 .rc .wwhy { margin:2px 0 6px;font-size:15.5px;line-height:1.35;text-align:center;text-wrap:balance }
 .rc .wwhy svg { vertical-align:-3px }
-.rc .wcard { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 4px;text-align:center }
-.rc .wcard.two { grid-template-columns:repeat(2,minmax(0,1fr)) }
-.rc .wct .wpic .em+.em { margin-left:-7px }
-.rc .wct { display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:8px 10px;border-radius:12px;background:#1c2a2a12 }
-.rc .wpic { display:flex;align-items:center;justify-content:center;height:34px }
-.rc .wct b { font:800 16px/1.1 var(--sc);white-space:nowrap }
-.rc .wct small { font-size:13px;line-height:1.25;opacity:.8 }
-.rc .wct .wmen { max-width:110px;justify-content:center }
 /* The King's tactic, drawn: a face-down deck on the table, its top card lifts off, turns over and shows what the King will do. */
 .rc.tdraw { width:min(400px,94vw) }
 .tstage { --w:150px;--h:214px;flex:none;position:relative;height:250px;border-radius:8px;overflow:hidden;perspective:1000px;background:radial-gradient(90% 90% at 50% 40%,#5a2a1e,#2a110c);box-shadow:0 0 0 1.500px var(--a),inset 0 0 40px #000a }

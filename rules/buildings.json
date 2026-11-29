@@ -97,13 +97,13 @@
       "copies": 5,
       "nickname": "stockade",
       "name": "частокол",
-      "effect": "+1 🗡️ колонии, без набегов",
+      "effect": "+1 🗡️ колонии, набег не берёт построек",
       "price": "2 🪵",
       "image": "stockade.png",
       "$fx": {
         "defence": 1
       },
-      "$checked": "99438eed69"
+      "$checked": "084549729d"
     },
     {
       "copies": 5,
@@ -214,14 +214,14 @@
       "copies": 1,
       "nickname": "fort",
       "name": "форт",
-      "effect": "+2 🗡️ колонии",
+      "effect": "+2 🗡️ колонии, без набегов",
       "requires": "частокол",
       "price": "3 🪵",
       "image": "fort.png",
       "$fx": {
         "defence": 2
       },
-      "$checked": "73ed6cf126"
+      "$checked": "5ea79f99e7"
     },
     {
       "copies": 1,

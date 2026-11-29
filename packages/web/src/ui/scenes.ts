@@ -1,6 +1,6 @@
 /* The full Colony and Europe screens. Agents, Fathers and buildings all appear as cards in the proportions of printed ones. */
 import type { Snapshot } from '../view.ts';
-import { $, ACT, art, cap, colonyName, D, P, pick, RES, t, W } from '../data.ts';
+import { $, ACT, art, cap, colonyName, D, me, P, pick, RES, t, W } from '../data.ts';
 import { icon } from '../icons.ts';
 import { Board } from '../map/board.ts';
 import { Sprite } from '../map/sprites.ts';
@@ -11,9 +11,10 @@ import { Texts, trait, work } from '../texts.ts';
 import { lore } from './fans.ts';
 import { goods, hull } from './goods.ts';
 
-/** A card: picture, name, what it does, a note (what is missing), and the story line last, where it may be cut. */
-interface Card { id?: string; pic: string; name: string; does?: string; note?: string; story?: string; cost?: string; cls?: string }
-const deck = ({ id = '', pic, name, does = '', note = '', story = '', cost = '', cls = '' }: Card) => `<div class="dk ${cls}"${id ? ` data-space="${id}"` : ''}><img class="pic" src="${pic}" alt="">${cost ? `<span class="cost">${cost}</span>` : ''}${id ? `<span class="tk">${Places.tokens(id)}</span>` : ''}<div class="dt"><b>${name}</b>${does ? `<small>${does}</small>` : ''}${note ? `<em>${note}</em>` : ''}${story ? `<i>${story}</i>` : ''}</div></div>`;
+/** A card: picture, name, what it does, a note (what is missing), and the story line last, where it may be cut.
+ * `flag` is what changes with the agent held (what it lacks here): laid over the foot of the picture, so the card keeps its size. */
+interface Card { id?: string; pic: string; name: string; does?: string; note?: string; flag?: string; story?: string; cost?: string; cls?: string }
+const deck = ({ id = '', pic, name, does = '', note = '', flag = '', story = '', cost = '', cls = '' }: Card) => `<div class="dk ${cls}"${id ? ` data-space="${id}"` : ''}><img class="pic" src="${pic}" alt="">${cost ? `<span class="cost">${cost}</span>` : ''}${flag ? `<span class="flag">${flag}</span>` : ''}${id ? `<span class="tk">${Places.tokens(id)}</span>` : ''}<div class="dt"><b>${name}</b>${does ? `<small>${does}</small>` : ''}${note ? `<em>${note}</em>` : ''}${story ? `<i>${story}</i>` : ''}</div></div>`;
 const back = () => `<button class="back" data-close>${t('map')}</button>`;
 
 /* ---- Colony ---- */
@@ -35,8 +36,9 @@ function building(b: string, sp: Spaces) {
   const def = D.buildings[b], name = cap(pick(def));
   if (P.buildings.includes(b)) return deck({ id: `lot:${b}`, pic: art.building(b), name, does: (S.card && Places.label(sp[`lot:${b}`])) || work(b), cls: `bl built${def.improvement ? ' up' : ''}` });
   const s = sp[`build:${b}`], gone = D.left[b] <= 0, base = def.requires && !P.buildings.includes(def.requires);
-  const note = gone ? t('scenes.none_left') : base ? `${t('scenes.needs')} ${cap(pick(D.buildings[def.requires!]))}` : S.card && s && !s.options ? (s.need ? Places.lack(s) : s.why) : '';
-  return deck({ id: `build:${b}`, pic: art.building(b), name, does: `${work(b)} ${Places.gain(D.settings.score.building)}`, note, cost: `${s?.cost ?? def.timber}${icon('timber', 16)}`, cls: `bl plan${def.improvement ? ' up' : ''}${gone ? ' gone' : ''}${base ? ' locked' : ''}` });
+  const note = gone ? t('scenes.none_left') : base ? `${t('scenes.needs')} ${cap(pick(D.buildings[def.requires!]))}` : '';
+  const flag = !note && S.card && s && !s.options ? (s.need ? Places.lack(s) : s.why) : '';
+  return deck({ id: `build:${b}`, pic: art.building(b), name, does: `${work(b)} ${Places.gain(D.settings.score.building)}`, note, flag, cost: `${s?.cost ?? def.timber}${icon('timber', 16)}`, cls: `bl plan${def.improvement ? ' up' : ''}${gone ? ' gone' : ''}${base ? ' locked' : ''}` });
 }
 function colony(sp: Spaces) {
   const homes = Places.homes(), ys = S.card ? D.yields[S.card] || [] : D.land;
@@ -48,7 +50,7 @@ function colony(sp: Spaces) {
   $('sCol').style.backgroundImage = `url(${art.nation(P.nation)})`;
   // A name being typed survives the screen being drawn again.
   const ed = document.activeElement instanceof HTMLInputElement && document.activeElement.dataset.rename ? { cell: document.activeElement.dataset.rename, value: document.activeElement.value, at: document.activeElement.selectionStart } : null;
-  $('sCol').innerHTML = `${back()}<div class="in"><h2>${pick(D.names.nations[P.nation])}</h2><div class="two">
+  $('sCol').innerHTML = `${back()}<div class="in"><h2>${Places.name(me)}</h2><div class="two">
 <div><div class="lands n${homes.length}">${homes.map((h) => land(h, ys)).join('') || `<p>${t('scenes.no_colony')}</p>`}</div>${homes.length ? `<p class="defs">${homes.map((h) => `${homes.length > 1 ? `${colonyName(h)}: ` : ''}${defence(h)}`).join('<br>')}</p>` : ''}
 <div class="stores"><div data-space="deck" class="wz"><h4>${t('warehouse')} ${Places.sum(P.wh)}/${D.cap} ${supply}</h4><div class="heap wide">${goods(P.wh).map((r) => `<span>${icon(r, 27)}</span>`).join('')}${'<i></i>'.repeat(Math.max(0, D.cap - Places.sum(P.wh)))}</div></div><div><h4>${t('hold')}</h4>${hull()}</div></div></div>
 <div><h4>${t('buildings')} ${P.buildings.length}/${D.settings.buildings.max} <small>${t('scenes.under_building')}</small></h4><div class="tree">${tree}</div>
@@ -68,9 +70,9 @@ function recruit(sp: Spaces) {
   const star = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="30" fill="none" stroke="currentColor" stroke-width="2"/><circle r="22" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/><path d="M0-44 7-7 44 0 7 7 0 44-7 7-44 0-7-7Z" fill="currentColor"/><path d="M0-44 7-7 0 0ZM44 0 7 7 0 0ZM0 44-7 7 0 0ZM-44 0-7-7 0 0Z" fill="#0c2d33" opacity=".35"/><circle r="4" fill="#0c2d33"/></svg>';
   // As an action, an agent is played on the deck, like on any other place.
   const looks = sp['eu:recruit']?.options ?? [];
-  if (D.settings.crosses.recruitAction) return `<div class="dk rec${P.crosses < cost ? ' dear' : ''}" data-space="eu:recruit"><span class="pile">${star}</span><span class="cost">${icon('crosses', 16)}${cost}+</span>
+  if (D.settings.crosses.recruitAction) return `<div class="dk rec${P.crosses < cost ? ' dear' : ''}" data-space="eu:recruit"><span class="dkb">${star}</span><span class="cost">${icon('crosses', 16)}${cost}+</span>
 <span class="dt"><b>${t('act.recruit')}</b><small>${S.card ? (looks.length > 1 ? `<span class="yes">${t('scenes.look')} ${looks[0].n}–${looks.at(-1)!.n}</span>` : Places.label(sp['eu:recruit'])) : t('scenes.spend_crosses')}</small></span></div>`;
-  return `<button class="dk rec${P.crosses < cost ? ' dear' : off ? ' off' : ''}" ${off ? 'disabled' : 'data-recruit'}${why ? ` title="${why}"` : ''}><span class="pile">${star}</span><span class="cost">${icon('crosses', 16)}${cost}</span>
+  return `<button class="dk rec${P.crosses < cost ? ' dear' : off ? ' off' : ''}" ${off ? 'disabled' : 'data-recruit'}${why ? ` title="${why}"` : ''}><span class="dkb">${star}</span><span class="cost">${icon('crosses', 16)}${cost}</span>
 <span class="dt"><b>${t('act.recruit')}</b><small>${t('scenes.look_top')}</small></span></button>`;
 }
 function europe(sp: Spaces) {

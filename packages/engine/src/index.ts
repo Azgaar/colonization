@@ -11,9 +11,9 @@ export { applyInPlace, choiceKey, clone, IllegalChoice, legal } from './core.ts'
 export { components } from './turn.ts';
 export { viewFor, type View } from './view.ts';
 export { actionsFor, buildPrice, canOwnBuilding, refuseCubes, crossIncome, fatherLimit, foundCost, recruitCost, sellPrice, taxRate, year } from './turn.ts';
-export { attackOptions, buildingDefence, cardStrength, combatStrength } from './combat.ts';
+export { attackOptions, buildingDefence, cardStrength, combatStrength, settlementDefence } from './combat.ts';
 export { buildingYield, cellYield, cellYields, docksYields, workableCells } from './production.ts';
-export { attacked, civilians, deployTargets, enemyCards, findLoyalist, hasLoyalist, isWarCard, loyalistColony, mercenaryMax, militiaCost, militiaMax, raidersBy, rebelOrder, scorePlayer, siegeStrength, WAR_CARDS, warStrength } from './war.ts';
+export { attacked, civilians, deployTargets, enemyCards, findLoyalist, warParties, hasLoyalist, isWarCard, loyalistColony, mercenaryMax, militiaCost, militiaMax, raidersBy, rebelOrder, scorePlayer, siegeStrength, WAR_CARDS, warStrength } from './war.ts';
 export * as map from './map.ts';
 export * as util from './util.ts';
 
@@ -34,9 +34,10 @@ export function save(s: State): string {
   const { def, ...rest } = s;
   return JSON.stringify({ ruleset: def.rulesetId, rulesetHash: def.rulesetHash, state: rest });
 }
-export function load(json: string, def: GameConfig['def']): State {
+/** Load a saved game. With `anyRules`, a game saved under another version of the rules is taken up under these; the caller checks that it still holds together. */
+export function load(json: string, def: GameConfig['def'], anyRules = false): State {
   const x = JSON.parse(json);
-  if (x.rulesetHash !== def.rulesetHash) throw new Error(`saved with another version of ruleset "${x.ruleset}"`);
+  if (!anyRules && x.rulesetHash !== def.rulesetHash) throw new Error(`saved with another version of ruleset "${x.ruleset}"`);
   return { ...x.state, def };
 }
 export { problems } from './invariants.ts';

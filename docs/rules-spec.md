@@ -37,7 +37,7 @@ Resources, as cube colour (icon): food blue 🟦 (fish 🐟), timber brown 🟫 
 
 | ID | Rule |
 |---|---|
-| S-1 | 1–5 players. Each takes a nation, its starting deck (spreadsheet `starting units`), a ship and pawn aboard. **[D]** Gold, bells, crosses, hold cargo and warehouse start at 0. Two players never take nations of one colour: 5 colours, 2 nations each (DD-124) |
+| S-1 | 1–5 players. Each takes a nation, its starting deck (spreadsheet `starting units`), a ship and pawn aboard. **[D]** Gold starts at 5 (DD-156); bells, crosses, hold cargo and warehouse start at 0. Two players never take nations of one colour: 5 colours, 2 nations each (DD-124) |
 | S-2 | Map is 16 random fragments out of 74, in 4×4, face down, fixed orientation (north up) |
 | S-3 | Around the 12×12 map: an inner ring of open sea, then an outer ring of Europe cells **[A]** (`ring.openSea = 1`, `ring.europe = 1`) |
 | S-4 | Nation agents and native agents are kept out of the common agent deck. Native agents form their own pile of 8 |
@@ -77,7 +77,7 @@ Resources, as cube colour (icon): food blue 🟦 (fish 🐟), timber brown 🟫 
 | M-2 | Cost to enter: ocean, grassland 1; forest, desert, tundra 2; mountains need at least 1 and use all that remain |
 | M-3 | Ships stay on water. The pawn stays on land unless aboard. One token per cell, except pawn aboard a ship |
 | M-4 | **[D]** The pawn may enter an own colony. No token may enter a settlement or a foreign colony |
-| M-5 | **Explore:** 1 point, reveals a closed fragment. From a fragment, the neighbours are those sharing a side **[D]** (`explore.diagonal`). From the rings, any fragment touching the token's cell **[D]** |
+| M-5 | **Explore:** 1 point, reveals a closed fragment. From a fragment, the neighbours are those sharing a side or a corner **[D]** (`explore.diagonal`, DD-164). From the rings, any fragment touching the token's cell **[D]** |
 | M-6 | On reveal: mark ruins and wrecks as unexplored; place settlements in reading order **[D]** per N-1 |
 | M-7 | **Load and unload:** 1 point per operation, any amount **[D]** `cargo.costPer = operation`. Goods move between hold and warehouse when the ship is on water next to an own colony |
 | M-8 | **Landing and boarding:** the pawn moves into the target cell and pays its cost, like any move: the land cell when landing, the ship's cell when boarding (DD-74) |
@@ -123,7 +123,7 @@ Require the player's ship on a Europe cell.
 | C-5 | Attacker's strength not greater: the attack fails, no further effect. Otherwise roll dice equal to the difference; 5 and 6 are successes. One success = 1 damage. **[D]** `combat.diceCap = none` outside the war |
 | C-6 | **Land token:** 1+ damage sends the defender back aboard its ship (M-12). Tokens are never destroyed |
 | C-7 | **Ship vs ship:** each damage fills one hold slot (maximum 4 **[D]**); the loser moves to Europe, or next to an own colony, fully repaired, if its owner has a shipyard (DD-87). Winner takes cargo up to free hold space; the rest is lost if the winner wishes. Cargo beyond the damaged hold's capacity is discarded. A pawn that beats a ship takes no cargo **[D]** |
-| C-8 | **Colony:** defender gets +1, terrain, stockade +1 or fort +2 (a fort replaces the stockade **[D]**). Each success: take 1 chosen resource to own warehouse, or destroy 1 of the cheapest buildings. Destroying a building an improvement depends on is not allowed while the improvement stands **[D]**. The pawn then moves to the attacker's nearest colony, or aboard its ship if none **[D]**; a bombarding ship stays **[D]**. Pawn inside a colony cannot be attacked separately **[D]** |
+| C-8 | **Colony:** defender gets +1, terrain, stockade +1 and fort +2, which add up (DD-93). Each success: take 1 chosen resource to own warehouse, or destroy 1 of the cheapest buildings. Destroying a building an improvement depends on is not allowed while the improvement stands **[D]**. The pawn then moves to the attacker's nearest colony, or aboard its ship if none **[D]**; a bombarding ship stays **[D]**. Pawn inside a colony cannot be attacked separately **[D]** |
 | C-9 | **Landing attack** from a ship: -1. **Pawn against a ship:** -1 |
 | C-10 | **Bombardment** (cannoneer, or any 🗡️ agent with de Ruyter): ship attacks land, or a pawn attacks a ship, without penalty |
 | C-11 | Any victory (1+ success) gives +1 🔔 |
@@ -160,12 +160,12 @@ Require the player's ship on a Europe cell.
 | N-4 | Native actions need pawn or ship adjacent to the settlement |
 | N-5 | **Gift:** 1 resource of any kind from the warehouse (DD-78); hostility falls by its Europe price, no dice (DD-101; was 3, DD-86) |
 | N-6 | **Preach:** pay crosses equal to hostility; native agent to discard; hostility +1; population -1. **[D]** At population 0 the settlement disappears with no loot |
-| N-7 | **Attack:** settlement strength = population + terrain. Victory: optional native agent, +1 🔔, population -1 whatever the damage. Last one gives loot. Any attack, won or lost, sets hostility to 5 |
+| N-7 | **Attack:** settlement strength = terrain + 1, as a colony (DD-160; was population + terrain). Victory: optional native agent, +1 🔔, population -1 whatever the damage. Last one gives loot. Any attack, won or lost, sets hostility to 5 |
 | N-8 | Loot resources go straight to the warehouse, gold to the player |
 | N-9 | **Alliance:** hostility 0–1 (John Smith allies at once with every revealed friendly settlement at 0–2, DD-130); 🎓 agent (the scout has 🎓, DD-73); settlement not yet allied. Alliance ends at hostility 4–5 |
 | N-10 | Native agents are limited to the pile of 8; none left means none gained **[D]** |
 | N-11 | **Activation of settlement N [A].** Affects the owner of the colony nearest to that settlement. Hostility 0–2: the owner receives 1 food. 3: nothing. 4–5: raid on that colony (N-12). Nothing happens if settlement N or any colony does not exist **[A]**. **[D]** A gift that does not fit falls under T-7 |
-| N-12 | **Raid** on the nearest colony (straight distance; ties by turn order **[D]**): its owner discards 2 resources or loses 1 building; a stockade (or the fort over it) prevents it (DD-77). With fewer than 2 resources and no buildings, all resources are lost **[D]** |
+| N-12 | **Raid** on the nearest colony (straight distance; ties by turn order **[D]**): its owner discards 2 resources or loses 1 building; a fort prevents it; a stockade keeps the buildings, so its owner discards resources only (DD-77, DD-159). With fewer than 2 resources and no buildings, all resources are lost **[D]** |
 | N-13 | Pocahontas lowers hostility by 1 for her owner in all checks, but not the stored value |
 | N-14 | **[A]** A settlement revealed next to an existing colony is placed as usual: the distance rule limits founding only (DD-55) |
 
@@ -221,9 +221,9 @@ All 34 cards are implemented as printed in the spreadsheet. Clarifications:
 | W-1 | Starts at the end of a round, after tax, if any player has 20 🔔 or round 10 is over |
 | W-2 | Loyalist is the player with the fewest 🔔 (then fewest ✝️, then fewest 🟡 **[D]** on direction); if they still tie, there is no loyalist (DD-150). No loyalist in solo **[A]** or with 2 players **[A]** (DD-58: the war plays without the loyalist's steps; `war.loyalistFrom = 3` in `board`, 2 as printed), or if every player has 20+ 🔔 (`war.bells`). The second case needs all to reach 20 in the same final round, and is meant to be very rare **[A]** |
 | W-3 | Draw one King tactic |
-| W-4 | REF pool = accumulated 🟥, plus 1 per settlement with hostility 4–5, plus tactic additions |
+| W-4 | REF pool = accumulated 🟥, plus tactic additions. War-path (DD-158): each settlement at hostility 4–5 adds 🟥 equal to its population to the slot of the nearest patriot colony (ties by turn order) |
 | W-5 | The war is played on the colony slots of the nation boards (1–3, as the colony markers), not on the map (DD-123). Royal Army by formula: each patriot colony gets ⌊pool ÷ patriot colonies⌋ 🟥; the rest go one each in order of most 🔔 (then ✝️, 🟡), colony 1 first within a player |
-| W-6 | Raising troops, openly and clockwise from the loyalist (no loyalist: from the most 🔔): everyone takes their whole agent pool as a hand. Every player, the loyalist too, takes 1 Brave (🗡️ `war.allyCubes` = 2) per allied settlement. A patriot may pay 1 🔔 to swap an agent without 🗡️ for a Militia card (🗡️ 1); the agent is set aside and still counts as one. Anyone may buy a Mercenary card (🗡️ 1) for 5 🟡. Supply 18 Militia, 18 Mercenaries (`war.militiaCards`, `war.mercenaryCards`); an empty pile sells no more |
+| W-6 | Raising troops, openly and clockwise from the loyalist (no loyalist: from the first player, DD-161): everyone takes their whole agent pool as a hand. Every player, the loyalist too, takes 1 Brave (🗡️ `war.allyCubes` = 2) per allied settlement. A patriot may pay 1 🔔 to swap an agent without 🗡️ for a Militia card (🗡️ 1); the agent is set aside and still counts as one. Anyone may buy a Mercenary card (🗡️ 1) for 5 🟡. Supply 18 Militia, 18 Mercenaries (`war.militiaCards`, `war.mercenaryCards`); an empty pile sells no more |
 | W-7 | Placing, clockwise from the loyalist, until all have passed: one or more cards face down on one colony slot, or pass for good. Loyalist: own slots or a patriot's. Patriot: own slots or the loyalist's, never another patriot's (no kingmaking). A stack on an enemy slot carries the placer's nation token, and later cards join it. Any card may be placed; counts are public |
 | W-8 | Washington: 2 swaps per 🔔. Revere: up to 4 swaps for no 🔔. Each swap still needs an agent without 🗡️. Loyalist Militia tactic: the loyalist takes 1 Militia card per ✝️, free |
 | W-9 | Patriot colony: attack = 1 × 🟥 (DD-49) + tactic + loyalist cards' 🗡️. Card count does not add strength here, unlike C-3 |
@@ -265,6 +265,6 @@ All numbers above are ruleset values. Settings that choose between readings, plu
 | `combat.supportFromCriminalSlave` | true | false |
 | `combat.diceCap` | none | 10 |
 | `europe.safe` | true | false |
-| `explore.diagonal` | false | true |
+| `explore.diagonal` | true | false |
 | `production.emptyMeans` | noToken | noForeignToken |
 | `war.refStrengthIncludesTactic` | true | false |

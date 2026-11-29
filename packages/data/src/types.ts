@@ -151,7 +151,9 @@ export interface TileDef { id: number; cells: Cell[] }
 export interface ResourceDef extends Named { price: number }
 
 export interface Settings {
-  players: { min: number; max: number };
+  players: { min: number; max: number;
+    /** 🟡 each player starts with. */
+    startGold: number };
   hand: { size: number };
   rounds: { max: number; firstYear: number; yearStep: number };
   tax: {
@@ -205,11 +207,19 @@ export interface Settings {
     /** What a gift costs: 1 goods, or 1 resource of any kind. */
     giftResource: 'goods' | 'any';
     /** On: a gift lowers hostility by the Europe price of the resource given, not by giftBase and dice. */
-    giftByPrice: boolean };
-  activation: { giftMaxHostility: number; raidMinHostility: number; gift: number };
+    giftByPrice: boolean;
+    /** A settlement defends with its terrain plus this, and plus its population while `populationDefends` is on. */
+    settlementDefence: number; populationDefends: boolean };
+  activation: { giftMaxHostility: number; raidMinHostility: number; gift: number;
+    /** On: after each event, roll a die and activate the settlement of that number. */
+    everyRound: boolean;
+    /** Land pressure: after each event, every tribe with a settlement within this many steps of a colony gains 1 hostility (0: off). */
+    pressure: number };
   raid: { resources: number;
     /** The building whose owner is never raided. */
-    stoppedBy: string };
+    stoppedBy: string;
+    /** The building whose owner never loses a building to a raid, only resources ("" for none). */
+    keptBy: string };
   production: { emptyMeans: 'noToken' | 'noForeignToken' };
   combat: {
     successFaces: number[]; diceCap: number | null; countPlayedCard: boolean; supportFromCriminalSlave: boolean;
@@ -228,6 +238,8 @@ export interface Settings {
     loyalistFrom: number;
     /** On: when the players with the fewest 🔔 also tie on ✝️ and 🟡, nobody sides with the King. Off: the one who plays last in the round does. */
     noLoyalistOnTie: boolean;
+    /** On (war-path): each settlement at `hostileFrom` or more puts 🟥 equal to its population on the siege of the nearest patriot colony, instead of `hostileCubes` to the shared army. */
+    nativeWarPath: boolean;
   };
   score: { patriotColony: number; loyalistColony: number; perBell: number; agentsPerPoint: number; goldPerPoint: number; building: number; father: number;
     /** On: each Father scores its price in 🔔 as 🏅. Off: each scores `father`, as printed. */

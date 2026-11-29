@@ -1,7 +1,6 @@
 /* Short notices, one under another. Each goes away by itself or on a click; while the pointer is over them, none does.
  * More than fit scroll, with arrows to the ones out of sight. */
 import { $ } from '../data.ts';
-import { Places } from '../places.ts';
 const box = $('toasts'), MAX = 30, list = document.createElement('div');
 /** At least this long to read a notice again once the pointer leaves. */
 const AFTER = 2000;
@@ -35,10 +34,10 @@ list.onscroll = edges;
 box.addEventListener('pointerover', () => { if (held) return; held = true; live().forEach(stop); });
 box.addEventListener('pointerout', (e) => { if (box.contains(e.relatedTarget as Node | null)) return; held = false; live().forEach(run); });
 
-/** A notice: `pic` is a picture, `who` a player whose emblem is shown on it, `tone` colours the edge. */
-export interface Notice { html: string; pic?: string; who?: number | null; ms?: number; tone?: string }
+/** A notice: `pic` is a picture, `tone` colours the edge. The players it names carry their emblems in the text. */
+export interface Notice { html: string; pic?: string; ms?: number; tone?: string }
 /** What a notice says and shows, also for the Chronicle. */
-export const face = ({ html, pic = '', who = null }: Notice) => `${pic || who !== null ? `<span class="pc">${pic ? `<img src="${pic}" alt="">` : ''}${who !== null ? Places.em(who, pic ? 24 : 42) : ''}</span>` : ''}<span class="tt">${html}</span>`;
+export const face = ({ html, pic = '' }: Notice) => `${pic ? `<span class="pc"><img src="${pic}" alt=""></span>` : ''}<span class="tt">${html}</span>`;
 function add(n: Notice) {
   const { ms = 8000, tone = '' } = n, el = document.createElement('button'); el.className = `toast ${tone}`;
   el.innerHTML = face(n); el.onclick = () => close(el);

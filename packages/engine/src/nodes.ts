@@ -117,6 +117,7 @@ decision('payResource', {
   options: (s, d) => payOptions(s, d),
   resolve(s, d, c) {
     s.players[d.player][c.from as 'hold' | 'wh'][c.r as Resource]--;
+    log(s, { e: 'pay', p: d.player, r: c.r });
     push(s, { t: 'payResource', p: d.player, n: d.n - 1, from: d.from, res: d.res });
   },
 });
@@ -299,7 +300,16 @@ task('eventPhase', (s) => {
   log(s, { e: 'event', id });
   push(s,
     ...(id ? [{ t: 'nodes', nodes: s.def.events[id].do, p: s.first }] : []),
-    { t: 'eventDone' }, { t: 'taxPhase' }, { t: 'roundEnd' });
+    { t: 'eventDone' }, { t: 'nativesStir' }, { t: 'taxPhase' }, { t: 'roundEnd' });
+});
+/** After the event: land pressure angers the tribes next to colonies, then a die may wake one settlement (`activation.everyRound`, `pressure`). */
+task('nativesStir', (s) => {
+  const a = s.def.settings.activation, max = s.def.settings.natives.maxHostility;
+  if (a.pressure > 0) {
+    const tribes = new Set(s.settlements.filter((x) => x.alive && s.colonies.some((c) => distance(s, c.cell, x.cell) <= a.pressure)).map((x) => x.tribe));
+    for (const t of tribes) if (s.hostility[t] < max) { s.hostility[t]++; log(s, { e: 'pressure', tribe: t, hostility: s.hostility[t] }); }
+  }
+  if (a.everyRound) { const n = die(s); log(s, { e: 'nativesRoll', n }); push(s, { t: 'activate', n }); }
 });
 task('eventDone', (s) => { s.event = null; });
 
@@ -322,15 +332,18 @@ task('raid', (s, t) => {
   if (!col || combinedHostility(s, col.owner, x.tribe) < s.def.settings.activation.raidMinHostility) return;
   const pl = s.players[col.owner];
   // Logged even when the stockade stops it, so that the table can say so.
-  const stopped = pl.buildings.includes(s.def.settings.raid.stoppedBy);
-  log(s, { e: 'raid', settlement: x.n, p: col.owner, ...(stopped && { stopped: true }) });
+  const stopped = pl.buildings.includes(s.def.settings.raid.stoppedBy), kept = !!s.def.settings.raid.keptBy && pl.buildings.includes(s.def.settings.raid.keptBy);
+  // `kept`: the stockade keeps the buildings, so the table can say why a raid took nothing from an empty warehouse.
+  log(s, { e: 'raid', settlement: x.n, p: col.owner, ...(stopped && { stopped: true }), ...(!stopped && kept && { kept: true }) });
   if (stopped) return;
   if (total(pl.wh) || pl.buildings.length) ask(s, { kind: 'raid', player: col.owner });
 });
 decision('raid', {
   options(s, d) {
     const pl = s.players[d.player], need = s.def.settings.raid.resources;
-    const b = pl.buildings.filter((x) => !pl.buildings.some((y) => building(s, y).requires === x)).map((x) => ({ c: 'destroy', b: x }));
+    // The owner of `keptBy` (the stockade) gives up resources only.
+    const kept = s.def.settings.raid.keptBy, safe = !!kept && pl.buildings.includes(kept);
+    const b = safe ? [] : pl.buildings.filter((x) => !pl.buildings.some((y) => building(s, y).requires === x)).map((x) => ({ c: 'destroy', b: x }));
     return [...(total(pl.wh) >= need || !b.length ? [{ c: 'resources' }] : []), ...b];
   },
   resolve(s, d, c) {

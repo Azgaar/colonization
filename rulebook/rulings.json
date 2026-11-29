@@ -28,8 +28,8 @@
     "ru": "Это не выбор: корабль с грузом теряет весь груз; корабль с пустым трюмом получает 1 повреждение и уходит в Европу или, если у вас есть «Верфь», к вашей колонии. Корабли в открытом море считаются вне Европы; пешка на борту — не груз. Игрок без колоний считается игроком с наименьшим их числом."
   },
   "event.pontiacs_rebellion": {
-    "en": "Settlements raid in number order, and several may raid the same colony. Hostility is counted as the colony’s owner sees it, so Pocahontas helps. A stockade in any of your colonies protects them all. Discarding resources needs 2 of them in the warehouse; otherwise you lose a building that none of your other buildings needs.",
-    "ru": "Поселения совершают набеги по порядку номеров, и несколько могут напасть на одну колонию. Враждебность считается для владельца колонии, так что Покахонтас помогает. «Частокол» в любой вашей колонии защищает все. Сбросить ресурсы можно, только если на складе их не меньше двух; иначе вы теряете постройку, которую не требует ни одна другая ваша постройка."
+    "en": "Settlements raid in number order, and several may raid the same colony. Hostility is counted as the colony’s owner sees it, so Pocahontas helps. A fort stops these raids on all your colonies; with a stockade you discard resources only, never a building. Discarding resources needs 2 of them in the warehouse; otherwise you lose a building that none of your other buildings needs (with a stockade, all your resources instead).",
+    "ru": "Поселения совершают набеги по порядку номеров, и несколько могут напасть на одну колонию. Враждебность считается для владельца колонии, так что Покахонтас помогает. «Форт» защищает от этих набегов все ваши колонии; с «Частоколом» вы сбрасываете только ресурсы, никогда не постройку. Сбросить ресурсы можно, только если на складе их не меньше двух; иначе вы теряете постройку, которую не требует ни одна другая ваша постройка (с «Частоколом» — вместо этого все ресурсы)."
   },
   "event.broken_treaties": {
     "en": "Alliances end, but hostility stays as it is. The raids then follow as in Pontiac’s Rebellion.",
@@ -141,7 +141,7 @@
   },
   "father.hernan_cortes": {
     "en": "Once per battle, only when you attack a settlement, with either token or by bombardment; never in defence. On top of the conquistador’s own bonus.",
-    "ru": "Один раз за бой, только когда вы атакуете поселение — любой фишкой или бомбардировкой; никогда при защите. Вдобавок к собственному бонусу конкистадора."
+    "ru": "Один раз за бой, только когда вы атакуете поселение — любой фишкой или обстрелом; никогда при защите. Вдобавок к собственному бонусу конкистадора."
   },
   "father.juan_de_sepulveda": {
     "en": "Once, when you take him: common slaves only, from the agent deck or the common discard, into your discard. You get as many as are there, up to two.",
@@ -205,7 +205,7 @@
   },
   "father.michiel_de_ruyter": {
     "en": "Any agent with 🗡️ may bombard from your undamaged ship, counting its better 🗡️. A pawn still needs a cannoneer to bombard a ship.",
-    "ru": "Любой агент с 🗡️ может бомбардировать с вашего неповреждённого корабля, считая лучшее из своих 🗡️. Пешке для бомбардировки корабля по-прежнему нужен канонир."
+    "ru": "Любой агент с 🗡️ может вести обстрел с вашего неповреждённого корабля, считая лучшее из своих 🗡️. Пешке для обстрела корабля по-прежнему нужен канонир."
   },
   "father.robert_de_la_salle": {
     "en": "Once, when you take him: a stockade, or a fort if you already have the stockade. You need a free building space and a card left in the supply. You may decline.",
@@ -281,7 +281,7 @@
   },
   "agent.cannoneer": {
     "en": "Bombards from your ship at the land, or from your pawn at a ship next to it. It has no pawn 🗡️, so it cannot lead an ordinary attack on land.",
-    "ru": "Бомбардирует с вашего корабля сушу или с вашей пешки корабль рядом с ней. У него нет 🗡️ пешки, поэтому он не может вести обычную атаку на суше."
+    "ru": "Обстреливает с вашего корабля сушу или с вашей пешки корабль рядом с ней. У него нет 🗡️ пешки, поэтому он не может вести обычную атаку на суше."
   },
   "agent.captain": {
     "en": "Can lead an attack with either token.",
@@ -348,8 +348,8 @@
     "ru": "Работают либо в церкви, либо в часовне, не в обеих. Кресты не превышают предела."
   },
   "building.stockade": {
-    "en": "For every colony of yours, in every attack and in the war. A stockade in any of your colonies stops native raids on all of them, and it stays when a fort replaces it.",
-    "ru": "Для каждой вашей колонии, при любой атаке и на войне. Частокол в любой вашей колонии защищает от набегов индейцев все ваши колонии и остаётся, когда его заменяет форт."
+    "en": "For every colony of yours, in every attack and in the war. With a stockade, native raids take your resources but never a building; a fort stops raids altogether. The stockade stays under the fort, and the two add up.",
+    "ru": "Для каждой вашей колонии, при любой атаке и на войне. С частоколом набеги индейцев забирают ресурсы, но никогда не постройку; форт защищает от набегов совсем. Частокол остаётся под фортом, и они складываются."
   },
   "building.fort": {
     "en": "Adds to the stockade: +3 together, +5 with Kościuszko.",
@@ -400,12 +400,12 @@
     "ru": "Пойти по следам: скаут, разыгранный для этого движения, или скаут, сброшенный с руки."
   },
   "ruin.trail_marker": {
-    "en": "Only the closed fragments that share a side with this one, at most four; no move points are spent.",
-    "ru": "Только закрытые фрагменты, соседние с этим по стороне, — не больше четырёх; очки движения не тратятся."
+    "en": "Only the closed fragments next to this one, diagonals included, at most eight; no move points are spent.",
+    "ru": "Только закрытые фрагменты, соседние с этим, в том числе по диагонали, — не больше восьми; очки движения не тратятся."
   },
   "wreck.sea_charts": {
-    "en": "Only the closed fragments that share a side with this one, at most four; no move points are spent.",
-    "ru": "Только закрытые фрагменты, соседние с этим по стороне, — не больше четырёх; очки движения не тратятся."
+    "en": "Only the closed fragments next to this one, diagonals included, at most eight; no move points are spent.",
+    "ru": "Только закрытые фрагменты, соседние с этим, в том числе по диагонали, — не больше восьми; очки движения не тратятся."
   },
   "wreck.drifting_frigate": {
     "en": "Taking the guns needs a free water cell next to one of your colonies. Towing sends the ship to Europe even if a scout moved it.",

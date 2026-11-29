@@ -1,7 +1,7 @@
 /* What every place means for the agent in hand: the options there, or why there are none. All options come from the rules engine. */
 import type { BuildingWork, Mod, Resource } from '@col/data';
 import { map } from '@col/engine';
-import { ACT, art, D, me, P, pick, why as reason, RES, t } from './data.ts';
+import { ACT, art, D, me, P, pick, why as reason, RES, t, W } from './data.ts';
 import { icon } from './icons.ts';
 import { Sim, type Opt } from './sim.ts';
 import type { Snapshot } from './view.ts';
@@ -17,8 +17,9 @@ export interface Space {
   gather?: Opt[]; village?: Settlement; attack?: boolean; found?: boolean; sea?: boolean; foot?: boolean; site?: boolean; own?: 'ship' | 'infantry';
 }
 export type Spaces = Record<string, Space>;
-/** A cell a token can reach: the points left, the way there and what each step of it costs. `foot` is true once the infantry walks. */
-export interface Way { c: number; left: number; path: number[]; costs: number[]; foot: boolean }
+/** A cell a token can reach: the points left, the way there and what each step of it costs. `foot` is true once the infantry walks.
+ *  `diag` and `turns` count its diagonal steps and changes of direction: of two ways that leave as many points, the straighter is kept. */
+export interface Way { c: number; left: number; path: number[]; costs: number[]; foot: boolean; diag: number; turns: number }
 /** Modifiers of one kind, typed by their kind. */
 const mods = <K extends Mod['mod']>(l: Mod[], kind: K) => l.filter((m): m is Extract<Mod, { mod: K }> => m.mod === kind);
 /** The agent's own modifiers and those of the player's Fathers. */
@@ -32,11 +33,18 @@ const inEurope = () => D.zone[P.ship] === 'europe' || P.fathers.some((f) => Sim.
 const sum = (x: Record<string, number>) => RES.reduce((n, r) => n + x[r], 0);
 const AWAY = () => t('places.ship_europe');
 /* ---- ways over the map ---- */
-/** Cells a token can reach with these points, with the way there. Infantry aboard may step ashore, which costs a point. */
+/** Cells a token can reach with these points, with the way there: the one that leaves the most points, and of those the one with the fewest diagonal steps, then the fewest turns.
+ *  Infantry aboard may step ashore, which costs a point. */
 function ways(token: 'ship' | 'infantry', points: number): Map<number, Way> {
   const s = Sim.s, start = token === 'ship' || P.inf === 'ship' ? P.ship : P.inf, best = new Map<number, Way>(), aboard = P.inf === 'ship';
   if (typeof start !== 'number') return best;
-  const todo: Way[] = [{ c: start, left: points, path: [], costs: [], foot: token === 'infantry' && !aboard }], go = (n: Way, c: number, left: number, foot: boolean) => { if (left < 0) return; const old = best.get(c); if (old && old.left >= left) return; const x = { c, left, path: [...n.path, c], costs: [...n.costs, n.left - left], foot }; best.set(c, x); if (left > 0) todo.push(x); };
+  const step = (a: number, b: number) => b - a, prev = (n: Way) => (n.path.length > 1 ? n.path[n.path.length - 2]! : start);
+  const todo: Way[] = [{ c: start, left: points, path: [], costs: [], foot: token === 'infantry' && !aboard, diag: 0, turns: 0 }], go = (n: Way, c: number, left: number, foot: boolean) => {
+    if (left < 0) return;
+    const d = step(n.c, c), diag = n.diag + (Math.abs(d) === W || Math.abs(d) === 1 ? 0 : 1), turns = n.turns + (n.path.length && step(prev(n), n.c) !== d ? 1 : 0);
+    const old = best.get(c); if (old && (old.left > left || (old.left === left && (old.diag < diag || (old.diag === diag && old.turns <= turns))))) return;
+    const x = { c, left, path: [...n.path, c], costs: [...n.costs, n.left - left], foot, diag, turns }; best.set(c, x); if (left > 0) todo.push(x);
+  };
   while (todo.length) {
     const n = todo.shift()!;
     if (!n.foot && (token === 'ship' || aboard)) {
@@ -101,7 +109,7 @@ function work(card: string): Spaces {
   for (const o of has('attack')) cell(o.cell, { attack: true, options: [o] });
   if (has('found').length && typeof P.inf === 'number') cell(P.inf, { found: true, options: has('found') });
   out.found = has('found').length && typeof P.inf === 'number' ? { options: has('found'), cell: P.inf } : { why: only ? gathers : why('found', t('why')) };
-  if (has('moveShip').length) { for (const [c, n] of ways('ship', points(card))) cell(c, { options: [play('moveShip', { cell: c, path: n.path, foot: n.foot })], sea: !n.foot, foot: n.foot, site: n.foot && !map.colonyProblem(Sim.s, c) }); if (typeof P.ship === 'number') cell(P.ship, { own: 'ship', options: [play('moveShip', { cell: P.ship, path: [] })] }); }
+  if (has('moveShip').length) { for (const [c, n] of ways('ship', points(card))) cell(c, { options: [play('moveShip', { cell: c, path: n.path, foot: n.foot })], sea: !n.foot, foot: n.foot, site: n.foot && !map.colonyProblem(Sim.s, c) }); if (P.ship >= 0) cell(P.ship, { own: 'ship', options: [play('moveShip', { cell: P.ship, path: [] })] }); }
   if (has('moveInfantry').length && typeof P.inf === 'number') { for (const [c, n] of ways('infantry', points(card))) cell(c, { options: [play('moveInfantry', { cell: c, path: n.path, foot: true })], foot: true, site: !map.colonyProblem(Sim.s, c) }); cell(P.inf, { own: 'infantry', options: [play('moveInfantry', { cell: P.inf, path: [] })] }); }
   // The hand and the piles.
   for (const q of has('exchange')) out[`who:${q.other}`] = { options: [q] };
@@ -130,8 +138,8 @@ function effect(o: Opt): string[] {
   if (o.a === 'preach') return [t('places.native_agent')];
   if (o.a === 'recruit') return [plus(-o.n, 'crosses')];
   if (o.a === 'found') return [...(homes().length ? [plus(-5, 'food')] : []), plus(D.settings.score.patriotColony, 'vp')];
-  const w = wayOf(o); if (w) { const spent = w.costs.reduce((n, k) => n + k, 0); return [`${spent}/${spent + w.left} ${icon('move', 18)}`]; }
-  if (o.path && !o.path.length) return [];
+  // A move's points are shown on the map, on the cell it ends on.
+  if (o.path) return [];
   return [];
 }
 const verb = (o: Opt): string => (o.a === 'hire' ? (o.refresh ? t('places.new_agents') : pick(D.agents[o.agent])) : o.a === 'propaganda' ? pick(D.fathers[o.father]) : o.a === 'build' || o.a === 'work' ? pick(D.buildings[o.building]) : o.a === 'teach' ? pick(D.agents[o.target]) : o.a === 'recruit' ? t('places.look', { n: o.n }) : o.a === 'customs' || o.a === 'smuggle' ? pick(D.names.resources[o.r]) : o.a === 'trade' && o.all ? t('places.sell_everything') : o.path && !o.path.length ? (o.a === 'moveShip' ? t('places.load_unload') : t('places.explore_go')) : o.foot && o.a === 'moveShip' ? t('places.land_infantry') : pick(ACT[o.a] || [o.a, o.a]));
@@ -146,11 +154,16 @@ function label(s: Space | undefined): string {
 }
 /* ---- the King's army, exactly ---- */
 function army() {
-  const hostile = D.settlements.filter((x) => x.alive && x.hostility >= 4).length, order = D.players.map((p, i) => ({ i, b: p.bells, c: p.crosses, g: p.gold })).sort((a, b) => b.b - a.b || b.c - a.c || b.g - a.g), loyal = D.loyal, targets = order.filter((x) => x.i !== loyal).flatMap((x) => D.colonies.filter((c) => c.owner === x.i)), pool = D.ref + hostile, per: Record<number, number> = {};
-  targets.forEach((c, k) => { per[c.cell] = Math.floor(pool / targets.length) + (k < pool % targets.length ? 1 : 0); });
+  const warPath = D.settings.war.nativeWarPath, from = D.settings.war.hostileFrom;
+  // Hostile settlements join the shared army, or (war-path) march with their population on the colony nearest them.
+  const hostile = warPath ? Object.values(D.parties).reduce((n, k) => n + k, 0) : D.settlements.filter((x) => x.alive && x.hostility >= from).length * D.settings.war.hostileCubes, order = D.players.map((p, i) => ({ i, b: p.bells, c: p.crosses, g: p.gold })).sort((a, b) => b.b - a.b || b.c - a.c || b.g - a.g), loyal = D.loyal, targets = order.filter((x) => x.i !== loyal).flatMap((x) => D.colonies.filter((c) => c.owner === x.i)), pool = D.ref + hostile, shared = warPath ? D.ref : pool, per: Record<number, number> = {};
+  targets.forEach((c, k) => { per[c.cell] = Math.floor(shared / targets.length) + (k < shared % targets.length ? 1 : 0) + (warPath ? D.parties[c.cell] ?? 0 : 0); });
   return { ref: D.war ? D.war.pool : D.ref, hostile, pool, loyal, targets: targets.length, per };
 }
 const tokens = (id: string) => Sim.placed.filter((x) => x.space === id).map((x) => `<span class="placed" title="${pick(D.agents[x.card])}"><img src="${art.agent(x.card)}" alt=""></span>`).join('');
 const em = playerEmblem;
-const name = (p: number) => pick(D.names.nations[D.players[p].nation]);
-export const Places = { spaces, forget, ways, wayOf, effect, verb, face, label, lack, army, tokens, em, name, homes, inEurope, worth, price, sum, ico, AWAY, plus, gain };
+/** A nation's name as text, for titles, options and labels. */
+const plain = (p: number) => pick(D.names.nations[D.players[p].nation]);
+/** A nation's name as shown everywhere in the page: its emblem, sized to the text, then the name. */
+const name = (p: number) => `<span class="nat">${em(p, 24)}${plain(p)}</span>`;
+export const Places = { spaces, forget, ways, wayOf, effect, verb, face, label, lack, army, tokens, em, name, plain, homes, inEurope, worth, price, sum, ico, AWAY, plus, gain };

@@ -18,13 +18,22 @@ interface Live { pending: string | null; event: boolean }
 /** A stretch of the log told together: a player's turn, an event and what it did, the tax. */
 interface Part { kind: 'turn' | 'event' | 'tax'; at: number; p?: number; l: Entry[] }
 
-/** A settlement that raided or was called by an event, the log entry, and what it did. */
-interface Tribe { v: (typeof D.settlements)[number]; x: Entry; p: number; what: string }
+/** A settlement that raided or was called by an event, the log entry, what it did, and what the raid destroyed or stole, or that it found nothing (`lost`, said as a phrase). */
+interface Tribe { v: (typeof D.settlements)[number]; x: Entry; p: number; what: string; burned: string[]; took: string[]; lost: string }
 /** Who got what from a stretch of the log: per player, per settlement, and the King's army. */
 export function lines(l: Entry[]) {
   const by = new Map<number, string[]>(), tribes: Tribe[] = [], add = (p: number | null | undefined, x: string) => { if (p === undefined || p === null) return; if (!by.has(p)) by.set(p, []); by.get(p)!.push(x); };
-  let ref = 0;
+  let ref = 0, raid: Tribe | null = null;
+  // Resources paid, counted per player (or per raid) and told once, as one line each.
+  const paid = new Map<number | Tribe, Map<string, number>>(), pay = (k: number | Tribe, r: string) => { if (!paid.has(k)) paid.set(k, new Map()); paid.get(k)!.set(r, (paid.get(k)!.get(r) ?? 0) + 1); };
   for (const x of l) {
+    // What a raid took follows it in the log, and is told with the raid.
+    if (raid && x.p === raid.p && (x.e === 'pay' || x.e === 'buildingLost')) {
+      if (x.e === 'pay') pay(raid, x.r); else raid.burned.push(pick(D.buildings[x.building]));
+      continue;
+    }
+    raid = null;
+    if (x.e === 'pay') pay(x.p!, x.r);
     if (['gold', 'bells', 'crosses'].includes(x.e)) add(x.p, Places.plus(x.n, x.e, 17));
     if (x.e === 'ref') ref += x.n;
     if (x.e === 'gainAgent') add(x.p, `+ ${pick(D.agents[x.agent])}`);
@@ -33,8 +42,10 @@ export function lines(l: Entry[]) {
     if (x.e === 'buildingLost') add(x.p, `− ${pick(D.buildings[x.building])}`);
     if (x.e === 'damage') add(x.p, t('reports.ship_damaged'));
     if (x.e === 'sell') add(x.p, `${t('reports.sold')} ${x.n} ${icon(x.r, 16)}`);
-    if (x.e === 'raid' || x.e === 'activate') { const v = D.settlements.find((q) => q.n === x.settlement); if (!v || (x.e === 'activate' && x.hostility >= 4)) continue; tribes.push({ v, x, p: x.p!, what: x.e === 'raid' ? t(x.stopped ? 'reports.raid_stopped' : 'reports.raid') : x.hostility <= 2 ? t('reports.bring_1') : t('reports.stay_calm') }); }
+    if (x.e === 'raid' || x.e === 'activate') { const v = D.settlements.find((q) => q.n === x.settlement); if (!v || (x.e === 'activate' && x.hostility >= 4)) continue; const tr: Tribe = { v, x, p: x.p!, what: x.e === 'raid' ? t(x.stopped ? 'reports.raid_stopped' : 'reports.raid') : x.hostility <= 2 ? t('reports.bring_1') : t('reports.stay_calm'), burned: [], took: [], lost: '' }; tribes.push(tr); if (x.e === 'raid' && !x.stopped) raid = tr; }
   }
+  for (const [k, m] of paid) for (const [r, n] of m) { if (typeof k === 'number') add(k, Places.plus(-n, r, 17)); else k.took.push(`${n} ${icon(r, 17)}`); }
+  for (const tr of tribes) tr.lost = [...(tr.burned.length ? [t('reports.raid_destroyed', { x: tr.burned.join(', ') })] : []), ...(tr.took.length ? [t('reports.raid_stole', { x: tr.took.join(', ') })] : [])].join(', ') || (tr.x.e === 'raid' && !tr.x.stopped ? (tr.x.kept ? t('reports.raid_nothing_kept', { b: pick(D.buildings[D.settings.raid.keptBy]) }) : t('reports.raid_nothing')) : '');
   return { by, tribes, ref };
 }
 
@@ -51,14 +62,14 @@ function single(x: Entry, at: number): Omit<Note, 'key'>[] {
   if (x.e === 'combat') {
     const d = foe(x), head = d ? t(x.hits ? 'notes.won' : 'notes.lost', { a: name(x.p!), d }) : `${name(x.p!)} ${x.hits ? t('reports.wins_battle') : t('reports.attacks_vain')}`;
     // A fight the player was in has its own screen; the Chronicle still keeps it.
-    return [{ at, who: x.p, pic: art.agent(x.a[0]), ms: 10000, tone: x.hits ? 'good' : 'bad', cell: x.cell, ...(x.p === me || x.defender === me ? { only: 'page' as const } : {}), html: `<b>${head}</b>${bar(x.attack, 'atk')}${bar(x.defence, 'def')}<small>${x.dice.length ? `${dice(x.dice)} ` : ''}${x.hits ? t('reports.hits', { hits: x.hits }) : t('reports.no_success')}</small>` }];
+    return [{ at, pic: art.agent(x.a[0]), ms: 10000, tone: x.hits ? 'good' : 'bad', cell: x.cell, ...(x.p === me || x.defender === me ? { only: 'page' as const } : {}), html: `<b>${head}</b>${bar(x.attack, 'atk')}${bar(x.defence, 'def')}<small>${x.dice.length ? `${dice(x.dice)} ` : ''}${x.hits ? t('reports.hits', { hits: x.hits }) : t('reports.no_success')}</small>` }];
   }
-  if (x.e === 'plunder') return [{ at, who: x.p, tone: 'bad', html: `<b>${name(x.p!)}</b>${typeof x.from === 'number' ? t('notes.plunder', { from: name(x.from) }) : t('reports.takes')} ${icon(x.r, 18)}` }];
-  if (x.e === 'toEurope') return [{ at, who: x.p, html: `<b>${name(x.p!)}</b>${t(x.token)} ${t('reports.sent_europe')}` }];
+  if (x.e === 'plunder') return [{ at, tone: 'bad', html: `<b>${name(x.p!)}</b>${typeof x.from === 'number' ? t('notes.plunder', { from: name(x.from) }) : t('reports.takes')} ${icon(x.r, 18)}` }];
+  if (x.e === 'toEurope') return [{ at, html: `<b>${name(x.p!)}</b>${t(x.token)} ${t('reports.sent_europe')}` }];
   if (x.e === 'round') return [{ at, only: 'toast', html: `<b>${t('round')} ${x.n}</b>${year(x.n)}` }];
-  if (x.e === 'war') return [{ at, who: x.loyalist, pic: 'art/event/seven_years_war.webp', tone: 'bad', html: `<b>${t('war')}</b>${t('loyalist')}: ${x.loyalist === null ? t('none') : name(x.loyalist)}` }];
+  if (x.e === 'war') return [{ at, pic: 'art/event/seven_years_war.webp', tone: 'bad', html: `<b>${t('war')}</b>${t('loyalist')}: ${x.loyalist === null ? t('none') : name(x.loyalist)}` }];
   // The war screen shows each siege as it is fought; the Chronicle keeps them.
-  if (x.e === 'siege') return [{ at, who: x.p, only: 'page', tone: x.fell ? 'bad' : 'good', cell: x.cell, html: `<b>${name(x.p!)}: ${x.fell ? t('notes.fell') : t('notes.held')}</b>${bar(x.attack, 'atk')}${bar(x.defence, 'def')}${x.dice.length ? `<small>${dice(x.dice)}</small>` : ''}` }];
+  if (x.e === 'siege') return [{ at, only: 'page', tone: x.fell ? 'bad' : 'good', cell: x.cell, html: `<b>${name(x.p!)}: ${x.fell ? t('notes.fell') : t('notes.held')}</b>${bar(x.attack, 'atk')}${bar(x.defence, 'def')}${x.dice.length ? `<small>${dice(x.dice)}</small>` : ''}` }];
   return [];
 }
 /** Notices told once a stretch is over. */
@@ -66,7 +77,7 @@ function whole(g: Part): Omit<Note, 'key'>[] {
   const at = g.at;
   if (g.kind === 'turn') {
     const p = g.p!, line = doing(p, g.l), play = g.l.find((x) => x.e === 'play'), spot = g.l.findLast((x) => (x.e === 'found' || x.e === 'step') && x.p === p);
-    return line ? [{ at, who: p, pic: play ? art.agent(play.card) : '', cell: spot?.cell, html: `<b>${name(p)}</b>${line}` }] : [];
+    return line ? [{ at, pic: play ? art.agent(play.card) : '', cell: spot?.cell, html: `<b>${name(p)}</b>${line}` }] : [];
   }
   if (g.kind === 'tax') {
     const paid = g.l.filter((x) => x.e === 'tax');
@@ -76,8 +87,8 @@ function whole(g: Part): Omit<Note, 'key'>[] {
   if (!id) return [];
   // What an event did is told once its card is read.
   const { by, tribes, ref } = lines(g.l.slice(1)), head = `<b>${pick(D.names.events[id])}</b>`, pic = `art/event/${id}.webp`, out: Omit<Note, 'key'>[] = [];
-  for (const [p, xs] of by) out.push({ at, who: p, pic, html: `${head}${name(p)}: ${xs.join(', ')}` });
-  for (const { v, x, p, what } of tribes) out.push({ at, who: p, pic: art.tribe(v.tribe), tone: x.e === 'raid' && !x.stopped ? 'bad' : '', cell: v.cell, html: `${head}${pick(D.names.tribes[v.tribe])} ${what} ${name(p)}` });
+  for (const [p, xs] of by) out.push({ at, pic, html: `${head}${name(p)}: ${xs.join(', ')}` });
+  for (const { v, x, p, what, lost } of tribes) out.push({ at, pic: art.tribe(v.tribe), tone: x.e === 'raid' && !x.stopped ? 'bad' : '', cell: v.cell, html: `${head}${pick(D.names.tribes[v.tribe])} ${what} ${name(p)}${lost ? ` ${lost}` : ''}` });
   if (ref) out.push({ at, pic, tone: 'bad', html: `${head}${t('ref')} ${Places.plus(ref, 'ref', 16)}` });
   // An event that did nothing is not news when it happens, but the Chronicle keeps it.
   if (!out.length) out.push({ at, pic, only: 'page', html: `${head}${t('notes.no_effect')}` });

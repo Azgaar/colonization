@@ -84,10 +84,10 @@ export function war() {
   const center = open
     ? `<div class="slate" ${late}>${x.dice?.length ? dice(x.dice, x.counter ? D.settings.combat.successFaces : warFaces()) : ''}<b class="sverd ${tone}">${out}</b>${onward(w, S.war + 1)}</div>`
     : btn(t('battle.turn'), 'data-reveal', 'go');
-  const left = banner(colorOf(x.owner), crest(x.owner), Places.name(x.owner), d.total, !open && hidD > 0, d.lines, hidD ? fade : '', { total: d0.total, hidden: hidD > 0, lines: d0.lines });
+  const left = banner(colorOf(x.owner), '', Places.name(x.owner), d.total, !open && hidD > 0, d.lines, hidD ? fade : '', { total: d0.total, hidden: hidD > 0, lines: d0.lines });
   // At a loyalist colony, the patriots who attacked it: one by name, several by their emblems together.
   const raiders = above.map(([p]) => p), one = x.counter && raiders.length === 1 ? raiders[0]! : null;
-  const pic = !x.counter ? crest('king') : one !== null ? crest(one) : raiders.length ? `<span class="smany">${raiders.map((p) => Places.em(p, 40)).join('')}</span>` : crest('patriots');
+  const pic = !x.counter ? crest('king') : one !== null ? '' : raiders.length ? `<span class="smany">${raiders.map((p) => Places.em(p, 40)).join('')}</span>` : crest('patriots');
   const right = banner(colorOf(!x.counter ? 'king' : one !== null ? one : 'patriots'), pic, !x.counter ? t('battle.king') : one !== null ? Places.name(one) : t('patriots'), a.total, !open && hidA > 0, a.lines, hidA ? fade : '', { total: a0.total, hidden: hidA > 0, lines: a0.lines });
   paint(`${tabs(w)}${stage(t('battle.siege', { x: colonyName(x) }), left, row(below), center, right, row(above))}`);
 }

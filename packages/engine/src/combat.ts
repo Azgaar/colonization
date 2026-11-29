@@ -112,6 +112,8 @@ decision('commit', {
   },
 });
 
+/** What a settlement defends with besides its terrain: a fixed value, and its population while that counts (N-7). */
+export const settlementDefence = (s: State, pop: number) => s.def.settings.natives.settlementDefence + (s.def.settings.natives.populationDefends ? pop : 0);
 export function combatStrength(s: State, c: Combat): { attack: Explained; defence: Explained } {
   const set = s.def.settings.combat, native = c.target === 'settlement';
   const a: Part[] = [], d: Part[] = [];
@@ -124,7 +126,11 @@ export function combatStrength(s: State, c: Combat): { attack: Explained; defenc
   if (c.mode === 'shore') a.push({ label: 'against ship', value: set.infantryVsShipPenalty });
   const terrain = terrainOf(s, c.cell).defence;
   if (terrain) d.push({ label: 'terrain', value: terrain });
-  if (native) d.push({ label: 'population', value: settlementAt(s, c.cell)!.pop });
+  if (native) {
+    const n = s.def.settings.natives, z = settlementAt(s, c.cell)!;
+    if (n.populationDefends) d.push({ label: 'population', value: z.pop });
+    if (n.settlementDefence) d.push({ label: 'settlement', value: n.settlementDefence });
+  }
   else {
     const p = c.defender!, kindD: Kind = c.target === 'ship' ? 'ship' : 'infantry';
     if (c.d.length) d.push({ label: 'cards', value: c.d.length });

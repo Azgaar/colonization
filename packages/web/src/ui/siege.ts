@@ -120,5 +120,5 @@ export function frontLines(sieges: readonly Siege[], act: (i: number) => string 
     const b = boards.at(-1);
     if (b?.owner === x.owner) b.slots.push(slot); else boards.push({ owner: x.owner, slots: [slot] });
   });
-  return `<div class="sboards">${boards.map((b) => `<section class="sboard" style="--c:${colorOf(b.owner)}"><header>${Places.em(b.owner, 26)}<b>${name(b.owner)}</b>${b.owner === D.war?.loyalist ? `<small>${t('loyalist')}</small>` : ''}</header><div class="sslots">${b.slots.join('')}</div></section>`).join('')}</div>`;
+  return `<div class="sboards">${boards.map((b) => `<section class="sboard" style="--c:${colorOf(b.owner)}"><header><b>${name(b.owner)}</b>${b.owner === D.war?.loyalist ? `<small>${t('loyalist')}</small>` : ''}</header><div class="sslots">${b.slots.join('')}</div></section>`).join('')}</div>`;
 }

@@ -46,7 +46,7 @@ export function describe(R: GameDef) {
   function work(b: GameDef['buildings'][string]): string {
     const w = b.work as Any | undefined;
     if (b.storage) return `Warehouse holds ${S.warehouse.base + b.storage} resources instead of ${S.warehouse.base}`;
-    if (b.defence) return `${sign(b.defence)} 🗡️ to every colony’s defence${b.id === S.raid.stoppedBy ? '; stops native raids' : ''}`;
+    if (b.defence) return `${sign(b.defence)} 🗡️ to every colony’s defence${b.id === S.raid.stoppedBy ? '; stops native raids' : b.id === S.raid.keptBy ? '; native raids take no building' : ''}`;
     if (w?.kind === 'ocean') return `Work an ocean cell: ${sign(w.add)} 🐟`;
     if (w?.kind === 'produce') return `${w.consumes ? `${w.consumes.amount} ${RES[w.consumes.res]} → ` : '→ '}${w.amount} ${ICON[w.icon] ?? RES[w.icon] ?? w.icon}`;
     if (w?.kind === 'teach') return `Retrain the agent played here, ${b.edu ? 'one with 📖 or more' : 'any agent'}, into any ${w.maxEdu === 2 ? '🎓' : '📖'} profession`;
@@ -116,7 +116,7 @@ export function describe(R: GameDef) {
 
   /* ---- events ---- */
   const resList = (rs: string[]) => (rs.length === Object.keys(R.resources).length ? 'all resources' : list(rs.map((r) => RES[r]!)));
-  const raid = `raids the nearest colony. Unless its owner has a ${R.buildings[S.raid.stoppedBy]?.en.toLowerCase() ?? S.raid.stoppedBy}, its owner discards ${S.raid.resources} resources or loses 1 building`;
+  const raid = `raids the nearest colony. Unless its owner has a ${R.buildings[S.raid.stoppedBy]?.en.toLowerCase() ?? S.raid.stoppedBy}, its owner discards ${S.raid.resources} resources or loses 1 building${S.raid.keptBy ? ` (with a ${R.buildings[S.raid.keptBy]?.en.toLowerCase() ?? S.raid.keptBy}, resources only)` : ''}`;
   function eventStep(n: Any): string {
     switch (n.n) {
       case 'gainIfStock': return `Every player with ${RES[n.res]} in their warehouse gains ${n.bells} 🔔.`;
@@ -151,7 +151,7 @@ export function describe(R: GameDef) {
   }
   function event(e: { do: Any[] }): string {
     const prices = e.do.filter((n) => n.n === 'price');
-    const price = prices.length ? prices.map((n) => { const all = n.res.length === Object.keys(R.resources).length, many = all || n.res.length > 1; return `${all ? 'All prices' : `The price${many ? 's' : ''} of ${resList(n.res)}`} ${n.add > 0 ? (many ? 'rise' : 'rises') : many ? 'fall' : 'falls'} by ${Math.abs(n.add)} 🟡.`; }).join(' ') : 'Prices stay the same.';
+    const price = prices.length ? prices.map((n) => { const all = n.res.length === Object.keys(R.resources).length, many = all || n.res.length > 1; return `${all ? 'All prices' : `The price${many ? 's' : ''} of ${resList(n.res)}`} ${n.add > 0 ? (many ? 'rise' : 'rises') : many ? 'fall' : 'falls'} by ${Math.abs(n.add)} 🟡.`; }).join(' ') : e.do.some((n) => n.n === 'priceReset') ? '' : 'Prices stay the same.';
     return [price, ...e.do.filter((n) => n.n !== 'price').map(eventStep)].filter(Boolean).map((s) => `<span>${s}</span>`).join('');
   }
 

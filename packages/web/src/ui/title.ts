@@ -18,6 +18,7 @@ import { crest, newGame, openNewGame } from "./newgame.ts";
 import { settings } from "./settings.ts";
 import { chooseFile, enterGame } from "./setup.ts";
 import { tutorialOn } from "./tutorial.ts";
+import { Toast } from "./toasts.ts";
 
 /** The year a round falls in. */
 const year = (round: number) => D.settings.rounds.firstYear + (round - 1) * D.settings.rounds.yearStep;
@@ -29,7 +30,7 @@ function savedCard() {
   const s = Sim.savedInfo();
   if (!s)
     return `<p class="empty">${t('title.no_game')}</p>`;
-  return `<div class="save">${crest(s.nation, 64)}<div><b>${pick(D.names.nations[s.nation] ?? [s.nation, s.nation])}</b><span>${s.over ? t('hand.war_over') : `${year(s.round)} · ${t('setup.round')} ${s.round}`} · ${s.players === 1 ? t('title.solo') : t('title.players', { players: s.players })}</span></div><div class="sa"><button class="primary" data-t-continue>${t('title.continue')}</button><button data-t-forget>${t('title.forget')}</button></div></div>`;
+  return `<div class="save">${crest(s.nation, 64)}<div><b>${pick(D.names.nations[s.nation] ?? [s.nation, s.nation])}</b><span>${s.over ? t('hand.war_over') : `${year(s.round)} · ${t('setup.round')} ${s.round}`} · ${s.players === 1 ? t('title.solo') : t('title.players', { players: s.players })}</span>${Sim.unfit ? `<small class="unfit">${t('title.save_unfit')}</small>` : ''}</div><div class="sa"><button class="primary" data-t-continue ${Sim.unfit ? 'disabled' : ''}>${t('title.continue')}</button><button data-t-forget>${t('title.forget')}</button></div></div>`;
 }
 const PAGES: Record<Exclude<TitlePage, "main" | "new" | "bench">, () => string> = {
   load: () => `<h2>${t('title.load_game')}</h2>
@@ -96,7 +97,7 @@ export function title() {
   const s = Sim.savedInfo(),
     cont = s && !s.over;
   const items: [string, string, boolean][] = [
-    ["data-t-continue", t('title.continue'), !cont],
+    ["data-t-continue", t('title.continue'), !cont || Sim.unfit],
     ["data-t-new", t('newgame.new_game'), false],
     ['data-t-page="load"', t('title.load_game'), false],
     ["data-guide", t('newgame.rules'), false],
@@ -128,9 +129,11 @@ document.addEventListener("click", e => {
   let x: HTMLElement | null;
   if (q("[data-t-continue]")) {
     if (Sim.savedInfo()) {
-      if (!Sim.resume()) return;
+      // A saved game that cannot go on is shown on the Load game page, with why.
+      if (!Sim.resume()) { U.title = "load"; paint(); return; }
       Board.home();
       enterGame();
+      if (Sim.older) Toast.add({ html: t('title.older_rules') });
     }
   } else if (q("[data-t-new]")) openNewGame();
   else if ((x = q("[data-t-page]"))) {

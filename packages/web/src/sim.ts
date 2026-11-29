@@ -1,5 +1,5 @@
 /* The game session: the real rules engine with the players in their seats (one or more people, hot-seat) and bots in the others; or a recorded game, replayed. */
-import { applyInPlace, clone, createGame, IllegalChoice, load, map, save, viewFor, type Choice, type Decision, type LogEntry, type State } from '@col/engine';
+import { applyInPlace, clone, createGame, IllegalChoice, load, map, problems, save, viewFor, type Choice, type Decision, type LogEntry, type State } from '@col/engine';
 import { advise, botForLevel, goalBot, PERSONALITIES, type Bot, type Level, type Personality } from '@col/bots';
 import type { GameDef } from '@col/data';
 import { defOf, ids } from './rules.ts';
@@ -98,18 +98,25 @@ export const Sim = {
   get sandbox() { return Dev.on && !replay && !demo; },
   /** A new game. */
   start(x: Setup) {
-    setup = x; demo = false; def = defOf(x.ruleset); replay = null; seat = 0;
+    Sim.older = false; setup = x; demo = false; def = defOf(x.ruleset); replay = null; seat = 0;
     s = createGame({ def, seed: x.seed, nations: x.nations, logging: true });
     Object.assign(D, exportRules(def)); begin();
   },
-  /** The game saved in this browser, if there is one, taken up again. */
+  /** A game saved under older rules was taken up under the current ones (`older`); the saved game no longer fits the rules and cannot go on (`unfit`). */
+  older: false, unfit: false,
+  /** The game saved in this browser, if there is one, taken up again. A game saved under older rules goes on under the current ones if it still holds together under them.
+   *  A saved game is never thrown away here: one that cannot go on stays until the player forgets it or starts a new game. */
   resume(): boolean {
-    const raw = localStorage.getItem(SAVE); if (!raw) return false;
-    demo = false;
-    try { const x = JSON.parse(raw) as { setup: Setup; game: string; placed: Placed[]; names?: Record<number, string> }; setup = x.setup; def = defOf(x.setup.ruleset); replay = null; seat = 0; s = load(x.game, def); Object.assign(D, exportRules(def)); begin(); Sim.placed.push(...x.placed); names = x.names ?? {}; return true; } catch { localStorage.removeItem(SAVE); return false; }
+    const raw = localStorage.getItem(SAVE); Sim.older = Sim.unfit = false; if (!raw) return false;
+    try {
+      const x = JSON.parse(raw) as { setup: Setup; game: string; placed: Placed[]; names?: Record<number, string> }, d = defOf(x.setup.ruleset), g = load(x.game, d, true);
+      const older = (JSON.parse(x.game) as { rulesetHash?: string }).rulesetHash !== d.rulesetHash;
+      if (older && problems(g).length) throw new Error('the saved game does not fit the current rules');
+      demo = false; setup = x.setup; def = d; replay = null; seat = 0; s = g; Object.assign(D, exportRules(def)); begin(); Sim.placed.push(...x.placed); names = x.names ?? {}; Sim.older = older; return true;
+    } catch { Sim.unfit = true; return false; }
   },
   /** Save the game at this decision (FR-E-10). */
-  keep() { if (!replay && !demo) localStorage.setItem(SAVE, JSON.stringify({ setup, game: save(s), placed: Sim.placed, names })); },
+  keep() { if (!replay && !demo) { localStorage.setItem(SAVE, JSON.stringify({ setup, game: save(s), placed: Sim.placed, names })); Sim.unfit = false; } },
   hasSaved: () => !!localStorage.getItem(SAVE),
   /** What the saved game is, without loading it: the player's nation, the round, the players, the seed. */
   savedInfo(): { nation: string; round: number; players: number; seed: string; over: boolean } | null {
@@ -118,12 +125,13 @@ export const Sim = {
       return { nation: g.state.players[0].nation, round: g.state.round, players: g.state.players.length, seed: x.setup.seed, over: !!g.state.over };
     } catch { return null; }
   },
-  forget() { localStorage.removeItem(SAVE); },
+  forget() { localStorage.removeItem(SAVE); Sim.unfit = false; },
   /** The setup of the player's last game (not the demo's), to start the new game screen from. */
   lastSetup(): Setup { try { return (JSON.parse(localStorage.getItem(SAVE) ?? '') as { setup: Setup }).setup; } catch { return demo ? DEFAULT : setup; } },
   /** Save as a file to keep or to send. */
   file: () => JSON.stringify({ setup, game: save(s), placed: Sim.placed, names }),
-  open(text: string) { localStorage.setItem(SAVE, text); return Sim.resume(); },
+  /** Open a saved game from a file; if it cannot go on, the game saved before stays. */
+  open(text: string) { const was = localStorage.getItem(SAVE); localStorage.setItem(SAVE, text); if (Sim.resume()) return true; if (was === null) localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, was); Sim.unfit = false; return false; },
   legal: (): Choice[] => (mine() ? viewFor(s, seat).legal : []),
   /** Remember this moment, so that it can be taken back. */
   mark() { history.push({ json: save(s), placed: Sim.placed.slice() }); if (history.length > 40) history.shift(); },

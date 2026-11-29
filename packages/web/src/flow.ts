@@ -45,6 +45,8 @@ export async function act(c: Choice) { if (!['move', 'cargo'].includes(Sim.kind(
 const take = () => { const p = Sim.waiting(); if (p !== null) showSeat(p); };
 export async function settle() {
   take();
+  // The piece picked for a move is forgotten once the move is over.
+  if (Sim.kind() !== 'move') S.actor = null;
   const round = D.round;
   // Nothing left to choose: go on.
   while (['hire', 'propaganda'].includes(Sim.kind() ?? '')) { const l = Sim.legal(); if (!(l.length === 1 && l[0].c === 'done' && Sim.apply(l[0]))) break; }

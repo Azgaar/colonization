@@ -9,7 +9,7 @@ describe('Setup', () => {
     const s = fresh(5);
     for (const p of s.players) {
       expect([...p.deck].sort()).toEqual([...def.nations[p.nation].deck].sort());
-      expect([p.gold, p.bells, p.crosses, total(p.wh), total(p.hold), p.inf]).toEqual([0, 0, 0, 0, 0, 'ship']);
+      expect([p.gold, p.bells, p.crosses, total(p.wh), total(p.hold), p.inf]).toEqual([def.settings.players.startGold, 0, 0, 0, 0, 'ship']); // 5 🟡 (DD-156)
     }
     expect(() => fresh(0)).toThrow();
     expect(() => createGame({ def, seed: 'x', nations: ['english', 'english'] })).toThrow();
@@ -268,21 +268,21 @@ describe('Movement', () => {
     play(s, 'colonist', 'moveInfantry');
     expect([at(5, 6), at(5, 4), at(6, 5)].map((cell) => can(s, { c: 'step', cell }))).toEqual([true, false, false]);
   });
-  it('[M-5] exploring: side neighbours from a fragment, touching ones from the ring', () => {
+  it('[M-5] exploring: neighbours from a fragment, corners too (DD-164), touching ones from the ring', () => {
     const s = game(1);
     s.revealed = s.revealed.map((_, i) => i === 5);
     P(s).ship = at(6, 6);
     turn(s, 0, 'colonist', 'colonist');
     play(s, 'colonist', 'moveShip');
-    expect(legal(s).filter((c) => c.c === 'explore').map((c) => c.frag)).toEqual([1, 4, 6, 9]);
+    expect(legal(s).filter((c) => c.c === 'explore').map((c) => c.frag)).toEqual([0, 1, 2, 4, 6, 8, 9, 10]);
     act(s, { c: 'explore', frag: 6 });
     expect([s.revealed[6], s.move!.points]).toEqual([true, 4]);
     s.revealed = s.revealed.map(() => false);
     expect(map.explorable(s, at(1, 4))).toEqual([0, 1]);
     expect(map.explorable(s, at(0, 4))).toEqual([]);
-    const diag = game(1, defWith({ 'settings.explore.diagonal': true }));
-    diag.revealed = diag.revealed.map(() => false);
-    expect(map.explorable(diag, at(6, 6))).toEqual([0, 1, 2, 4, 6, 8, 9, 10]);
+    const sides = game(1, defWith({ 'settings.explore.diagonal': false }));
+    sides.revealed = sides.revealed.map((_, i) => i === 5);
+    expect(map.explorable(sides, at(6, 6))).toEqual([1, 4, 6, 9]);
   });
   it('[M-6] revealing marks ruins and wrecks and places settlements in reading order', () => {
     const s = game(1);

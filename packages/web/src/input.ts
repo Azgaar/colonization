@@ -21,8 +21,13 @@ export const bub = () => { let b = document.querySelector<HTMLElement>('.kb'); i
 function hover(x: number, y: number) {
   const id = find(x, y);
   if (id !== S.over) { document.querySelectorAll('.over').forEach((e) => e.classList.remove('over')); S.over = id; if (id && !id.startsWith('cell:')) document.querySelector(`[data-space="${id}"]`)?.classList.add('over'); Board.draw(); }
-  const b = bub(), s = id && S.card ? Places.spaces(S.card)[id] : null;
-  if (id?.startsWith('cell:') && s?.options?.length) { const o = s.options, v = settlementAt(+id.slice(5)); b.classList.toggle('ch', !!v); const say = (o.length === 1 ? `<b>${Places.verb(o[0])}</b> ${Places.effect(o[0]).join(' ')}` : `<b>${[...new Set(o.map(Places.verb))].join(t('input.or'))}</b>`) + (s.site ? `<small class="st">⚑ ${t('input.colony_founded')}</small>` : ''); b.innerHTML = (v ? `<img src="${art.tribe(v.tribe)}" alt=""><i>${pick(D.names.tribes[v.tribe])}</i><span>${say}</span>` : say); b.hidden = false; b.style.left = `${Math.min(innerWidth - 120, Math.max(120, x))}px`; b.style.top = `${y - 46}px`; } else b.hidden = true;
+  const b = bub(), s = id && S.card ? Places.spaces(S.card)[id] : null, show = () => { b.hidden = false; b.style.left = `${Math.min(innerWidth - 120, Math.max(120, x))}px`; b.style.top = `${y - 46}px`; };
+  // In a move, the bubble says what the cell would do and the points it costs of those left.
+  const tip = id?.startsWith('cell:') && !S.card && Sim.kind() === 'move' && !Sim.busy && !X.reports.length ? Board.tip(+id.slice(5)) : null;
+  // A plain move with an agent in hand says nothing by the pointer: its points are on the cell.
+  const plain = s?.options?.length === 1 && !!s.options[0].path?.length && !(s.options[0].foot && s.options[0].a === 'moveShip') && !s.site;
+  if (id?.startsWith('cell:') && s?.options?.length && !plain) { const o = s.options, v = settlementAt(+id.slice(5)); b.classList.toggle('ch', !!v); const say = (o.length === 1 ? `<b>${Places.verb(o[0])}</b> ${Places.effect(o[0]).join(' ')}` : `<b>${[...new Set(o.map(Places.verb))].join(t('input.or'))}</b>`) + (s.site ? `<small class="st">⚑ ${t('input.colony_founded')}</small>` : ''); b.innerHTML = (v ? `<img src="${art.tribe(v.tribe)}" alt=""><i>${pick(D.names.tribes[v.tribe])}</i><span>${say}</span>` : say); show(); }
+  else if (tip) { b.classList.remove('ch'); b.innerHTML = tip; show(); } else b.hidden = true;
 }
 function drop(x: number, y: number) {
   const id = find(x, y), s = id ? Places.spaces(S.card)[id] : null;
@@ -61,10 +66,17 @@ addEventListener('pointerup', (e: PointerEvent) => {
 let peekT: ReturnType<typeof setTimeout> | undefined;
 addEventListener('pointerover', (e: PointerEvent) => { if (e.pointerType === 'touch') return; const el = e.target as Element, w = el.closest('#side,#de,#peekE') ? 'east' : el.closest('#heaps,#dw,#peekW') ? 'west' : null; clearTimeout(peekT); if (w === U.peek || S.card) return; peekT = setTimeout(() => { U.peek = w; peek(); }, w ? 260 : 380); });
 /* ---- clicks ---- */
+/** Picks the piece to move: only a choice on the screen until it moves. */
+function pickActor(k: 'ship' | 'infantry') { S.actor = k; S.over = null; bub().hidden = true; paint(); }
 export function onCell(c: number) {
   if (Sim.busy || S.card) return;
   const k = Sim.kind();
-  if (k === 'move' && !X.reports.length) { const m = Board.moving(), w = m.ways.get(c); S.over = null; if (m.frags.includes(D.frag[c]) && !D.open[c]) { act({ c: 'explore', frag: D.frag[c] }); return; } if (w) go(w.path); return; }
+  if (k === 'move' && !X.reports.length) { const m = Board.moving(), w = m.ways.get(c); S.over = null; bub().hidden = true;
+    // The piece picked takes over the points only now, as it moves: until then the choice is free.
+    const take = () => { if (m.actor !== m.move.token) Sim.apply({ c: 'switch' }); S.actor = null; };
+    if (m.frags.includes(D.frag[c]) && !D.open[c]) { take(); act({ c: 'explore', frag: D.frag[c] }); return; } if (w) { take(); go(w.path); return; }
+    // A click on the other piece picks it.
+    const other = m.actor === 'ship' ? 'infantry' : 'ship'; if ((other === 'ship' ? P.ship : P.inf) === c && Board.canPick(other)) pickActor(other); return; }
   if (k === 'startCell' || k === 'freeColony' || k === 'colonyWater' || k === 'refuge') { const o = Sim.legal().find((x) => x.cell === c); if (o) { act(o); return; } }
   if (S.war >= 0) return;
   if (colonyAt(c)?.owner === me && !deciding()) { S.view = 'colony'; S.look = null; } else S.look = S.look === c ? null : c;
@@ -79,6 +91,7 @@ document.addEventListener('click', async (e: MouseEvent) => {
   if (q('[data-ok]')) read();
   else if ((x = q('[data-do]'))) act(JSON.parse(x.dataset.do!));
   else if ((x = q('[data-cargo]'))) cargo(x.dataset.cargo!, x.dataset.r ?? '');
+  else if ((x = q('[data-actor]'))) pickActor(x.dataset.actor as 'ship' | 'infantry');
   else if ((x = q('[data-sell]'))) { const r = x.dataset.sell!, sell = X.sell!; if (r === 'ok') { Sim.mark(); for (const k of RES) if (sell[k] > 0) { const n = sell[k]; if (Sim.kind() === 'trade') Sim.apply({ c: 'sell', r: k, n }); } if (Sim.kind() === 'trade') Sim.apply({ c: 'done' }); X.sell = null; settle(); } else { sell[r] += +x.dataset.n!; paintStep(); } }
   else if ((x = q('[data-sel]'))) { const v = x.dataset.sel!; if (v === 'ok' || v === 'top') { const k = Sim.kind(), cards = pickedCards(); Sim.mark(); for (const card of cards) if (Sim.kind() === k) Sim.apply({ c: k === 'commit' ? 'add' : 'discard', card }); if (Sim.kind() === k && D.pending?.player === me) Sim.apply({ c: k === 'commit' ? (v === 'top' ? 'top' : 'done') : 'keep' }); X.sel = []; settle(); } else { const i = +v; X.sel = X.sel.includes(i) ? X.sel.filter((n) => n !== i) : [...X.sel, i]; paintStep(); } }
   else if ((x = q('[data-deploy]'))) { X.deploy = x.dataset.deploy!; paintStep(); }

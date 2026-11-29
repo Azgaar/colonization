@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { map, attackOptions, buildingDefence, cardStrength, cellYield, cellYields, combatStrength, deployTargets, findLoyalist, legal, rebelOrder, scorePlayer, siegeStrength, viewFor, workableCells } from '../src/index.ts';
+import { map, attackOptions, buildingDefence, cardStrength, cellYield, cellYields, combatStrength, deployTargets, findLoyalist, legal, settlementDefence, warParties, rebelOrder, scorePlayer, siegeStrength, viewFor, workableCells } from '../src/index.ts';
 import { push, run } from '../src/core.ts';
 import { act, at, boardWith, build, canPlay, colony, def, defWith, event, father, game, opt, P, play, poi, rig, runTasks, settle, stock, total, turn, world } from './h.ts';
 
@@ -469,6 +469,12 @@ describe('Natives', () => {
     turn(min, 0, 'colonist', 'colonist');
     expect(canPlay(min, 'colonist', 'preach')).toBe(false);
   });
+  it('[N-7] a settlement defends with its population, or with a fixed value instead', () => {
+    const s = village({ hostility: 2 });
+    expect(settlementDefence(s, 3)).toBe(1); // DD-160
+    s.def = { ...s.def, settings: { ...s.def.settings, natives: { ...s.def.settings.natives, settlementDefence: 0, populationDefends: true } } };
+    expect(settlementDefence(s, 3)).toBe(3);
+  });
   it('[N-7] attack', () => {
     const s = village({ hostility: 1, pop: 1 });
     turn(s, 0, 'soldier', 'colonist');
@@ -485,7 +491,7 @@ describe('Natives', () => {
     s.settlements = [];
     settle(m, 'inca', at(9, 9), { pop: 4 });
     const c = { attacker: 0, defender: null, token: 'infantry', mode: 'land', target: 'settlement', from: at(5, 5), cell: at(9, 9), bombard: false, card: 'soldier', a: [], d: [], top: null };
-    expect(combatStrength(m, c as never).defence.total).toBe(6);
+    expect(combatStrength(m, c as never).defence.total).toBe(3); // mountains 2 + 1, not the population of 4 (DD-160)
   });
   it('[N-8] loot goes to the player and the warehouse', () => {
     const s = village();
@@ -555,6 +561,24 @@ describe('Natives', () => {
     runTasks(s, { t: 'raid', n: 1 });
     expect(P(s).wh.silver).toBe(3);
     expect(s.log.filter((e) => e.e === 'raid').at(-1)).toMatchObject({ stopped: true }); // the table is told the stockade held
+  });
+  it('[N-12] with keptBy the stockade stops no raid but saves the buildings', () => {
+    const s = village({ hostility: 5 });
+    s.def = { ...s.def, settings: { ...s.def.settings, raid: { ...s.def.settings.raid, keptBy: 'stockade', stoppedBy: 'fort' } } };
+    colony(s, 0, at(5, 9));
+    P(s).wh = stock({ silver: 3 });
+    build(s, 0, 'stockade', 'docks');
+    runTasks(s, { t: 'raid', n: 1 });
+    expect([P(s).wh.silver, P(s).buildings]).toEqual([1, ['stockade', 'docks']]); // resources only, the one choice left
+  });
+  it('[W-5] war-path: a hostile settlement sends its population to the nearest patriot colony', () => {
+    const s = village({ hostility: 4 }, 2);
+    colony(s, 0, at(5, 9));
+    colony(s, 1, at(9, 9));
+    const pop = s.settlements[0].pop;
+    expect([...warParties(s, null)]).toEqual([[at(5, 9), pop]]);
+    expect([...warParties(s, 0)]).toEqual([[at(9, 9), pop]]); // never the loyalist's colony
+    expect([...warParties(s, null, { hostility: () => 3 })]).toEqual([]);
   });
   it('[N-13] Pocahontas lowers hostility for her owner only', () => {
     const s = village({ hostility: 4 }, 2);
@@ -954,7 +978,9 @@ describe('War', () => {
     s.ref = 3;
     settle(s, 'sioux', at(5, 9), { hostility: 4 });
     start(s);
-    expect(s.war!.pool).toBe(3 + 1 + 4);
+    // War-path (DD-158): the hostile settlement's people join the pool, all on the colony nearest it.
+    const pop = s.settlements.at(-1)!.pop;
+    expect(s.war!.pool).toBe(3 + 4 + pop);
   });
   it('[W-5] cubes are shared out evenly, the rest from the most rebellious, colony 1 first', () => {
     const s = eve(3);

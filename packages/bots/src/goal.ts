@@ -2,11 +2,11 @@ import type { ChoiceOption, Resource } from '@col/data';
 import { RESOURCES } from '@col/data';
 import type { Choice } from '@col/engine';
 import {
-  buildingYield, buildPrice, cardStrength, refuseCubes, cellYield, fatherLimit, foundCost, map, mercenaryMax, militiaMax, nextU32, recruitCost, scorePlayer, seedRng, sellPrice, siegeStrength, taxRate, util, warStrength,
+  buildingYield, buildPrice, cardStrength, refuseCubes, cellYield, fatherLimit, foundCost, map, mercenaryMax, militiaMax, nextU32, recruitCost, scorePlayer, seedRng, sellPrice, settlementDefence, siegeStrength, taxRate, util, warStrength,
 } from '@col/engine';
 import type { Bot } from './random.ts';
 import { firstStep, landPaths, shipPaths, type Paths } from './paths.ts';
-import { agentValue, buildingValue, fatherValue, giftGain, hireValue, lead, nodesValue, raidExposure, read, recruitPick, siteValue, warPoints, type Situation } from './value.ts';
+import { agentValue, buildingValue, fatherValue, giftGain, hireValue, lead, nodesValue, raidExposure, read, recruitPick, siteValue, rivalWarPathLoss, warPathGain, warPoints, type Situation } from './value.ts';
 import { cardPower, outlook } from './outlook.ts';
 import { deployGain, planDefence } from './war.ts';
 import { BASE, type Weights } from './weights.ts';
@@ -174,14 +174,22 @@ const allyValue = (x: Situation) => x.w.alliance * 3 * x.strength * (1 - x.loyal
 const preachValue = (x: Situation, cost: number) => x.w.native * 1.2 + (x.last ? 0 : agentValue(x, 'indian')) - cost * x.w.cross * 0.6 - 0.1;
 function conquestValue(x: Situation, n: number, strength: number): number {
   const { s, w } = x, z = s.settlements[n - 1], t = s.def.tribes[z.tribe];
-  const p = success(strength - z.pop - s.def.terrain[s.map.terrain[z.cell]!].defence);
+  const p = success(strength - settlementDefence(s, z.pop) - s.def.terrain[s.map.terrain[z.cell]!].defence);
   const f = util.mods(s, x.me, 'lootFactor').reduce((n, m) => Math.max(n, m.value), 1), bonus = util.mods(s, x.me, 'lootGold').reduce((n, m) => n + m.add, 0);
   const gold = (t.loot.gold ?? 0) * f + bonus;
   const loot = z.pop === 1 ? gold * x.gold + (t.loot.res ? t.loot.amount! * f * x.res[t.loot.res] : 0) : (gold * x.gold * 0.5) / z.pop;
   // An attack sets the tribe's hostility to the top, which may bring raids; taking the last of its people ends that settlement's raids for good.
   const after = raidExposure(x, z.tribe, s.def.settings.natives.afterAttack);
   const angry = (s.hostility[z.tribe] < 5 ? (x.colonies ? 0.4 : 0.15) : 0) + Math.max(0, after - raidExposure(x)) - (z.pop === 1 ? p * Math.max(0, after - raidExposure(x, z.tribe, s.def.settings.natives.afterAttack, undefined, 0, z.n)) : 0);
-  return w.native * (p * (x.bell + 0.5 + loot)) - angry * (1 - x.loyal);
+  // War-path: an attack angers the whole tribe, which may send others; a won one takes a warrior off this settlement's party.
+  const top = s.def.settings.natives.afterAttack, angrier = (t: string) => (t === z.tribe ? top : s.hostility[t]);
+  const pop = (k: number) => s.settlements[k - 1].pop, angered = warPathGain(x, { hostility: angrier });
+  const war = p * warPathGain(x, { hostility: angrier, pop: (k) => (k === n ? z.pop - 1 : pop(k)) }) + (1 - p) * angered;
+  // Wiping it out: each won attack is a step towards ending its raids and its war party for good, and towards the loot.
+  const gone = z.pop > 1 ? (p * Math.max(0, warPathGain(x, { hostility: angrier, pop: (k) => (k === n ? 0 : pop(k)) }) - angered + gold * x.gold * 0.5 + raidExposure(x) - raidExposure(x, undefined, undefined, undefined, 0, z.n))) / z.pop : 0;
+  // A distant tribe, angered, marches on the colonies nearest it: perhaps a rival's.
+  const rivals = 0.6 * rivalWarPathLoss(x, { hostility: angrier });
+  return w.native * (p * (x.bell + 0.5 + loot)) - angry * (1 - x.loyal) + war + gone + rivals;
 }
 
 // --- Turn ------------------------------------------------------------------------
@@ -251,7 +259,13 @@ function scoreTurn(x: Situation): Considered[] {
       case 'supply': score = 0.02 - (x.last ? 0 : x.res.food); break;
       case 'exchange': score = 0.02 - 0.1; break;
       case 'gift': score = giftValue(x, c.settlement as number, (c.r ?? 'goods') as Resource); break;
-      case 'preach': { const z = s.settlements[(c.settlement as number) - 1]; score = preachValue(x, 0) - 0.12 * w.cross * util.combinedHostility(s, me, z.tribe) - preachAnger(x, z.tribe); break; }
+      case 'preach': {
+        const z = s.settlements[(c.settlement as number) - 1], h = Math.min(s.def.settings.natives.maxHostility, s.hostility[z.tribe] + 1);
+        // War-path: one warrior fewer, but the tribe a step angrier.
+        const war = warPathGain(x, { pop: (k) => (k === z.n ? z.pop - 1 : s.settlements[k - 1].pop), hostility: (t) => (t === z.tribe ? h : s.hostility[t]) });
+        score = preachValue(x, 0) - 0.12 * w.cross * util.combinedHostility(s, me, z.tribe) - preachAnger(x, z.tribe) + war;
+        break;
+      }
       case 'alliance': score = allyValue(x); break;
       // Each extra look is a better pick.
       case 'recruit': score = recruitPick(x, c.n as number) * 0.9 - (c.n as number) * w.cross * 1.1 - (x.last ? 0.3 : 0); break;
@@ -458,7 +472,7 @@ function commitValue(x: Situation, c: Choice): number {
     const now = 1 + cardStrength(s, b.card, kind, native, b.from) + b.a.reduce((n, k) => n + 1 + cardStrength(s, k, kind, native, b.from), 0) + (b.mode === 'landing' || b.mode === 'shore' ? -1 : 0);
     const terrain = s.def.terrain[s.map.terrain[b.cell]!].defence;
     const foe = b.defender === null ? null : s.players[b.defender];
-    const guard = terrain + (native ? util.settlementAt(s, b.cell)!.pop : 1 + Math.min(3, foe!.hand.length) * 0.5 + (b.target === 'colony' ? 1 + (util.has(foe!, 'fort') ? 2 : util.has(foe!, 'stockade') ? 1 : 0) : 0));
+    const guard = terrain + (native ? settlementDefence(s, util.settlementAt(s, b.cell)!.pop) : 1 + Math.min(3, foe!.hand.length) * 0.5 + (b.target === 'colony' ? 1 + (util.has(foe!, 'fort') ? 2 : util.has(foe!, 'stockade') ? 1 : 0) : 0));
     const add = 1 + cardStrength(s, c.card as string, kind, native, b.from);
     const z = native ? util.settlementAt(s, b.cell)! : null;
     const loot = z && z.pop === 1 ? (s.def.tribes[z.tribe].loot.gold ?? 0) * x.gold : 0;

@@ -44,7 +44,7 @@ export function createGame({ def, seed, nations, logging = true }: GameConfig): 
   s.tribeDeck = shuffle(s, copies(def.tribes));
   s.buildingsLeft = Object.fromEntries(Object.values(def.buildings).map((b) => [b.id, b.copies]));
   s.players = nations.map((nation): Player => ({
-    nation, hand: [], deck: shuffle(s, [...def.nations[nation].deck]), discard: [], inPlay: null, gold: 0, bells: 0, crosses: 0,
+    nation, hand: [], deck: shuffle(s, [...def.nations[nation].deck]), discard: [], inPlay: null, gold: def.settings.players.startGold, bells: 0, crosses: 0,
     wh: emptyStock(), hold: emptyStock(), damage: 0, ship: -1, inf: 'ship', buildings: [], fathers: [], passed: false,
   }));
   fillPier(s);

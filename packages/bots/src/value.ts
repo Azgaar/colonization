@@ -115,11 +115,14 @@ export function read(v: View, w: Weights): Situation {
 
 /* ---- Raids: the settlements whose nearest colony is ours raid it when angry enough (6 of 22 events call a given number or all of them). ---- */
 const RAID_ODDS = 6 / 22;
+/** Chance a given settlement acts in a round: 6 of 22 events, plus a die of 6 when the natives stir every round. */
+const raidOdds = (s: State) => RAID_ODDS + (s.def.settings.activation.everyRound ? 1 / 6 : 0);
 /** Points one raid takes: two of our cheapest resources, or our cheapest building that nothing needs, whichever we give up. */
 export function raidLoss(x: Situation): number {
   const { s, me } = x, pl = s.players[me], n = s.def.settings.raid.resources;
   const vals = RESOURCES.flatMap((r) => Array<number>(pl.wh[r]).fill((x.res[r] ?? 0) + 0.05)).sort((a, b) => a - b);
-  const blds = pl.buildings.filter((b) => !pl.buildings.some((o) => s.def.buildings[o].requires === b)).map((b) => x.w.building + s.def.buildings[b].timber * 0.3);
+  const kept = s.def.settings.raid.keptBy, safe = !!kept && pl.buildings.includes(kept);
+  const blds = safe ? [] : pl.buildings.filter((b) => !pl.buildings.some((o) => s.def.buildings[o].requires === b)).map((b) => x.w.building + s.def.buildings[b].timber * 0.3);
   const res = vals.length >= n ? vals.slice(0, n).reduce((a, b) => a + b, 0) : blds.length ? Infinity : vals.reduce((a, b) => a + b, 0);
   return Math.min(res, blds.length ? Math.min(...blds) + 0.2 : Infinity);
 }
@@ -138,12 +141,30 @@ export function raidExposure(x: Situation, tribe?: string, h?: number, site?: nu
     const near = map.nearestColony(s, z.cell);
     if (near?.owner === me || (site !== undefined && (!near || map.distance(s, site, z.cell) < map.distance(s, near.cell, z.cell)))) n++;
   }
-  return n ? n * RAID_ODDS * Math.max(0.5, x.left - 1) * Math.max(minLoss, raidLoss(x)) : 0;
+  return n ? n * raidOdds(s) * Math.max(0.5, x.left - 1) * Math.max(minLoss, raidLoss(x)) : 0;
 }
 /** Raids a gift would spare us: hostility falls by 1 and by each success of 3 dice, about 2 in all. */
 /** How much hostility a gift takes away on average: the fixed part and the dice that succeed. */
 export const giftDrop = (s: State, r: Resource = 'goods') => { const n = s.def.settings.natives; return n.giftByPrice ? s.price[r] : n.giftBase + (n.giftDice * s.def.settings.combat.successFaces.length) / 6; };
-export const giftGain = (x: Situation, tribe: string, r: Resource = 'goods') => Math.max(0, raidExposure(x) - raidExposure(x, tribe, Math.max(0, Math.round(x.s.hostility[tribe] - giftDrop(x.s, r)))));
+export const giftGain = (x: Situation, tribe: string, r: Resource = 'goods') => {
+  const h = Math.max(0, Math.round(x.s.hostility[tribe] - giftDrop(x.s, r)));
+  return Math.max(0, raidExposure(x) - raidExposure(x, tribe, h)) + Math.max(0, warPathGain(x, { hostility: (t) => (t === tribe ? h : x.s.hostility[t]) }));
+};
+/** War-path: what the other players' war would lose, on average, if the natives were changed so (a tribe angered by our attack). */
+export function rivalWarPathLoss(x: Situation, natives: NonNullable<Change['natives']>): number {
+  const { s } = x;
+  if (!s.def.settings.war.nativeWarPath) return 0;
+  let sum = 0;
+  for (let q = 0; q < s.players.length; q++) {
+    if (q === x.me || q === x.loyalist || !s.colonies.some((c) => c.owner === q)) continue;
+    const a = outlook(s, x.v.collections, q, x.loyalist, x.left - 1), b = outlook(s, x.v.collections, q, x.loyalist, x.left - 1, { natives });
+    sum += a.points - b.points + (a.qualifies - b.qualifies) * s.def.settings.score.patriotColony;
+  }
+  return sum / Math.max(1, s.players.length - 1);
+}
+/** War-path: points the war would give (or take) if the natives were changed so: a tribe calmer or angrier, a settlement smaller. */
+export const warPathGain = (x: Situation, natives: NonNullable<Change['natives']>) =>
+  x.s.def.settings.war.nativeWarPath && x.colonies && x.loyal < 0.5 ? warPoints(x, { natives }) - warPoints(x) : 0;
 const bestGift = (x: Situation) => Math.max(0, ...x.s.settlements.filter((z) => z.alive).map((z) => giftGain(x, z.tribe)));
 
 /* ---- Crosses and the buildings that make things ---- */
@@ -182,7 +203,7 @@ export function buildingValue(x: Situation, b: string): number {
     town_hall: () => 0.9 * left * Math.max(0, x.bell) * 1.4,
     chapel: () => (s.def.settings.crosses.everyRound ? crossGain(x, 'chapel') : workGain(x, 'chapel')),
     school: () => schoolGain(x, 'school') * w.teach,
-    stockade: () => defenceGain(x, 'stockade') + (s.def.settings.raid.stoppedBy === 'stockade' ? raidExposure(x) : 0),
+    stockade: () => defenceGain(x, 'stockade') + (s.def.settings.raid.stoppedBy === 'stockade' ? raidExposure(x) : s.def.settings.raid.keptBy === 'stockade' ? 0.3 * raidExposure(x) : 0),
     // Given one at round 3, a bot sells about 19 🟡 with it over the game, roughly 3.5 🟡 a round.
     custom_house: () => (s.def.buildings.custom_house?.work?.kind === 'market' ? 3.5 / s.def.settings.score.goldPerPoint : 0.15) * left * w.trade,
     // About 0.6 damages a player a game (0.07 a round): a refuge by the colony saves the voyage home, and the repair actions when the shipyard repairs at once.
@@ -242,7 +263,7 @@ function raidRisk(x: Situation): number {
   if (!x.colonies || x.s.players[x.me].buildings.includes(x.s.def.settings.raid.stoppedBy)) return 0;
   let n = 0;
   for (const z of x.s.settlements) if (z.alive && util.combinedHostility(x.s, x.me, z.tribe) >= x.s.def.settings.activation.raidMinHostility && map.nearestColony(x.s, z.cell)?.owner === x.me) n++;
-  return n * (6 / 22);
+  return n * raidOdds(x.s);
 }
 export function ownTimber(x: Situation): boolean {
   return x.s.colonies.some((c) => c.owner === x.me && [c.cell, ...x.s.map.neighbours[c.cell]].some((n) => x.s.map.zone[n] === 'map' && map.isOpen(x.s, n) && x.s.def.terrain[x.s.map.terrain[n]!].yields.includes('timber')));

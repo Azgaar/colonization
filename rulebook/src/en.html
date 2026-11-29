@@ -66,8 +66,8 @@
           </p>
           <div class="remember" data-title="How to win">
             <p>
-              Score the most victory points 🏅 and hold at least one colony after the war. Colonies are worth the most,
-              to everyone alike: each one you defend, or take in the war, scores. Buildings, Founding Fathers, gold,
+              Score the most victory points 🏅 and hold at least one colony after the war. Colonies are worth the most
+              (a loyalist’s a little less): each one you defend, or take in the war, scores. Buildings, Founding Fathers, gold,
               agents and unspent bells add to it; only the loyalist scores no bells.
             </p>
           </div>
@@ -172,7 +172,7 @@
             <li>
               <b>Players.</b> Each player chooses a nation; two nations share each colour, and no two players may have
               the same colour. Each takes their nation’s board, ship, pawn, colony markers and starting agents, and
-              shuffles the agents into their own deck. Everyone starts with no gold, bells, crosses or resources. For a
+              shuffles the agents into their own deck. Everyone takes <rv p="settings.players.startGold"></rv> 🟡, and starts with no bells, crosses or resources. For a
               first game, choose a nation with one ★: they are the easiest. Choose a first player at random and give them
               the first-player marker. In turn order, each player puts their ship on a free Europe cell, with the pawn
               aboard: in the hold on their nation board.
@@ -285,7 +285,7 @@
           <h4>Explore</h4>
           <p>
             For <rv p="settings.move.explore"></rv> 💨, turn a face-down tile next to your token face up, its arrow pointing the same way as the others.
-            From a tile, you may explore the tiles that share a side with it; from the sea or Europe, any tile touching
+            From a tile, you may explore the tiles next to it, diagonals included; from the sea or Europe, any tile touching
             your cell. On the new tile, put a black cube ⬛ on each ruin and wreck, and place settlements as described
             in <i>Natives</i>.
           </p>
@@ -363,8 +363,8 @@
 
           <h3>Produce</h3>
           <p>
-            Take <b>1 resource</b> from one cell: your colony’s own cell, or one of its eight neighbours that is empty
-            (no colony, settlement or token on it). Each terrain gives one thing; desert and tundra give nothing. Then
+            Take <b>1 resource</b> from one cell: your colony’s own cell, or one of its eight neighbours that is revealed,
+            inside the map (not the open sea) and empty (no colony, settlement or token on it). Each terrain gives one thing; desert and tundra give nothing. Then
             add:
           </p>
           <ul>
@@ -403,7 +403,7 @@
             Pay the building’s cost in timber 🟫 from your warehouse and put its card by your nation board. You may own
             up to <rv p="settings.buildings.max"></rv> buildings, never two of a kind. An <b>improvement</b> needs its
             basic building, which stays and keeps its place. There is only one of each improvement, so only one player
-            can build it. A building destroyed in an attack goes back to the supply.
+            can build it. A building destroyed in an attack or a raid goes back to the supply.
           </p>
 
           <h3>Supply</h3>
@@ -584,7 +584,7 @@
           </p>
           <p>
             Settlements are numbered in the order they appear, and events call them by these numbers. All the
-            settlements of one tribe share one hostility.
+            settlements of one tribe share one hostility: keep its red cubes on one of the tribe’s cards.
           </p>
 
           <h3>Dealing with a settlement</h3>
@@ -596,10 +596,11 @@
             </li>
             <li>
               <b>Preach:</b> spend ✝️ equal to the hostility. Take a native agent into your discard; hostility rises by
-              1 and population falls by 1. A settlement whose population reaches 0 is gone, with no loot.
+              1 and population falls by 1. A settlement whose population reaches 0 is gone, with no loot. With no native
+              agent left in the pile, you cannot preach.
             </li>
             <li>
-              <b>Attack:</b> the settlement’s strength is its population plus its terrain; it never adds cards. If you
+              <b>Attack:</b> the settlement defends with its terrain plus <rv p="settings.natives.settlementDefence"></rv>, as a colony does; its population does not fight, and it never adds cards. If you
               win, you may take a native agent, you gain +1 🔔, and population falls by 1, however much damage you did.
               Taking the last of them gives you the tribe’s loot (gold, or resources straight into your warehouse) and
               removes the settlement. Any attack, won or lost, sets the hostility to
@@ -628,8 +629,8 @@
           </ul>
           <p>
             In a raid, the colony’s owner discards <rv p="settings.raid.resources"></rv> resources or loses 1 building;
-            with fewer resources and no building, all their resources are lost. A stockade in any of your colonies stops
-            raids on all of them. Distances are counted in steps, diagonal steps included; ties go to the player first
+            with fewer resources and no building, all their resources are lost. With a stockade, raids never take a
+            building: you discard resources only. With a fort, there are no raids on your colonies. Distances are counted in steps, diagonal steps included; ties go to the player first
             in turn order. If that settlement, or any colony, does not exist, nothing happens.
           </p>
         </div>
@@ -709,7 +710,7 @@
           </p>
           <div class="detail" data-title="Production bonuses">
             <p>
-              A Father who adds to a resource, such as Franklin or Whitney, adds to every production action that gives
+              A Father who adds to a resource or to bells, such as Whitney or Franklin, adds to every production action that gives
               it, on a cell or in a building.
             </p>
           </div>
@@ -734,7 +735,7 @@
             It is fought on the <b>colony slots</b> along the bottom of the nation boards, numbered 1 to
             <rv p="settings.colony.max"></rv> like your colony markers: whatever is sent to a colony goes on its slot,
             not on the map. From step 2 on, players act clockwise, starting with the loyalist; with no loyalist, start
-            with the player with the most 🔔.
+            with the first player.
           </p>
 
           <h3>1. Sides</h3>
@@ -749,8 +750,7 @@
           <ol class="steps">
             <li>Draw one King’s tactic. It changes this war as printed.</li>
             <li>
-              The Royal Army is every 🟥 in the barracks, plus <rv p="settings.war.hostileCubes"></rv> 🟥 for each
-              settlement at hostility <rv p="settings.war.hostileFrom"></rv> or more, plus any the tactic adds.
+              The Royal Army is every 🟥 in the barracks, plus any the tactic adds.
             </li>
             <li>
               Share the redcoats out evenly among the slots of the patriots’ colonies. Any left over go one each to the
@@ -758,6 +758,11 @@
               patriot’s, and so on. With 7 redcoats and two patriots, Anna with two colonies and Boris with two, Anna
               having more 🔔: each colony gets 1, and the 3 left go to Anna’s two colonies and Boris’s colony 1. The
               King never attacks the loyalist.
+            </li>
+            <li>
+              <b>The war-path.</b> Each settlement at hostility <rv p="settings.war.hostileFrom"></rv> or more joins the
+              King: put 🟥 equal to its population on the slot of the patriot colony nearest to it (ties: the player nearer
+              the first player in turn order, then the colony founded first). They fight as the Royal Army there.
             </li>
           </ol>
 
@@ -848,6 +853,10 @@
               higher wins, rolling again on a tie.
             </li>
           </ul>
+          <p>
+            A colony taken in the war may take a nation past <rv p="settings.colony.max"></rv> colonies. If its colony
+            markers run out, mark the colony with one of its nation tokens.
+          </p>
           <div class="example" data-title="Example">
             <p>
               Gregor’s colony 2 has 9 🟥 and a loyalist stack of three cards: a soldier (2), a brave (2) and a colonist
@@ -1075,14 +1084,16 @@
               war.
             </li>
             <li>
-              <b>Guard against raids.</b> A stockade in any colony stops raids on all of them. Until you have one, keep
-              <rv p="settings.raid.resources"></rv> resources in the warehouse near a hostile tribe, so that a raid
-              takes cubes rather than a building.
+              <b>Guard against raids.</b> A stockade keeps your buildings, a fort stops raids altogether. Until then,
+              while a tribe is hostile, keep <rv p="settings.raid.resources"></rv> resources in the warehouse, so that a
+              raid takes cubes rather than a building.
             </li>
             <li>
-              <b>Attacking a settlement</b> frees its land and pays loot, but sets the tribe’s hostility to
-              <rv p="settings.natives.afterAttack"></rv>: raids, and <rv p="settings.war.hostileCubes"></rv> 🟥 more in
-              the war for each of its settlements while it stays that angry. Do it only where the land is worth it.
+              <b>Hostile neighbours march in the war:</b> each settlement at hostility
+              <rv p="settings.war.hostileFrom"></rv> or more puts its whole population on the nearest patriot colony.
+              Calm it with gifts, thin it by preaching, or wipe it out: each won attack takes one of its people, and the
+              last one pays the loot. An attack sets the tribe’s hostility to <rv p="settings.natives.afterAttack"></rv>,
+              so its other settlements march too, on whichever colony is nearest them, perhaps a rival’s.
             </li>
           </ul>
 
@@ -1090,8 +1101,9 @@
           <ul>
             <li>
               <b>Estimate the war early.</b> The Royal Army’s cubes are shared out among all the patriots’ colonies,
-              yours and the others’. Count the barracks, add what refused taxes and hostile tribes will bring, divide by
-              the patriot colonies, and compare with the defence each colony can reach. The army grows fastest late in
+              yours and the others’. Count the barracks, add what refused taxes will bring, divide by the patriot
+              colonies; then add the people of each hostile settlement to the colony nearest it, and compare with the
+              defence each colony can reach. The army grows fastest late in
               the game.
             </li>
             <li>
@@ -1333,7 +1345,7 @@
             <dt>Redcoat 🟥</dt>
             <dd>One of the King’s soldiers: a red cube. Every redcoat attacks with <rv p="settings.war.refStrength"></rv> 🗡️.</dd>
             <dt>Royal Army</dt>
-            <dd>All the redcoats 🟥 in the barracks. It grows with every refused tax and with some events.</dd>
+            <dd>All the redcoats 🟥 in the barracks, plus the King’s tactic and, in the war, the hostile settlements’ war parties. It grows with every refused tax and with some events.</dd>
             <dt>Salon</dt>
             <dd>The row of Founding Fathers in Europe.</dd>
             <dt>Settlement 🛖</dt>
@@ -1359,7 +1371,8 @@
             <li>Resolve the event.</li>
             <li>
               Tax: pay and gain <rv p="settings.tax.payBells"></rv> 🔔, or refuse and add
-              <rv p="settings.tax.refuseRef"></rv> 🟥.
+              <rv p="settings.tax.refuseRef"></rv> 🟥 (<rv p="settings.tax.refuseRefTwo"></rv> with two players,
+              <rv p="settings.tax.refuseRefSolo"></rv> solo).
             </li>
             <li>
               <rv p="settings.war.bells"></rv> 🔔, or round <rv p="settings.rounds.max"></rv>: the war. Otherwise, the

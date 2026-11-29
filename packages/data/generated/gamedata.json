@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "sourceHash": "864dc7649f71dbaa",
+ "sourceHash": "2e0e1e31a549b798",
  "resources": {
   "food": {
    "id": "food",
@@ -1767,7 +1767,7 @@
   "ponce_de_leon": {
    "id": "ponce_de_leon",
    "ru": "Хуан Понсе де Леон",
-   "en": "Ponce de Leon",
+   "en": "Ponce de León",
    "flavor": "1474–1521. Искатель источника вечной молодости",
    "category": "exploration",
    "bells": 2,
@@ -1798,7 +1798,7 @@
   "bartolome_de_las_casas": {
    "id": "bartolome_de_las_casas",
    "ru": "Бартоломе де лас Касас",
-   "en": "Bartolome de las Casas",
+   "en": "Bartolomé de las Casas",
    "flavor": "1484–1566. Защитник прав индейцев",
    "category": "religious",
    "bells": 2,
@@ -1815,7 +1815,7 @@
   "hernan_cortes": {
    "id": "hernan_cortes",
    "ru": "Эрнан Кортес",
-   "en": "Hernan Cortes",
+   "en": "Hernán Cortés",
    "flavor": "1485–1547. Завоеватель Империи Ацтеков",
    "category": "military",
    "bells": 1,
@@ -1831,7 +1831,7 @@
   "juan_de_sepulveda": {
    "id": "juan_de_sepulveda",
    "ru": "Хуан де Сепульведа",
-   "en": "Juan de Sepulveda",
+   "en": "Juan de Sepúlveda",
    "flavor": "1494–1573. Сторонник порабощения индейцев",
    "category": "religious",
    "bells": 2,
@@ -2124,7 +2124,7 @@
      "icons": [
       "bells"
      ],
-     "add": 2
+     "add": 1
     }
    ],
    "onGain": []
@@ -2199,7 +2199,7 @@
   "thaddeus_kosciuszko": {
    "id": "thaddeus_kosciuszko",
    "ru": "Тадеуш Костюшко",
-   "en": "Thaddeus Kosciuszko",
+   "en": "Thaddeus Kościuszko",
    "flavor": "1746–1817. Военный инженер, генерал Армии США",
    "category": "military",
    "bells": 3,
@@ -2245,14 +2245,14 @@
   "simon_bolivar": {
    "id": "simon_bolivar",
    "ru": "Симон Боливар",
-   "en": "Simon Bolivar",
+   "en": "Simón Bolívar",
    "flavor": "1783–1830. Руководитель Войны за независимость испанских колоний",
    "category": "military",
    "bells": 4,
    "mods": [
     {
      "mod": "pointsPerPatriotColony",
-     "value": 3
+     "value": 2
     }
    ],
    "onGain": []
@@ -2487,7 +2487,7 @@
   "pontiacs_rebellion": {
    "id": "pontiacs_rebellion",
    "ru": "Восстание Понтиака",
-   "en": "Pontiacs Rebellion",
+   "en": "Pontiac’s Rebellion",
    "flavor": "Великий вождь объединяет племена, чтобы изгнать европейцев. Форты готовятся к осаде.",
    "do": [
     {
@@ -2859,7 +2859,7 @@
      "n": "blockade",
      "gold": 3,
      "refEach": 2,
-     "byRound": false
+     "byRound": true
     }
    ]
   }
@@ -2868,7 +2868,7 @@
   "natives_ambush": {
    "id": "natives_ambush",
    "ru": "Засада дикарей",
-   "en": "Natives Ambush",
+   "en": "Natives’ Ambush",
    "flavor": "Руины оказались приманкой. Из зарослей полетели отравленные стрелы.",
    "do": [
     {
@@ -2910,7 +2910,7 @@
   "predators_lair": {
    "id": "predators_lair",
    "ru": "Логово хищников",
-   "en": "Predators Lair",
+   "en": "Predator’s Lair",
    "flavor": "Вы разбудили стаю диких зверей, устроивших лежбище в древнем храме.",
    "do": [
     {
@@ -3172,7 +3172,7 @@
   "smugglers_cave": {
    "id": "smugglers_cave",
    "ru": "Пещера контрабандистов",
-   "en": "Smugglers Cave",
+   "en": "Smugglers’ Cave",
    "flavor": "Кто-то спрятал здесь плоды своего нелегального труда.",
    "do": [
     {
@@ -4353,7 +4353,7 @@
   "smugglers_cache": {
    "id": "smugglers_cache",
    "ru": "Тайник контрабандистов",
-   "en": "Smugglers Cache",
+   "en": "Smugglers’ Cache",
    "flavor": "В прибрежных пещерах рядом с местом крушения спрятаны ценности.",
    "do": [
     {
@@ -7733,7 +7733,8 @@
  "settings": {
   "players": {
    "min": 1,
-   "max": 5
+   "max": 5,
+   "startGold": 5
   },
   "hand": {
    "size": 5
@@ -7778,7 +7779,7 @@
    "costPer": "operation"
   },
   "explore": {
-   "diagonal": false
+   "diagonal": true
   },
   "hold": {
    "size": 4,
@@ -7841,16 +7842,21 @@
    "preachMin": 0,
    "afterAttack": 5,
    "giftResource": "any",
-   "giftByPrice": true
+   "giftByPrice": true,
+   "settlementDefence": 1,
+   "populationDefends": false
   },
   "activation": {
    "giftMaxHostility": 2,
    "raidMinHostility": 4,
-   "gift": 1
+   "gift": 1,
+   "everyRound": false,
+   "pressure": 0
   },
   "raid": {
    "resources": 2,
-   "stoppedBy": "stockade"
+   "stoppedBy": "fort",
+   "keptBy": "stockade"
   },
   "production": {
    "emptyMeans": "noToken"
@@ -7885,7 +7891,8 @@
    "tokenBonus": 1,
    "baseDefence": 1,
    "loyalistFrom": 3,
-   "noLoyalistOnTie": true
+   "noLoyalistOnTie": true,
+   "nativeWarPath": true
   },
   "score": {
    "patriotColony": 6,

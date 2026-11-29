@@ -5,6 +5,7 @@ import { refuseCubes } from '@col/engine';
 import { $, D, me, msg, pick, t, type Text } from '../data.ts';
 import { icon } from '../icons.ts';
 import { paint } from '../paint.ts';
+import { Places } from '../places.ts';
 import { Sim } from '../sim.ts';
 import { U } from '../state.ts';
 import { keepOptions, Options } from '../options.ts';
@@ -16,9 +17,9 @@ const mine = (s: State, e: string) => s.log.some((x) => x.e === e && x.p === 0);
 /** The steps for this game: its nation, solo or not, and the numbers of the rules being played. */
 function steps(): Step[] {
   const s = D.settings, sc = s.score, ic = (n: string) => icon(n, 17), m = s.move, solo = Sim.s.players.length === 1;
-  const nation = D.names.nations[Sim.s.players[0].nation] ?? ['', ''], rr = refuseCubes(Sim.s);
+  const rr = refuseCubes(Sim.s);
   return [
-    { title: msg('tutorial.welcome_governor'), text: msg('tutorial.welcome', { nation: pick(nation), goal: solo ? t('tutorial.goal_solo') : t('tutorial.goal_vp', { vp: ic('vp') }) }) },
+    { title: msg('tutorial.welcome_governor'), text: msg('tutorial.welcome', { nation: Places.name(0), goal: solo ? t('tutorial.goal_solo') : t('tutorial.goal_vp', { vp: ic('vp') }) }) },
     { title: msg('tutorial.start'), text: msg('tutorial.outlined_edge'), done: (x) => x.players[0].ship >= 0 },
     { title: msg('hand'), text: msg('tutorial.agents', { others: solo ? '' : t('tutorial.others') }), hi: '#hand .card' },
     { title: msg('tutorial.talents'), text: msg('tutorial.icons_top', { move: ic('move'), ship: ic('ship'), food: ic('food'), power: ic('power') }), hi: '#hand .card' },

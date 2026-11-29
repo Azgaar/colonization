@@ -13,18 +13,31 @@
 .map-stage.bare .paths,.map-stage.bare .sprites,.map-stage.bare .map-over,.map-stage.bare canvas.ground { opacity:0;transition:none }
 /* The overview, zoomed far out: bonus resources are signs among the sprites instead. */
 .map-stage.far canvas.ground { opacity:0 }
-.paths .rim { stroke-width:3;stroke-linecap:round;fill:none }
-.paths .sea.rim { stroke:#fff;stroke-opacity:.75;stroke-dasharray:2 8 }
-.paths .sea.area { fill:#d6f4ff;fill-opacity:.13 }
-.paths .foot.rim { stroke:#fff08a;stroke-opacity:.95;stroke-dasharray:9 7 }
+.paths .rim { stroke-width:1.800;stroke-linecap:round;fill:none }
+.paths .sea.rim { stroke:#fff;stroke-opacity:.7 }
+.paths .sea.area { fill:#e3f6ff;fill-opacity:.16 }
+.paths .foot.rim { stroke:#fff08a;stroke-opacity:.85 }
 .paths .foot.area { fill:#fff08a;fill-opacity:.2 }
-.paths .closed.area { fill:#fff08a;fill-opacity:.24 }
-.paths .closed.rim { stroke:#fff08a }
-.paths .way { fill:none;stroke:#fff6da;stroke-width:6;stroke-dasharray:2 13;stroke-linecap:round }
-.paths .pace circle, .paths .spent rect { fill:#0f3436f2;stroke:#fff6da;stroke-width:2 }
-.paths .pace text, .paths .spent text { fill:#fff6da;font:800 13px var(--ui);text-anchor:middle }
-.paths .spent rect { fill:#fff08a;stroke:#3a2614 }
-.paths .spent text { fill:#3a2614;font-size:15px }
+.paths .closed.area { fill:#fff08a;fill-opacity:.08 }
+.paths .closed.rim { stroke:#fff08a;stroke-dasharray:6 6;stroke-opacity:.75 }
+.paths .closed.on.area { fill:#fff6da;fill-opacity:.24 }
+.paths .home.area { fill:#fff6da;fill-opacity:.12 }
+.paths .home.rim { stroke:#fff6da;stroke-width:2.600;stroke-dasharray:1 5 }
+.paths .closed.on.rim { stroke:#fff6da;stroke-dasharray:none;stroke-opacity:1;stroke-width:2.200 }
+/* The cell under the pointer, the way there and what it costs. */
+.paths .aim { fill:#fff6da;fill-opacity:.16;stroke:#fff6da;stroke-width:2;stroke-linejoin:round }
+.paths .way-under { fill:none;stroke:#0f3436;stroke-opacity:.35;stroke-width:6;stroke-linecap:round;stroke-linejoin:round }
+.paths .way { fill:none;stroke:#fff6da;stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round }
+.paths .pace circle { fill:#f7f1e1;stroke:#0f3436;stroke-opacity:.55;stroke-width:1.200;filter:drop-shadow(0 1px 2px #0006) }
+.paths .pace text { fill:#1c2a2a;font:800 10.500px var(--ui);text-anchor:middle }
+.paths .goal circle, .paths .glass circle { fill:#f7f1e1;stroke:#0f3436;stroke-opacity:.55;stroke-width:1.500;filter:drop-shadow(0 2px 3px #0007) }
+.paths .goal text { fill:#1c2a2a;font:800 15px var(--sc);text-anchor:middle }
+.paths .rest rect { fill:#0f3436;fill-opacity:.88 }
+.paths .rest text { fill:#f7f1e1;font:700 11px var(--ui);text-anchor:middle;letter-spacing:.02em }
+.paths .glass svg { color:#3a2614 }
+.paths .glass.on circle { fill:#fff6da }
+.paths .glass .due circle { fill:#0f3436;stroke:#f7f1e1;stroke-opacity:1;stroke-width:1.300;filter:none }
+.paths .glass .due text { fill:#f7f1e1;font:800 11px var(--ui);text-anchor:middle }
 .sp { position:absolute;left:0;top:0;width:0;height:0;will-change:transform }
 /* Between the overview and the pictures: one fades out as the other fades in. */
 .sp.in { animation:sp-in .4s ease-out }
