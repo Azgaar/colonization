@@ -162,10 +162,12 @@ export function importWorkbook(sheets: RawSheet[], mx: Machine): ImportResult {
     const own = Object.values(agents).filter((a) => a.nation === id);
     const left = own.flatMap((a) => Array.from({ length: a.copies }, () => a));
     const deck: string[] = [];
+    // A starting deck is the nation's unique agent plus common agents, taken from the agent deck at setup (DD-170).
     for (const name of r.get('starting units').split(/\s*[\n/]\s*/).filter(Boolean)) {
-      const k = left.findIndex((a) => a.ru === name);
-      if (k < 0) err('Europeans', r.row, 'starting units', `no card "${name}" for nation "${id}" in Sp Agents`);
-      else deck.push(left.splice(k, 1)[0].id);
+      const k = left.findIndex((a) => a.ru === name), common = Object.values(agents).find((a) => a.kind === 'common' && a.ru === name);
+      if (k >= 0) deck.push(left.splice(k, 1)[0].id);
+      else if (common) deck.push(common.id);
+      else err('Europeans', r.row, 'starting units', `no card "${name}" for nation "${id}" in Sp Agents or Agents`);
     }
     for (const a of left) err('Europeans', r.row, 'starting units', `card "${a.id}" is not in the starting deck`);
     add(nations, { id, ru: r.get('name'), en: r.get('nickname'), deck, stars: (r.get('difficulty').match(/★/g) ?? []).length, color: r.get('default color') }, 'Europeans', r.row);

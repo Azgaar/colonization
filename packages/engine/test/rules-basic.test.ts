@@ -30,9 +30,11 @@ describe('Setup', () => {
   it('[S-4] common deck has only common agents, natives are apart', () => {
     const s = fresh();
     const all = [...s.agentDeck, ...s.pier.flat()];
-    expect(all.length).toBe(49);
+    // DD-170: the starting decks' common agents come out of the agent deck.
+    const start = s.players.flatMap((p) => p.deck).filter((c) => def.agents[c].kind === 'common').length;
+    expect(all.length + start).toBe(Object.values(def.agents).reduce((n, a) => n + (a.kind === 'common' ? a.copies : 0), 0));
     expect(all.every((c) => def.agents[c].kind === 'common')).toBe(true);
-    expect(s.nativesLeft).toBe(8);
+    expect(s.nativesLeft).toBe(4);
   });
   it('[S-5] the pier shows five different agents, duplicates stacked', () => {
     for (let i = 0; i < 20; i++) {
@@ -71,11 +73,11 @@ describe('Setup', () => {
 describe('Round', () => {
   it('[T-1] draw to five, reshuffling the discard in mid-draw', () => {
     const s = game(1);
-    Object.assign(P(s), { hand: ['colonist_english'], deck: ['sailor_english'], discard: ['soldier_english', 'slave_english', 'puritan_english'] });
+    Object.assign(P(s), { hand: ['colonist'], deck: ['sailor'], discard: ['soldier', 'slave', 'puritan_english'] });
     runTasks(s, { t: 'roundStart' });
     expect(P(s).hand.length).toBe(5);
     expect([P(s).deck.length, P(s).discard.length]).toEqual([0, 0]);
-    Object.assign(P(s), { hand: ['a', 'b', 'c', 'd'].map(() => 'colonist_english'), deck: ['sailor_english', 'soldier_english'], discard: [] });
+    Object.assign(P(s), { hand: ['a', 'b', 'c', 'd'].map(() => 'colonist'), deck: ['sailor', 'soldier'], discard: [] });
     runTasks(s, { t: 'roundStart' });
     expect(P(s).hand.length).toBe(5);
     expect(P(s).deck.length).toBe(1);

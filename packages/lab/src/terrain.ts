@@ -1,6 +1,6 @@
 /**
  * Evidence for one product per terrain (DD-63 to DD-67 in docs/decisions.md): grassland gives crops only (forest is timber only since DD-56),
- * alone and with the farmer on crops, Squanto and the Indian on fish; against `board` on paired seeds, at 3 and 4 players, with tuned and with mixed bots. Writes out/terrain.md.
+ * alone and with the farmer on crops, Squanto and the Convert on fish; against `board` on paired seeds, at 3 and 4 players, with tuned and with mixed bots. Writes out/terrain.md.
  * Usage: node packages/lab/src/terrain.ts [games=400]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ const games = Number(process.argv[2] ?? 400), def = loadRuleset(), t0 = performa
 const proposed = JSON.parse(readFileSync('rulesets/proposed.json', 'utf8')) as Ruleset;
 const set = (id: string) => proposed.overrides.find((o) => o.id === id)!.set!;
 const pack = (name: string) => Object.assign({}, ...proposed.packages![name]!.map(set)) as GameSpec['changes'];
-const variants: [string, GameSpec['changes']][] = [['grassland crops only', set('grassland-crops-only')], ['with farmer, Squanto, Indian', pack('one-product-per-terrain')]];
+const variants: [string, GameSpec['changes']][] = [['grassland crops only', set('grassland-crops-only')], ['with farmer, Squanto, Convert', pack('one-product-per-terrain')]];
 
 
 const tuned: BotSpec = { kind: 'goal', name: 'tuned', weights: existsSync('out/tuned.json') ? (JSON.parse(readFileSync('out/tuned.json', 'utf8')).weights as Weights) : PERSONALITIES.balanced };
@@ -32,7 +32,7 @@ const METRICS: [string, (r: GameRecord) => number][] = [
   ['round of the first colony', (r) => mean(r.foundRounds.filter((x) => x.length).map((x) => x[0]!))],
   ['farmers hired per player', (r) => sum(r, (p) => r.hired[p]!.farmer ?? 0) / r.n],
   ['Squanto taken', (r) => +r.fathers.some((f) => f.includes('squanto'))],
-  ['Indians per player at the end', (r) => sum(r, (p) => r.agents[p]!.filter((a) => a === 'indian').length) / r.n],
+  ['Converts per player at the end', (r) => sum(r, (p) => r.agents[p]!.filter((a) => a === 'indian').length) / r.n],
   ['coastal share of colonies', (r) => { const all = sum(r, (p) => r.foundRounds[p]!.length); return all ? sum(r, (p) => r.coastal?.[p] ?? 0) / all : 0; }],
   ['supply actions per player', (r) => sum(r, (p) => r.actions[p]!.supply ?? 0) / r.n],
   ['buildings per player', (r) => sum(r, (p) => r.buildings[p]!.length) / r.n],

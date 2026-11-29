@@ -6,8 +6,8 @@ How the rules become game data. Since 2026-11-27 the rules live in `rules/` (one
 
 | Sheet | Rows | Becomes | Notes |
 |---|---|---|---|
-| Agents | 22 types, 49 cards | Common agents | `copies`, education, price, effect text |
-| Sp Agents | 46 rows, 53 cards | 45 nation cards and 8 native agents | Header of column 1 is `e`, meaning copies |
+| Agents | 22 types, 61 cards | Common agents, starting decks included (DD-170) | `copies`, education, price, effect text |
+| Sp Agents | 11 rows, 14 cards | 10 unique agents and 4 Converts; a starting deck's other cards are common agents (DD-170) | Header of column 1 is `e`, meaning copies |
 | Europeans | 10 | Nations | Starting deck by Russian agent names, difficulty, colour |
 | Resource tokens | 3 | – | Print only |
 | Buildings | 14 types, 42 cards | Buildings | `requires` by Russian name, education, price |

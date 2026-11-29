@@ -25,7 +25,7 @@ Digital version and test bench for the board game. Start with [docs/PRD.md](docs
 | `pnpm rules:sheet check`, `publish [--yes]` | Compare the Google Sheet with `rules/`; write `rules/` into it (values only, its formatting stays). Setup at the top of `packages/data/src/sheet.ts` |
 | `pnpm rulebook` | Build the rulebook, Russian and English, into `rulebook/dist/` from `rulebook/src/` and the rules; open it in Chrome and print (A4, Letter or A5) |
 | `pnpm test` | All tests |
-| `pnpm fuzz 10000` | Random games with every check on |
+| `pnpm fuzz 5000` | Random games with every check on (1000 is enough for small changes) |
 | `pnpm systems 400` | Bot games that list which systems and cards were exercised |
 | `pnpm watch seed 3 trader,rebel` | One game as text |
 | `pnpm tune`, `pnpm experiments` | Self-play tuning and balance experiments (bots are not strong enough yet to trust the numbers) |

@@ -47,18 +47,18 @@ const agents: Record<string, () => void> = {
   dragoon: () => expect([strength('dragoon', 'infantry'), strength('dragoon', 'ship')]).toEqual([3, 0]),
   captain: () => expect([strength('captain', 'infantry'), strength('captain', 'ship')]).toEqual([3, 3]),
   politician: () => { const s = home(); build(s, 0, 'town_hall'); expect(work(s, 'politician', 'town_hall')).toBe(2); },
-  trapper: () => expect([yields(home(), 'trapper_french', at(5, 6), 'crops'), yields(home(), 'trapper_french', at(6, 6), 'crops')]).toEqual([1, 0]),
+  trapper: () => expect([yields(home(), 'trapper_french', at(5, 6), 'crops'), yields(home(), 'trapper_french', at(6, 6), 'crops')]).toEqual([2, 0]), // DD-169: +2 🌿 in forest
   negotiant: () => { const s = home(); P(s).hold = stock({ goods: 1 }); turn(s, 0, 'negotiant_dutch', 'sailor'); play(s, 'negotiant_dutch', 'trade'); act(s, { c: 'sell' }); expect(P(s).gold).toBe(6); },
-  puritan: () => { const s = home(); build(s, 0, 'chapel'); expect(work(s, 'puritan_english', 'chapel')).toBe(4); },
+  puritan: () => { const s = home(); build(s, 0, 'chapel'); expect(work(s, 'puritan_english', 'chapel')).toBe(5); }, // DD-172: +3 ✝️
   navigator: () => expect(points('navigator_portuguese', 'moveShip')).toBe(9),
   conquistador: () => expect([strength('conquistador_spanish', 'infantry'), strength('conquistador_spanish', 'infantry', true)]).toEqual([2, 4]),
   settler: () => { const s = home(); turn(s, 0, 'settler_swedish', 'sailor'); P(s).wh = stock({ timber: 2 }); build(s, 0, 'docks'); play(s, 'settler_swedish', 'build', { building: 'shipyard' }); expect(P(s).wh.timber).toBe(1); },
-  planter: () => { const s = game(1); world(s, { [at(5, 5)]: 'grassland' }); colony(s, 0, at(5, 5)); expect(yields(s, 'planter_danish', at(5, 5), 'crops')).toBe(2); },
+  planter: () => { const s = game(1); world(s, { [at(5, 5)]: 'grassland' }); colony(s, 0, at(5, 5)); expect(yields(s, 'planter_danish', at(5, 5), 'crops')).toBe(3); }, // DD-169: +2 🌿 on grassland
   cossack: () => { expect(strength('cossack_russian', 'infantry')).toBe(2); expect(yields(home(), 'cossack_russian', at(6, 6), 'crops')).toBe(2); },
   adventurer: () => { const s = home(); s.pier = [['soldier']]; P(s).gold = 4; turn(s, 0, 'adventurer_curonian', 'sailor'); play(s, 'adventurer_curonian', 'hire'); act(s, { c: 'buy', agent: 'soldier' }); expect(P(s).gold).toBe(0); },
   highlander: () => expect([strength('highlander_scottish', 'infantry'), strength('highlander_scottish', 'infantry', false, at(6, 5))]).toEqual([1, 3]),
-  // DD-66: the Indian works the sea.
-  indian: () => { const s = home(); expect(yields(s, 'indian', at(4, 4), 'food')).toBe(2); expect(yields(s, 'indian', at(5, 5), 'crops')).toBe(1); turn(s, 0, 'indian', 'sailor'); expect(canPlay(s, 'indian', 'moveShip')).toBe(true); expect(cardStrength(s, 'indian', 'infantry', false, at(5, 5))).toBe(1); }, // DD-128: +1 🗡️
+  // DD-167: the Convert works the sea, +2 🐟, and adds no 🗡️.
+  indian: () => { const s = home(); expect(yields(s, 'indian', at(4, 4), 'food')).toBe(3); expect(yields(s, 'indian', at(5, 5), 'crops')).toBe(1); turn(s, 0, 'indian', 'sailor'); expect(canPlay(s, 'indian', 'moveShip')).toBe(true); expect(cardStrength(s, 'indian', 'infantry', false, at(5, 5))).toBe(0); },
 };
 
 const buildings: Record<string, () => void> = {
@@ -126,7 +126,7 @@ const fathers: Record<string, () => void> = {
   george_washington: () => { const s = war('gentlemans_war', (x) => father(x, 0, 'george_washington')); expect(legal(s).map((c) => c.bells)).toEqual([0, 1, 1, 2]); act(s, { c: 'militia', n: 3 }); expect([P(s).bells, s.war!.hands[0].filter((c) => c === 'militia').length]).toEqual([8, 3]); },
   paul_revere: () => { const s = war('gentlemans_war', (x) => father(x, 0, 'paul_revere')); expect(legal(s).map((c) => c.bells)).toEqual([0, 0, 0, 0]); act(s, { c: 'militia', n: 3 }); expect([P(s).bells, s.war!.swapped[0]]).toEqual([10, ['colonist', 'colonist', 'colonist']]); },
   thomas_jefferson: () => { const s = home(); s.salon = ['thomas_jefferson', 'squanto', 'peter_minuit', 'pocahontas', 'benjamin_franklin']; P(s).bells = 5; turn(s, 0, 'colonist', 'sailor'); play(s, 'colonist', 'propaganda'); act(s, { c: 'take', father: 'thomas_jefferson' }); expect(legal(s).map((c) => c.father)).toEqual(['peter_minuit', 'pocahontas']); act(s, { father: 'pocahontas' }); expect(P(s).fathers).toEqual(['thomas_jefferson', 'pocahontas', 'peter_minuit']); }, // DD-129
-  olaudah_equiano: () => { const s = home(); P(s).discard = ['slave_english', 'slave', 'colonist']; P(s).deck = []; s.agentDiscard = []; take(s, 'olaudah_equiano'); const all = [...P(s).hand, ...P(s).deck, ...P(s).discard]; expect(all.filter((c) => c.startsWith('slave')).length).toBeLessThanOrEqual(1); expect(all.length).toBe(5); },
+  olaudah_equiano: () => { const s = home(); P(s).discard = ['slave', 'slave', 'colonist']; P(s).deck = []; s.agentDiscard = []; take(s, 'olaudah_equiano'); const all = [...P(s).hand, ...P(s).deck, ...P(s).discard]; expect(all.filter((c) => c.startsWith('slave')).length).toBeLessThanOrEqual(1); expect(all.length).toBe(5); },
   thaddeus_kosciuszko: () => { const s = home(); father(s, 0, 'thaddeus_kosciuszko'); const d = () => buildingDefence(s, 0).reduce((n, x) => n + x.value, 0); expect(d()).toBe(0); build(s, 0, 'stockade'); expect(d()).toBe(2); build(s, 0, 'fort'); expect(d()).toBe(5); },
   // DD-110
   eli_whitney_shop: () => { const s = take(home(), 'eli_whitney'); expect(legal(s).map((c) => c.b ?? c.c)).toEqual(['blacksmith_shop', 'skip']); act(s, { c: 'build' }); expect(P(s).buildings).toEqual(['blacksmith_shop']); },
@@ -189,7 +189,7 @@ const events: Record<string, () => void> = {
   mutiny: () => { const s = home(); s.price.silver = 2; Object.assign(P(s), { deck: ['soldier', 'captain', ...Array(4).fill('colonist')], hand: [], discard: [], gold: 2 }); event(s, 'mutiny'); act(s, { c: 'pay' }); expect([s.price.silver, P(s).gold, s.ref, P(s).deck.includes('soldier'), P(s).deck.includes('captain')]).toEqual([3, 0, 2, false, true]); },
   sacred_forest: () => { const s = act1(2); P(s).wh = stock({ timber: 1, goods: 1 }); event(s, 'sacred_forest'); act(s, { c: 'goods' }); expect([s.price.timber, P(s).wh.goods, s.hostility.aztec]).toEqual([2, 0, 2]); event(s, 'sacred_forest'); expect(s.hostility.aztec).toBe(3); },
   el_dorado_rumors: () => { const s = home(); Object.assign(P(s), { deck: Array(7).fill('colonist'), hand: [], discard: [] }); event(s, 'el_dorado_rumors'); act(s, { c: 'remove' }, { c: 'remove' }, { c: 'remove' }); expect([s.price.silver, P(s).gold, s.ref]).toEqual([4, 15, 2]); },
-  slave_rebellion: () => { const s = home(); Object.assign(P(s), { deck: ['slave', 'slave_english', ...Array(4).fill('colonist')], hand: [], discard: [], gold: 2 }); event(s, 'slave_rebellion'); act(s, { c: 'pay' }); expect([s.price.crops, P(s).gold, s.ref, P(s).deck.length]).toEqual([4, 0, 1, 5]); },
+  slave_rebellion: () => { const s = home(); Object.assign(P(s), { deck: ['slave', 'slave', ...Array(4).fill('colonist')], hand: [], discard: [], gold: 2 }); event(s, 'slave_rebellion'); act(s, { c: 'pay' }); expect([s.price.crops, P(s).gold, s.ref, P(s).deck.length]).toEqual([4, 0, 1, 5]); },
   treaty_of_paris: () => { const s = act1(3); s.price.crops = 0; s.price.goods = 1; s.agentDeck.push('soldier'); P(s).gold = 5; event(s, 'treaty_of_paris'); yes(s); expect([s.price.crops, s.price.goods, s.hostility.aztec, P(s).gold]).toEqual([3, 5, 2, 0]); },
   the_boston_tea_party: () => { const s = home(2); P(s).wh = stock({ goods: 2 }); P(s).gold = 4; event(s, 'the_boston_tea_party'); act(s, { c: 'boycott' }); expect([P(s).wh.goods, P(s).bells, s.ref]).toEqual([0, 2, 2 + 4]); P(s).wh = stock({ goods: 2 }); event(s, 'the_boston_tea_party'); act(s, { c: 'pay' }); expect([P(s).gold, P(s).wh.goods]).toEqual([0, 2]); },
   pirate_blockade: () => { const s = home(2); P(s).ship = at(8, 8); P(s).gold = 3; P(s).hold = stock({ silver: 1 }); event(s, 'pirate_blockade'); act(s, { c: 'refuse' }); expect([P(s).damage, total(P(s).hold), s.ref, P(s).gold, P(s, 1).damage]).toEqual([1, 0, 2, 3, 0]); },

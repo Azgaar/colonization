@@ -278,15 +278,12 @@ describe('Colony actions', () => {
     expect(cellYield(s, 0, 'cossack_russian', at(5, 6), 'crops')!.total).toBe(2);
     expect(cellYield(s, 0, 'colonist', at(5, 6), 'crops')).toBe(null);
     expect(cellYield(s, 0, 'slave', at(5, 6), 'crops')).toBe(null);
-    expect(cellYield(s, 0, 'trapper_french', at(6, 5), 'crops')!.total).toBe(1);
+    expect(cellYield(s, 0, 'trapper_french', at(6, 5), 'crops')!.total).toBe(2);
   });
-  it('[R-6] the planter needs an island of three cells or fewer', () => {
-    const s = farm({ [at(5, 6)]: 'desert', [at(6, 7)]: 'grassland' });
-    expect(cellYield(s, 0, 'planter_danish', at(5, 5), 'crops')!.total).toBe(2);
-    expect(cellYield(s, 0, 'planter_danish', at(5, 6), 'crops')!.total).toBe(1);
-    s.map.terrain[at(7, 7)] = 'grassland';
-    expect(cellYield(s, 0, 'planter_danish', at(5, 5), 'crops')!.total).toBe(1);
-    expect(cellYield(s, 0, 'planter_danish', at(5, 6), 'crops')).toBe(null);
+  it('[R-6] the cane planter makes 2 more crops on grassland, nothing elsewhere', () => {
+    const s = farm({ [at(5, 6)]: 'grassland', [at(6, 5)]: 'desert' });
+    expect(cellYield(s, 0, 'planter_danish', at(5, 6), 'crops')!.total).toBe(3);
+    expect(cellYield(s, 0, 'planter_danish', at(6, 5), 'crops')).toBe(null);
   });
   it('[R-7] buildings need education and can be worked repeatedly', () => {
     const s = farm();
@@ -461,7 +458,7 @@ describe('Natives', () => {
     P(s).crosses = 3;
     turn(s, 0, 'colonist', 'colonist');
     play(s, 'colonist', 'preach');
-    expect([P(s).crosses, s.hostility.sioux, s.settlements[0].alive, P(s).discard.includes('indian'), s.nativesLeft, P(s).wh.crops]).toEqual([0, 4, false, true, 7, 0]);
+    expect([P(s).crosses, s.hostility.sioux, s.settlements[0].alive, P(s).discard.includes('indian'), s.nativesLeft, P(s).wh.crops]).toEqual([0, 4, false, true, 3, 0]);
     const min = game(1, defWith({ 'settings.natives.preachMin': 1 }));
     world(min, { [at(5, 5)]: 'grassland', [at(5, 6)]: 'grassland' });
     P(min).inf = at(5, 5);
@@ -632,7 +629,7 @@ describe('Founding Father rules', () => {
   });
   it('[B-3] Equiano replaces slaves, down to the minimum collection', () => {
     const s = game(1);
-    Object.assign(P(s), { hand: ['slave'], deck: ['slave_english'], discard: ['colonist', 'colonist', 'colonist'] });
+    Object.assign(P(s), { hand: ['slave'], deck: ['slave'], discard: ['colonist', 'colonist', 'colonist'] });
     s.agentDeck = ['miner', 'farmer'];
     onGain(s, 'olaudah_equiano');
     expect([...P(s).hand, ...P(s).deck, ...P(s).discard].sort()).toEqual(['colonist', 'colonist', 'colonist', 'farmer', 'miner']);
@@ -703,14 +700,14 @@ describe('Founding Father rules', () => {
   });
   it('[B-10] removed cards go where they belong', () => {
     const s = game(1);
-    Object.assign(P(s), { hand: [], deck: ['colonist', 'indian', 'colonist_english', 'miner', 'miner', 'miner', 'miner'].reverse(), discard: [] });
+    Object.assign(P(s), { hand: [], deck: ['colonist', 'indian', 'puritan_english', 'miner', 'miner', 'miner', 'miner'].reverse(), discard: [] });
     s.agentDiscard = [];
-    s.nativesLeft = 7;
+    s.nativesLeft = 3;
     event(s, 'seven_years_war');
     act(s, { c: 'remove' }, { c: 'remove' }, { c: 'remove' });
     expect(s.agentDiscard.filter((c) => c === 'colonist').length).toBe(1);
-    expect(s.nativesLeft).toBe(8);
-    expect(s.agentDiscard).not.toContain('colonist_english');
+    expect(s.nativesLeft).toBe(4);
+    expect(s.agentDiscard).not.toContain('puritan_english');
   });
 });
 

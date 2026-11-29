@@ -35,7 +35,14 @@ export function createGame({ def, seed, nations, logging = true }: GameConfig): 
   s.frags = shuffle(s, def.tiles.map((_, i) => i)).slice(0, map.size ** 2);
   s.map = buildMap(def, s.frags);
   s.price = Object.fromEntries(RESOURCES.map((r) => [r, def.resources[r].price])) as Record<Resource, number>;
-  s.agentDeck = shuffle(s, copies(def.agents, (a) => a.kind === 'common'));
+  // Starting decks take their common agents out of the agent deck, so its make-up depends on the nations played (DD-170).
+  const pool = copies(def.agents, (a) => a.kind === 'common');
+  for (const c of nations.flatMap((n) => def.nations[n].deck)) if (def.agents[c].kind === 'common') {
+    const k = pool.indexOf(c);
+    if (k < 0) throw new Error(`not enough "${c}" cards for the starting decks`);
+    pool.splice(k, 1);
+  }
+  s.agentDeck = shuffle(s, pool);
   s.fatherDeck = shuffle(s, Object.keys(def.fathers));
   s.eventDeck = shuffle(s, Object.keys(def.events));
   s.ruinDeck = shuffle(s, Object.keys(def.ruins));

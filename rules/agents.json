@@ -13,7 +13,7 @@
   ],
   "rows": [
     {
-      "copies": 2,
+      "copies": 5,
       "nickname": "Criminal",
       "name": "Преступник",
       "comment": "Только действие производство",
@@ -28,7 +28,7 @@
       "$checked": "750786fd05"
     },
     {
-      "copies": 2,
+      "copies": 6,
       "nickname": "Slave",
       "name": "Раб",
       "effect": "производство: +1",
@@ -48,7 +48,7 @@
       "$checked": "97ab2fcb65"
     },
     {
-      "copies": 2,
+      "copies": 5,
       "nickname": "Colonist",
       "name": "Колонист",
       "education": "📖",
@@ -135,7 +135,7 @@
       "$checked": "ee7b5b2a5f"
     },
     {
-      "copies": 2,
+      "copies": 1,
       "nickname": "Scout",
       "name": "Скаут",
       "effect": "движение: +1 💨\nигнорирует эффекты 💀",
@@ -154,7 +154,7 @@
       "$checked": "ed2cb1f202"
     },
     {
-      "copies": 2,
+      "copies": 5,
       "nickname": "Sailor",
       "name": "Матрос",
       "effect": "движение: +2 💨",
@@ -187,7 +187,7 @@
       "$checked": "5578d81401"
     },
     {
-      "copies": 2,
+      "copies": 5,
       "nickname": "Preacher",
       "name": "Проповедник",
       "effect": "производство: +1 ✝️",
@@ -242,7 +242,7 @@
       "$checked": "4eae3ab68e"
     },
     {
-      "copies": 2,
+      "copies": 1,
       "nickname": "Craftsman",
       "name": "Мастер",
       "effect": "производство: +1 📦",
@@ -266,7 +266,7 @@
       "name": "Торговец",
       "effect": "торговля: цена +1 🟡",
       "education": "📖",
-      "price": "6 🟡",
+      "price": "5 🟡",
       "image": "Trader.jpeg,50,80,100",
       "$fx": [
         {
@@ -365,7 +365,7 @@
       "$checked": "ea6d20de00"
     },
     {
-      "copies": 4,
+      "copies": 2,
       "nickname": "Captain",
       "name": "Капитан",
       "effect": "атака и защита: +3 🗡️",

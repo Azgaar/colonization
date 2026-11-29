@@ -25,7 +25,7 @@ describe('import', () => {
   it('has the expected content', () => {
     expect(Object.keys(gameData.nations).length).toBe(10);
     expect(gameData.agents.priest).toMatchObject({ price: 6, edu: 2 });
-    expect(gameData.nations.swedish.deck.length).toBe(4);
+    expect(gameData.nations.swedish.deck.length).toBe(5);
     expect(gameData.terrain.mountains).toMatchObject({ move: 'all', defence: 2 });
     expect(gameData.tribes.inca.loot).toEqual({ gold: 25 });
     expect(gameData.tribes.mapuche.loot).toEqual({ res: 'silver', amount: 3 });

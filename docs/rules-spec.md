@@ -37,10 +37,10 @@ Resources, as cube colour (icon): food blue 🟦 (fish 🐟), timber brown 🟫 
 
 | ID | Rule |
 |---|---|
-| S-1 | 1–5 players. Each takes a nation, its starting deck (spreadsheet `starting units`), a ship and pawn aboard. **[D]** Gold starts at 5 (DD-156); bells, crosses, hold cargo and warehouse start at 0. Two players never take nations of one colour: 5 colours, 2 nations each (DD-124) |
+| S-1 | 1–5 players. Each takes a nation, its starting deck (spreadsheet `starting units`): its unique agent plus common agents taken out of the agent deck, so the agent deck depends on the nations in play (DD-170); a ship and pawn aboard. **[D]** Gold starts at 5 (DD-156); bells, crosses, hold cargo and warehouse start at 0. Two players never take nations of one colour: 5 colours, 2 nations each (DD-124) |
 | S-2 | Map is 16 random fragments out of 74, in 4×4, face down, fixed orientation (north up) |
 | S-3 | Around the 12×12 map: an inner ring of open sea, then an outer ring of Europe cells **[A]** (`ring.openSea = 1`, `ring.europe = 1`) |
-| S-4 | Nation agents and native agents are kept out of the common agent deck. Native agents form their own pile of 8 |
+| S-4 | Unique agents and native agents are kept out of the common agent deck. Native agents (Converts) form their own pile of 4 (DD-168) |
 | S-5 | Pier: 5 stacks of different agents. A drawn duplicate goes on top of its own stack and drawing continues until 5 different agents show |
 | S-6 | Salon: 5 Fathers, face up. Buildings: 5 copies of each basic one, 1 of each improvement |
 | S-7 | Start prices: food 1, timber 1, crops 3, goods 5, silver 5. Price cap 5 **[A]** (`market.maxPrice = 5`), floor 0 |
@@ -138,8 +138,8 @@ Require the player's ship on a Europe cell.
 | R-2 | Terrain yields: forest timber only **[A]** (DD-56; 🌿 fur needs a bonus or a trapper; `board` sets `terrain.forest.yields`); grassland crops (🌿) only **[A]** (DD-63); mountains silver; ocean food (fish); desert and tundra nothing. One product per terrain; corn is gone (DD-67) |
 | R-3 | **Ocean.** Working an ocean cell directly gives 1 food (fish) and needs no building. Docks are a building to work in (R-7, no education needed): the agent works an ocean cell through them for +1, so 2 food **[A]** . The player picks an eligible ocean cell (R-1), so its fish bonus adds +1, and a fisherman +1 more: up to 4 food **[A]** |
 | R-4 | A cell's bonus icon adds +1 when that resource is produced. **[D]** A bonus on terrain that does not normally yield the resource allows producing it, for 1 in total |
-| R-5 | Agent and Father bonuses add to each matching production. A location-bound agent bonus (cossack, trapper, cane planter) also allows that production where the terrain yields nothing **[A]**. The cossack gives 2 crops on empty tundra |
-| R-6 | Cane Planter: "island" is a land group of 3 or fewer cells, connected in 8 directions **[D]** |
+| R-5 | Agent and Father bonuses add to each matching production. A location-bound agent bonus (cossack, trapper) also allows that production where the terrain yields nothing **[A]**. The cossack gives 2 crops on empty tundra, the trapper 2 in forest (DD-169) |
+| R-6 | Cane Planter: +2 crops on grassland, where the terrain already yields crops (DD-169; was +1 on an island of 3 or fewer cells) |
 | R-7 | **Produce in a building:** one building per action; the agent's education must be at least the building's. No limit on reuse of cells and buildings |
 | R-8 | Workshop: 1 crops → 1 goods. Factory: 1 crops → 2 goods. Bonuses add output, not input. Factory, newspaper and church do not add to the basic building; the better one is used **[D]** |
 | R-9 | **Build:** pay timber, at most 6 buildings, one of each type. **[D]** An improvement requires the basic building, which stays and keeps its slot |
@@ -163,7 +163,7 @@ Require the player's ship on a Europe cell.
 | N-7 | **Attack:** settlement strength = terrain + 1, as a colony (DD-160; was population + terrain). Victory: optional native agent, +1 🔔, population -1 whatever the damage. Last one gives loot. Any attack, won or lost, sets hostility to 5 |
 | N-8 | Loot resources go straight to the warehouse, gold to the player |
 | N-9 | **Alliance:** hostility 0–1 (John Smith allies at once with every revealed friendly settlement at 0–2, DD-130); 🎓 agent (the scout has 🎓, DD-73); settlement not yet allied. Alliance ends at hostility 4–5 |
-| N-10 | Native agents are limited to the pile of 8; none left means none gained **[D]** |
+| N-10 | Converts are limited to the pile of 4 (DD-168); none left means none gained and no preaching **[D]** |
 | N-11 | **Activation of settlement N [A].** Affects the owner of the colony nearest to that settlement. Hostility 0–2: the owner receives 1 food. 3: nothing. 4–5: raid on that colony (N-12). Nothing happens if settlement N or any colony does not exist **[A]**. **[D]** A gift that does not fit falls under T-7 |
 | N-12 | **Raid** on the nearest colony (straight distance; ties by turn order **[D]**): its owner discards 2 resources or loses 1 building; a fort prevents it; a stockade keeps the buildings, so its owner discards resources only (DD-77, DD-159). With fewer than 2 resources and no buildings, all resources are lost **[D]** |
 | N-13 | Pocahontas lowers hostility by 1 for her owner in all checks, but not the stored value |
@@ -184,7 +184,7 @@ All 34 cards are implemented as printed in the spreadsheet. Clarifications:
 | B-7 | Jefferson: the two cheapest Fathers in the salon, one after the other, owner's choice among ties (DD-129) **[D]** |
 | B-8 | Kościuszko: +1 for a stockade and +1 more for a fort, on top of the usual bonus; it stays under Siege Artillery (DD-96) |
 | B-9 | Arnold: used only if the owner becomes the loyalist |
-| B-10 | A card that leaves a collection goes to the common discard, natives to their pile, nation cards out of the game **[D]** |
+| B-10 | A card that leaves a collection goes to the common discard, natives to their pile, unique agents out of the game; a starting deck's common agents are common cards (DD-170) **[D]** |
 
 ## V. Events
 

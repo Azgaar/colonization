@@ -20,9 +20,9 @@ describe('adding and removing cards', () => {
   it('rejects bad copies and removals with a reason', () => {
     expect(() => compile({ copy: { 'events.x': 'fathers.peter_minuit' } })).toThrow(/same collection/);
     expect(() => compile({ copy: { 'fathers.peter_minuit': 'fathers.simon_bolivar' } })).toThrow(/already exists/);
-    expect(() => compile({ remove: ['agents.slave'] })).toThrow(/still used by fathers.juan_de_sepulveda/);
+    expect(() => compile({ remove: ['agents.slave'] })).toThrow(/still used by .*fathers.juan_de_sepulveda/);
     expect(() => compile({ remove: ['agents.indian'] })).toThrow(/the engine/);
-    expect(() => compile({ remove: ['agents.colonist_french'] })).toThrow(/nations.french.deck/);
+    expect(() => compile({ remove: ['agents.trapper_french'] })).toThrow(/nations.french.deck/);
     const french = Object.values(gameData.agents).filter((a) => a.nation === 'french').map((a) => `agents.${a.id}`);
     expect(Object.keys(compile({ remove: ['nations.french', ...french] }).nations)).not.toContain('french');
   });

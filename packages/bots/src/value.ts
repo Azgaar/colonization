@@ -1,7 +1,7 @@
 import type { Icon, Node, Resource } from '@col/data';
 import { RESOURCES } from '@col/data';
 import type { State, View } from '@col/engine';
-import { canOwnBuilding, fatherLimit, refuseCubes, foundCost, map, recruitCost, util } from '@col/engine';
+import { canOwnBuilding, fatherLimit, refuseCubes, foundCost, map, recruitCost, sellPrice, util } from '@col/engine';
 import { cardPower, expectedLoyalist, forecast, outlook, type Change } from './outlook.ts';
 import type { Weights } from './weights.ts';
 
@@ -85,7 +85,9 @@ export function read(v: View, w: Weights): Situation {
   x.raids = raidRisk(x);
   const gold = x.gold;
   // Resources at their market worth first: the buildings wanted are priced by what working them makes.
-  for (const r of RESOURCES) x.res[r] = last ? 0 : gold * s.price[r] * 0.5 * Math.min(1.5, w.trade);
+  // A card that sells dearer (the Negotiant) makes every resource worth more to its owner.
+  const sell = (r: Resource) => Math.max(s.price[r], ...x.cards.filter((c) => c !== '?').map((c) => sellPrice(s, me, c, r)));
+  for (const r of RESOURCES) x.res[r] = last ? 0 : gold * sell(r) * 0.5 * Math.min(1.5, w.trade);
   x.cross = crossWorth(x);
   x.target = wantedBuilding(x);
   const build = x.target ? s.def.buildings[x.target].timber : 0;
@@ -282,11 +284,19 @@ export function siteValue(x: Situation, c: number): number {
   // Without timber nothing can be built.
   const timber = icons.has('timber'), had = ownTimber(x);
   const need = timber || had ? 0 : first ? -9 : -2;
-  const gain = Math.max(0.5, warPoints(x, { colony: s.def.terrain[s.map.terrain[c]!].defence }) - warPoints(x));
+  const gain = Math.max(0.5, warPoints(x, { colony: s.def.terrain[s.map.terrain[c]!].defence + cardDefence(x, c) }) - warPoints(x));
   // A colony that becomes the nearest to an angry tribe will be raided: a new colony has little to lose yet, but will.
   const raided = raidExposure(x, undefined, undefined, c, 1) - raidExposure(x, undefined, undefined, undefined, 1);
   return gain * w.colony + (first ? w.firstColony : 0) + need - raided + (timber && !had ? 4 : timber ? 0.4 : 0) +
     (icons.has('silver') ? 0.4 : 0) + icons.size * 0.1 + bonus * 0.15;
+}
+
+/** Defence our cards add on this colony's terrain (Highlander in mountains), counted at half: the card must be at hand when the war comes. */
+function cardDefence(x: Situation, c: number): number {
+  const t = x.s.map.terrain[c];
+  let d = 0;
+  for (const card of new Set(x.cards)) if (card !== '?') for (const m of x.s.def.agents[card].mods) if (m.mod === 'combat' && m.terrain === t && m.token === 'infantry') d += m.add * 0.5;
+  return d;
 }
 
 /** Long-run worth of one agent in the collection. */

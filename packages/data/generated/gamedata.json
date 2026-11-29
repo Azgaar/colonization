@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "sourceHash": "2e0e1e31a549b798",
+ "sourceHash": "9d8822b3c95dc815",
  "resources": {
   "food": {
    "id": "food",
@@ -99,7 +99,7 @@
    "en": "Criminal",
    "kind": "common",
    "unique": false,
-   "copies": 2,
+   "copies": 5,
    "edu": 0,
    "price": 0,
    "mods": [
@@ -115,7 +115,7 @@
    "en": "Slave",
    "kind": "common",
    "unique": false,
-   "copies": 2,
+   "copies": 6,
    "edu": 0,
    "price": 3,
    "mods": [
@@ -135,7 +135,7 @@
    "en": "Colonist",
    "kind": "common",
    "unique": false,
-   "copies": 2,
+   "copies": 5,
    "edu": 1,
    "price": 2,
    "mods": []
@@ -227,7 +227,7 @@
    "en": "Scout",
    "kind": "common",
    "unique": false,
-   "copies": 2,
+   "copies": 1,
    "edu": 2,
    "price": 6,
    "mods": [
@@ -247,7 +247,7 @@
    "en": "Sailor",
    "kind": "common",
    "unique": false,
-   "copies": 2,
+   "copies": 5,
    "edu": 1,
    "price": 4,
    "mods": [
@@ -282,7 +282,7 @@
    "en": "Preacher",
    "kind": "common",
    "unique": false,
-   "copies": 2,
+   "copies": 5,
    "edu": 1,
    "price": 4,
    "mods": [
@@ -340,7 +340,7 @@
    "en": "Craftsman",
    "kind": "common",
    "unique": false,
-   "copies": 2,
+   "copies": 1,
    "edu": 1,
    "price": 5,
    "mods": [
@@ -362,7 +362,7 @@
    "unique": false,
    "copies": 1,
    "edu": 1,
-   "price": 6,
+   "price": 5,
    "mods": [
     {
      "mod": "sellPrice",
@@ -469,7 +469,7 @@
    "en": "Captain",
    "kind": "common",
    "unique": false,
-   "copies": 4,
+   "copies": 2,
    "edu": 2,
    "price": 10,
    "mods": [
@@ -522,80 +522,9 @@
      "icons": [
       "crops"
      ],
-     "add": 1,
+     "add": 2,
      "terrain": "forest",
      "enables": true
-    }
-   ]
-  },
-  "colonist_french": {
-   "id": "colonist_french",
-   "base": "colonist",
-   "ru": "Колонист",
-   "en": "Colonist",
-   "kind": "nation",
-   "unique": false,
-   "nation": "french",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": []
-  },
-  "preacher_french": {
-   "id": "preacher_french",
-   "base": "preacher",
-   "ru": "Проповедник",
-   "en": "Preacher",
-   "kind": "nation",
-   "unique": false,
-   "nation": "french",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "production",
-     "icons": [
-      "crosses"
-     ],
-     "add": 1
-    }
-   ]
-  },
-  "sailor_french": {
-   "id": "sailor_french",
-   "base": "sailor",
-   "ru": "Матрос",
-   "en": "Sailor",
-   "kind": "nation",
-   "unique": false,
-   "nation": "french",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "move",
-     "add": 2
-    }
-   ]
-  },
-  "soldier_french": {
-   "id": "soldier_french",
-   "base": "soldier",
-   "ru": "Солдат",
-   "en": "Soldier",
-   "kind": "nation",
-   "unique": false,
-   "nation": "french",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "combat",
-     "token": "infantry",
-     "add": 2
     }
    ]
   },
@@ -617,77 +546,6 @@
     }
    ]
   },
-  "colonist_dutch": {
-   "id": "colonist_dutch",
-   "base": "colonist",
-   "ru": "Колонист",
-   "en": "Colonist",
-   "kind": "nation",
-   "unique": false,
-   "nation": "dutch",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": []
-  },
-  "preacher_dutch": {
-   "id": "preacher_dutch",
-   "base": "preacher",
-   "ru": "Проповедник",
-   "en": "Preacher",
-   "kind": "nation",
-   "unique": false,
-   "nation": "dutch",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "production",
-     "icons": [
-      "crosses"
-     ],
-     "add": 1
-    }
-   ]
-  },
-  "sailor_dutch": {
-   "id": "sailor_dutch",
-   "base": "sailor",
-   "ru": "Матрос",
-   "en": "Sailor",
-   "kind": "nation",
-   "unique": false,
-   "nation": "dutch",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "move",
-     "add": 2
-    }
-   ]
-  },
-  "soldier_dutch": {
-   "id": "soldier_dutch",
-   "base": "soldier",
-   "ru": "Солдат",
-   "en": "Soldier",
-   "kind": "nation",
-   "unique": false,
-   "nation": "dutch",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "combat",
-     "token": "infantry",
-     "add": 2
-    }
-   ]
-  },
   "puritan_english": {
    "id": "puritan_english",
    "base": "puritan",
@@ -705,78 +563,7 @@
      "icons": [
       "crosses"
      ],
-     "add": 2
-    }
-   ]
-  },
-  "slave_english": {
-   "id": "slave_english",
-   "base": "slave",
-   "ru": "Раб",
-   "en": "Slave",
-   "kind": "nation",
-   "unique": false,
-   "nation": "english",
-   "copies": 1,
-   "edu": 0,
-   "price": null,
-   "mods": [
-    {
-     "mod": "onlyProduce"
-    },
-    {
-     "mod": "production",
-     "add": 1
-    }
-   ]
-  },
-  "colonist_english": {
-   "id": "colonist_english",
-   "base": "colonist",
-   "ru": "Колонист",
-   "en": "Colonist",
-   "kind": "nation",
-   "unique": false,
-   "nation": "english",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": []
-  },
-  "sailor_english": {
-   "id": "sailor_english",
-   "base": "sailor",
-   "ru": "Матрос",
-   "en": "Sailor",
-   "kind": "nation",
-   "unique": false,
-   "nation": "english",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "move",
-     "add": 2
-    }
-   ]
-  },
-  "soldier_english": {
-   "id": "soldier_english",
-   "base": "soldier",
-   "ru": "Солдат",
-   "en": "Soldier",
-   "kind": "nation",
-   "unique": false,
-   "nation": "english",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "combat",
-     "token": "infantry",
-     "add": 2
+     "add": 3
     }
    ]
   },
@@ -795,80 +582,6 @@
     {
      "mod": "move",
      "add": 4
-    }
-   ]
-  },
-  "slave_portuguese": {
-   "id": "slave_portuguese",
-   "base": "slave",
-   "ru": "Раб",
-   "en": "Slave",
-   "kind": "nation",
-   "unique": false,
-   "nation": "portuguese",
-   "copies": 1,
-   "edu": 0,
-   "price": null,
-   "mods": [
-    {
-     "mod": "onlyProduce"
-    },
-    {
-     "mod": "production",
-     "add": 1
-    }
-   ]
-  },
-  "colonist_portuguese": {
-   "id": "colonist_portuguese",
-   "base": "colonist",
-   "ru": "Колонист",
-   "en": "Colonist",
-   "kind": "nation",
-   "unique": false,
-   "nation": "portuguese",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": []
-  },
-  "preacher_portuguese": {
-   "id": "preacher_portuguese",
-   "base": "preacher",
-   "ru": "Проповедник",
-   "en": "Preacher",
-   "kind": "nation",
-   "unique": false,
-   "nation": "portuguese",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "production",
-     "icons": [
-      "crosses"
-     ],
-     "add": 1
-    }
-   ]
-  },
-  "soldier_portuguese": {
-   "id": "soldier_portuguese",
-   "base": "soldier",
-   "ru": "Солдат",
-   "en": "Soldier",
-   "kind": "nation",
-   "unique": false,
-   "nation": "portuguese",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "combat",
-     "token": "infantry",
-     "add": 2
     }
    ]
   },
@@ -897,79 +610,6 @@
     }
    ]
   },
-  "colonist_spanish": {
-   "id": "colonist_spanish",
-   "base": "colonist",
-   "ru": "Колонист",
-   "en": "Colonist",
-   "kind": "nation",
-   "unique": false,
-   "nation": "spanish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": []
-  },
-  "sailor_spanish": {
-   "id": "sailor_spanish",
-   "base": "sailor",
-   "ru": "Матрос",
-   "en": "Sailor",
-   "kind": "nation",
-   "unique": false,
-   "nation": "spanish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "move",
-     "add": 2
-    }
-   ]
-  },
-  "preacher_spanish": {
-   "id": "preacher_spanish",
-   "base": "preacher",
-   "ru": "Проповедник",
-   "en": "Preacher",
-   "kind": "nation",
-   "unique": false,
-   "nation": "spanish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "production",
-     "icons": [
-      "crosses"
-     ],
-     "add": 1
-    }
-   ]
-  },
-  "slave_spanish": {
-   "id": "slave_spanish",
-   "base": "slave",
-   "ru": "Раб",
-   "en": "Slave",
-   "kind": "nation",
-   "unique": false,
-   "nation": "spanish",
-   "copies": 1,
-   "edu": 0,
-   "price": null,
-   "mods": [
-    {
-     "mod": "onlyProduce"
-    },
-    {
-     "mod": "production",
-     "add": 1
-    }
-   ]
-  },
   "settler_swedish": {
    "id": "settler_swedish",
    "base": "settler",
@@ -986,59 +626,6 @@
      "mod": "cost",
      "of": "build",
      "add": -1
-    }
-   ]
-  },
-  "soldier_swedish": {
-   "id": "soldier_swedish",
-   "base": "soldier",
-   "ru": "Солдат",
-   "en": "Soldier",
-   "kind": "nation",
-   "unique": false,
-   "nation": "swedish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "combat",
-     "token": "infantry",
-     "add": 2
-    }
-   ]
-  },
-  "colonist_swedish": {
-   "id": "colonist_swedish",
-   "base": "colonist",
-   "ru": "Колонист",
-   "en": "Colonist",
-   "kind": "nation",
-   "unique": false,
-   "nation": "swedish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": []
-  },
-  "preacher_swedish": {
-   "id": "preacher_swedish",
-   "base": "preacher",
-   "ru": "Проповедник",
-   "en": "Preacher",
-   "kind": "nation",
-   "unique": false,
-   "nation": "swedish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "production",
-     "icons": [
-      "crosses"
-     ],
-     "add": 1
     }
    ]
   },
@@ -1059,69 +646,8 @@
      "icons": [
       "crops"
      ],
-     "add": 1,
-     "island": 3,
-     "enables": true
-    }
-   ]
-  },
-  "sailor_danish": {
-   "id": "sailor_danish",
-   "base": "sailor",
-   "ru": "Матрос",
-   "en": "Sailor",
-   "kind": "nation",
-   "unique": false,
-   "nation": "danish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "move",
-     "add": 2
-    }
-   ]
-  },
-  "preacher_danish": {
-   "id": "preacher_danish",
-   "base": "preacher",
-   "ru": "Проповедник",
-   "en": "Preacher",
-   "kind": "nation",
-   "unique": false,
-   "nation": "danish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "production",
-     "icons": [
-      "crosses"
-     ],
-     "add": 1
-    }
-   ]
-  },
-  "slave_danish": {
-   "id": "slave_danish",
-   "base": "slave",
-   "ru": "Раб",
-   "en": "Slave",
-   "kind": "nation",
-   "unique": false,
-   "nation": "danish",
-   "copies": 1,
-   "edu": 0,
-   "price": null,
-   "mods": [
-    {
-     "mod": "onlyProduce"
-    },
-    {
-     "mod": "production",
-     "add": 1
+     "add": 2,
+     "terrain": "grassland"
     }
    ]
   },
@@ -1153,58 +679,6 @@
     }
    ]
   },
-  "colonist_russian": {
-   "id": "colonist_russian",
-   "base": "colonist",
-   "ru": "Колонист",
-   "en": "Colonist",
-   "kind": "nation",
-   "unique": false,
-   "nation": "russian",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": []
-  },
-  "sailor_russian": {
-   "id": "sailor_russian",
-   "base": "sailor",
-   "ru": "Матрос",
-   "en": "Sailor",
-   "kind": "nation",
-   "unique": false,
-   "nation": "russian",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "move",
-     "add": 2
-    }
-   ]
-  },
-  "preacher_russian": {
-   "id": "preacher_russian",
-   "base": "preacher",
-   "ru": "Проповедник",
-   "en": "Preacher",
-   "kind": "nation",
-   "unique": false,
-   "nation": "russian",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "production",
-     "icons": [
-      "crosses"
-     ],
-     "add": 1
-    }
-   ]
-  },
   "adventurer_curonian": {
    "id": "adventurer_curonian",
    "base": "adventurer",
@@ -1221,64 +695,6 @@
      "mod": "cost",
      "of": "hire",
      "add": -2
-    }
-   ]
-  },
-  "soldier_curonian": {
-   "id": "soldier_curonian",
-   "base": "soldier",
-   "ru": "Солдат",
-   "en": "Soldier",
-   "kind": "nation",
-   "unique": false,
-   "nation": "curonian",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "combat",
-     "token": "infantry",
-     "add": 2
-    }
-   ]
-  },
-  "preacher_curonian": {
-   "id": "preacher_curonian",
-   "base": "preacher",
-   "ru": "Проповедник",
-   "en": "Preacher",
-   "kind": "nation",
-   "unique": false,
-   "nation": "curonian",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "production",
-     "icons": [
-      "crosses"
-     ],
-     "add": 1
-    }
-   ]
-  },
-  "sailor_curonian": {
-   "id": "sailor_curonian",
-   "base": "sailor",
-   "ru": "Матрос",
-   "en": "Sailor",
-   "kind": "nation",
-   "unique": false,
-   "nation": "curonian",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "move",
-     "add": 2
     }
    ]
   },
@@ -1307,66 +723,14 @@
     }
    ]
   },
-  "colonist_scottish": {
-   "id": "colonist_scottish",
-   "base": "colonist",
-   "ru": "Колонист",
-   "en": "Colonist",
-   "kind": "nation",
-   "unique": false,
-   "nation": "scottish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": []
-  },
-  "sailor_scottish": {
-   "id": "sailor_scottish",
-   "base": "sailor",
-   "ru": "Матрос",
-   "en": "Sailor",
-   "kind": "nation",
-   "unique": false,
-   "nation": "scottish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "move",
-     "add": 2
-    }
-   ]
-  },
-  "preacher_scottish": {
-   "id": "preacher_scottish",
-   "base": "preacher",
-   "ru": "Проповедник",
-   "en": "Preacher",
-   "kind": "nation",
-   "unique": false,
-   "nation": "scottish",
-   "copies": 1,
-   "edu": 1,
-   "price": null,
-   "mods": [
-    {
-     "mod": "production",
-     "icons": [
-      "crosses"
-     ],
-     "add": 1
-    }
-   ]
-  },
   "indian": {
    "id": "indian",
    "base": "indian",
-   "ru": "Индеец",
-   "en": "Indian",
+   "ru": "Неофит",
+   "en": "Convert",
    "kind": "native",
    "unique": false,
-   "copies": 8,
+   "copies": 4,
    "edu": 0,
    "price": null,
    "mods": [
@@ -1375,12 +739,7 @@
      "icons": [
       "food"
      ],
-     "add": 1
-    },
-    {
-     "mod": "combat",
-     "token": "infantry",
-     "add": 1
+     "add": 2
     }
    ]
   }
@@ -1392,12 +751,12 @@
    "en": "French",
    "deck": [
     "trapper_french",
-    "colonist_french",
-    "preacher_french",
-    "sailor_french",
-    "soldier_french"
+    "colonist",
+    "preacher",
+    "soldier",
+    "slave"
    ],
-   "stars": 2,
+   "stars": 1,
    "color": "#233e8b"
   },
   "dutch": {
@@ -1406,10 +765,10 @@
    "en": "Dutch",
    "deck": [
     "negotiant_dutch",
-    "colonist_dutch",
-    "preacher_dutch",
-    "sailor_dutch",
-    "soldier_dutch"
+    "colonist",
+    "sailor",
+    "soldier",
+    "slave"
    ],
    "stars": 1,
    "color": "#cc5805"
@@ -1420,10 +779,10 @@
    "en": "English",
    "deck": [
     "puritan_english",
-    "slave_english",
-    "colonist_english",
-    "sailor_english",
-    "soldier_english"
+    "slave",
+    "colonist",
+    "sailor",
+    "soldier"
    ],
    "stars": 1,
    "color": "#9b1212"
@@ -1434,10 +793,10 @@
    "en": "Portuguese",
    "deck": [
     "navigator_portuguese",
-    "slave_portuguese",
-    "colonist_portuguese",
-    "preacher_portuguese",
-    "soldier_portuguese"
+    "slave",
+    "colonist",
+    "preacher",
+    "soldier"
    ],
    "stars": 1,
    "color": "#306312"
@@ -1448,10 +807,10 @@
    "en": "Spanish",
    "deck": [
     "conquistador_spanish",
-    "slave_spanish",
-    "colonist_spanish",
-    "preacher_spanish",
-    "sailor_spanish"
+    "slave",
+    "colonist",
+    "preacher",
+    "sailor"
    ],
    "stars": 1,
    "color": "#623b72"
@@ -1462,11 +821,12 @@
    "en": "Swedish",
    "deck": [
     "settler_swedish",
-    "colonist_swedish",
-    "preacher_swedish",
-    "soldier_swedish"
+    "colonist",
+    "preacher",
+    "soldier",
+    "criminal"
    ],
-   "stars": 3,
+   "stars": 2,
    "color": "#233e8b"
   },
   "danish": {
@@ -1475,11 +835,12 @@
    "en": "Danish",
    "deck": [
     "planter_danish",
-    "slave_danish",
-    "sailor_danish",
-    "preacher_danish"
+    "slave",
+    "sailor",
+    "preacher",
+    "criminal"
    ],
-   "stars": 2,
+   "stars": 5,
    "color": "#cc5805"
   },
   "russian": {
@@ -1488,9 +849,10 @@
    "en": "Russian",
    "deck": [
     "cossack_russian",
-    "colonist_russian",
-    "preacher_russian",
-    "sailor_russian"
+    "colonist",
+    "preacher",
+    "sailor",
+    "criminal"
    ],
    "stars": 4,
    "color": "#9b1212"
@@ -1501,11 +863,12 @@
    "en": "Curonian",
    "deck": [
     "adventurer_curonian",
-    "preacher_curonian",
-    "sailor_curonian",
-    "soldier_curonian"
+    "preacher",
+    "sailor",
+    "soldier",
+    "criminal"
    ],
-   "stars": 4,
+   "stars": 3,
    "color": "#306312"
   },
   "scottish": {
@@ -1514,11 +877,12 @@
    "en": "Scottish",
    "deck": [
     "highlander_scottish",
-    "colonist_scottish",
-    "preacher_scottish",
-    "sailor_scottish"
+    "colonist",
+    "preacher",
+    "sailor",
+    "criminal"
    ],
-   "stars": 5,
+   "stars": 4,
    "color": "#623b72"
   }
  },

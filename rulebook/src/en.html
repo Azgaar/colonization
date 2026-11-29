@@ -150,12 +150,14 @@
               the first space, and a cube of each resource on its start price.
             </li>
             <li>
-              <b>The agent deck.</b> Shuffle the common agents into one deck. Deal agents onto the <b>pier</b> until
+              <b>The agent deck.</b> Each player chooses a nation (see Players below) and takes from the common agents
+              the ones its starting deck lists; the nation’s unique agent is its own card. Shuffle the remaining common
+              agents into one deck, so its make-up depends on the nations in play. Deal agents onto the <b>pier</b> until
               <rv p="settings.pier.slots"></rv> different agents show; a repeat goes on top of its own stack and you
               keep dealing.
             </li>
             <li>
-              <b>Natives.</b> Put the <rv p="agents.native"></rv> native agents in a pile of their own. Shuffle the
+              <b>Natives.</b> Put the <rv p="agents.native"></rv> Converts in a pile of their own. Shuffle the
               tribe cards.
             </li>
             <li>
@@ -171,8 +173,8 @@
             </li>
             <li>
               <b>Players.</b> Each player chooses a nation; two nations share each colour, and no two players may have
-              the same colour. Each takes their nation’s board, ship, pawn, colony markers and starting agents, and
-              shuffles the agents into their own deck. Everyone takes <rv p="settings.players.startGold"></rv> 🟡, and starts with no bells, crosses or resources. For a
+              the same colour. Each takes their nation’s board, ship, pawn, colony markers and unique agent, and
+              shuffles it with the common agents they took into their own deck. Everyone takes <rv p="settings.players.startGold"></rv> 🟡, and starts with no bells, crosses or resources. For a
               first game, choose a nation with one ★: they are the easiest. Choose a first player at random and give them
               the first-player marker. In turn order, each player puts their ship on a free Europe cell, with the pawn
               aboard: in the hold on their nation board.
@@ -216,8 +218,8 @@
               Your hand, deck and discard together are your <b>agent pool</b>. Some cards make you remove agents from
               it; removal stops when <rv p="settings.collection.min"></rv> agents are left. A card that removes the top
               agent of your deck when the deck is empty first shuffles your discard into a new deck, as when drawing. A
-              removed common agent goes to the <b>common discard</b>, a native agent back to the native pile, and an
-              agent of a nation’s starting deck out of the game. The common discard also takes the agents discarded from
+              removed common agent goes to the <b>common discard</b>, a Convert back to the Convert pile, and a
+              unique agent out of the game. The common discard also takes the agents discarded from
               the pier, and is shuffled into a new agent deck when that deck runs out.
             </p>
           </div>
@@ -422,8 +424,8 @@
             a slave too. A <b>university</b> takes agents with 📖 or more and retrains them into any 🎓 profession.
           </p>
           <p>
-            The agent you retrain leaves like any removed agent: a common one to the common discard, a native back to
-            the native pile, an agent of a nation’s starting deck out of the game. Unique and native agents are never
+            The agent you retrain leaves like any removed agent: a common one to the common discard, a Convert back to
+            the Convert pile, a unique agent out of the game. Unique agents and Converts are never
             taught.
           </p>
           <div class="example" data-title="Example">
@@ -595,13 +597,13 @@
               resource’s price in Europe, so goods calm more than food.
             </li>
             <li>
-              <b>Preach:</b> spend ✝️ equal to the hostility. Take a native agent into your discard; hostility rises by
-              1 and population falls by 1. A settlement whose population reaches 0 is gone, with no loot. With no native
-              agent left in the pile, you cannot preach.
+              <b>Preach:</b> spend ✝️ equal to the hostility. Take a Convert into your discard; hostility rises by
+              1 and population falls by 1. A settlement whose population reaches 0 is gone, with no loot. With no Convert
+              left in the pile, you cannot preach.
             </li>
             <li>
               <b>Attack:</b> the settlement defends with its terrain plus <rv p="settings.natives.settlementDefence"></rv>, as a colony does; its population does not fight, and it never adds cards. If you
-              win, you may take a native agent, you gain +1 🔔, and population falls by 1, however much damage you did.
+              win, you may take a Convert, you gain +1 🔔, and population falls by 1, however much damage you did.
               Taking the last of them gives you the tribe’s loot (gold, or resources straight into your warehouse) and
               removes the settlement. Any attack, won or lost, sets the hostility to
               <rv p="settings.natives.afterAttack"></rv>.
@@ -613,7 +615,10 @@
               <rv p="settings.natives.allianceBreak"></rv>.
             </li>
           </ul>
-          <p>Native agents come only from settlements, and only while the pile of <rv p="agents.native"></rv> lasts.</p>
+          <p>
+            Converts come only from settlements, and only while the pile of <rv p="agents.native"></rv> lasts. When it is
+            empty, nobody can preach, and a won attack gives no Convert.
+          </p>
 
           <h3>When the natives stir</h3>
           <p>
@@ -1219,9 +1224,12 @@
         <h3>Unique agents</h3>
         <p>One in each nation’s starting deck. They cannot be hired, recruited or taught.</p>
         <rv-table of="nationAgents"></rv-table>
-        <h3>Native agents</h3>
-        <p>Won from settlements, by preaching or in battle.</p>
-        <rv-table of="nativeAgents"></rv-table>
+        <h3>Special agents</h3>
+        <p>
+          They cannot be hired, recruited or taught. The Convert is won from settlements, by preaching or in battle; the
+          war cards are taken at the start of the war.
+        </p>
+        <rv-table of="specialAgents"></rv-table>
       </section>
 
       <section class="chapter ref" data-toc="short">

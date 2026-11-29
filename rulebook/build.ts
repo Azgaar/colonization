@@ -155,8 +155,8 @@ const TABLES: Record<string, (l: Lang) => string> = {
   components: (l) => { const li = (n: string | number, e: string, r: string) => `<li><b>${n}</b> ${L(l, e, r)}</li>`; return `<ul class="components">${[
     li(R.tiles.length, 'map tiles of 3 × 3 cells', 'фрагментов карты по 3 × 3 клетки'),
     li(VALUES['agents.common']!(), `common agent cards, ${VALUES['agents.types']!()} professions`, `карт общих агентов, ${VALUES['agents.types']!()} профессий`),
-    li(VALUES['agents.nation']!(), `nation agent cards: the starting decks of ${count(R.nations)} nations`, `карт агентов наций: стартовые колоды ${count(R.nations)} наций`),
-    li(VALUES['agents.native']!(), 'native agent cards', 'карт агентов-индейцев'),
+    li(VALUES['agents.nation']!(), `unique agent cards, one for each nation; the rest of a starting deck comes from the common agents`, `карт уникальных агентов, по одной на нацию; остальная стартовая колода берётся из общих агентов`),
+    li(VALUES['agents.native']!(), 'Convert cards', 'карт неофитов'),
     li(sum(R.buildings, (b) => b.copies), `building cards: ${count(R.buildings, (b) => !b.improvement)} basic buildings, ${VALUES['buildings.basicCopies']!()} of each, and ${count(R.buildings, (b) => b.improvement)} improvements`, `карт построек: ${count(R.buildings, (b) => !b.improvement)} базовых, по ${VALUES['buildings.basicCopies']!()} каждой, и ${count(R.buildings, (b) => b.improvement)} улучшений`),
     li(count(R.fathers), 'Founding Father cards', 'карты Отцов-основателей'),
     li(count(R.events), 'event cards', 'карты событий'),
@@ -189,7 +189,15 @@ const TABLES: Record<string, (l: Lang) => string> = {
   }).join('')}</div>`,
   agents: (l) => `<div class="cards">${Object.values(R.agents).filter((a) => a.kind === 'common').sort((a, b) => (a.price ?? 0) - (b.price ?? 0) || name(a, l).localeCompare(name(b, l), l)).map((a) => agentEntry(a, l, `${a.price} 🟡 · ${copies(a.copies, l)}`)).join('')}</div>`,
   nationAgents: (l) => `<div class="cards">${Object.values(R.agents).filter((a) => a.unique).sort((a, b) => name(a, l).localeCompare(name(b, l), l)).map((a) => agentEntry(a, l, nation(R.nations[a.nation!]!, l))).join('')}</div>`,
-  nativeAgents: (l) => `<div class="cards">${Object.values(R.agents).filter((a) => a.kind === 'native').map((a) => agentEntry(a, l, copies(a.copies, l))).join('')}</div>`,
+  /** Agents no one can hire, recruit or teach: the Convert, then the war cards (DD-123), with the web's placeholder art for militia and mercenaries. */
+  specialAgents: (l) => {
+    const w = S.war, war: [[string, string], string, string, [string, string]][] = [
+      [['Brave', 'Воин'], agentArt('brave'), copies(S.natives.maxSettlements, l), [`Fights with ${w.allyCubes} 🗡️. At the start of the war every player takes one for each settlement allied to them.`, `Сражается с ${w.allyCubes} 🗡️. В начале войны каждый игрок берёт по одному за каждое союзное ему поселение.`]],
+      [['Militia', 'Ополчение'], `${ART}/role/patriot.webp`, `1 🔔 · ${copies(w.militiaCards, l)}`, ['Fights with 1 🗡️. At the start of the war a patriot pays 1 🔔 to swap an agent without 🗡️ for one.', 'Сражается с 1 🗡️. В начале войны патриот платит 1 🔔, чтобы обменять на него агента без 🗡️.']],
+      [['Mercenary', 'Наёмник'], agentArt('highlander'), `${w.mercenaryGold} 🟡 · ${copies(w.mercenaryCards, l)}`, [`Fights with 1 🗡️. At the start of the war anyone may buy one for ${w.mercenaryGold} 🟡.`, `Сражается с 1 🗡️. В начале войны любой может купить его за ${w.mercenaryGold} 🟡.`]],
+    ];
+    return `<div class="cards">${Object.values(R.agents).filter((a) => a.kind === 'native').map((a) => agentEntry(a, l, copies(a.copies, l))).join('')}${war.map(([n, art, meta, text]) => entry(img(art), L(l, ...n), meta, `<p>${L(l, ...text)}</p>`)).join('')}</div>`;
+  },
   buildings: (l) => `<div class="cards">${Object.values(R.buildings).sort((a, b) => Number(a.improvement) - Number(b.improvement) || a.timber - b.timber).map((b) => entry(img(buildingArt(b.id), 'art'), name(b, l), `${b.timber} 🟫 · ${b.work?.kind === 'teach' ? (b.edu ? `${L(l, 'student', 'ученик')} ${EDU[b.edu]}` : L(l, 'any student', 'любой ученик')) : b.work ? `${L(l, 'worker', 'работник')} ${EDU[b.edu]}` : L(l, 'no worker', 'без работника')}`, `<p>${l === 'ru' ? PRINTED[`building.${b.id}`] ?? '' : `${D.work(b)}.`}</p>${b.requires ? `<p class="req">${L(l, 'Needs', 'Требует')}: ${name(R.buildings[b.requires]!, l)}. ${L(l, 'Only one', 'Только одна')}.</p>` : ''}${ruling(`building.${b.id}`, l)}`, b.improvement ? 'imp' : '')).join('')}</div>`,
   fathers: (l) => `<div class="cards">${Object.values(R.fathers).sort((a, b) => a.bells - b.bells || name(a, l).localeCompare(name(b, l), l)).map((f) => entry(img(fatherArt(f.id)), name(f, l), `${f.bells} 🔔`, `${flavor(f as Card, l, 'father')}<p>${stop(l === 'ru' ? PRINTED[`father.${f.id}`] ?? '' : esc(EN[`father.${f.id}`] ?? ''))}</p>${ruling(`father.${f.id}`, l)}`)).join('')}</div>`,
   events: (l) => `<div class="cards">${Object.values(R.events).map((e) => entry(img(`${ART}/event/${e.id}.webp`, 'art'), name(e, l), '', (l === 'ru' ? `${flavor(e as Card, l, 'event')}${printed(PRINTED[`event.${e.id}`])}` : `${flavor(e as Card, l, 'event')}<p>${D.event(e as never)}</p>`) + ruling(`event.${e.id}`, l), 'event')).join('')}</div>`,

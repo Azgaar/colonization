@@ -136,8 +136,8 @@
     "ru": "Только когда ваша атака забирает последнего жителя поселения; поселение, опустевшее от проповедей, ничего не даёт. Обычная добыча племени тоже ваша."
   },
   "father.bartolome_de_las_casas": {
-    "en": "For the rest of the game you cannot attack settlements, by any means. Preaching still needs your token next to the settlement and a native agent left in the pile, and still raises hostility unless you also have John Eliot.",
-    "ru": "До конца игры вы не можете атаковать поселения никаким способом. Для проповеди по-прежнему нужна ваша фишка рядом с поселением и агент-индеец в стопке, и она по-прежнему повышает враждебность, если у вас нет Джона Элиота."
+    "en": "For the rest of the game you cannot attack settlements, by any means. Preaching still needs your token next to the settlement and a Convert left in the pile, and still raises hostility unless you also have John Eliot.",
+    "ru": "До конца игры вы не можете атаковать поселения никаким способом. Для проповеди по-прежнему нужна ваша фишка рядом с поселением и неофит в стопке, и она по-прежнему повышает враждебность, если у вас нет Джона Элиота."
   },
   "father.hernan_cortes": {
     "en": "Once per battle, only when you attack a settlement, with either token or by bombardment; never in defence. On top of the conquistador’s own bonus.",
@@ -320,8 +320,8 @@
     "ru": "Только для действия строительства и не ниже 0."
   },
   "agent.indian": {
-    "en": "Fishes like a fisherman and fights like a militiaman. When it leaves your agent pool, it returns to the native pile.",
-    "ru": "Рыбачит как рыбак и сражается как ополченец. Покидая ваш пул агентов, возвращается в стопку индейцев."
+    "en": "Any production that gives food: the sea, a food bonus, or the docks. It adds no 🗡️. When it leaves your agent pool, it returns to the Convert pile.",
+    "ru": "Любая добыча, которая даёт рыбу: море, бонус рыбы или доки. 🗡️ он не добавляет. Покидая ваш пул агентов, возвращается в стопку неофитов."
   },
   "building.warehouse": {
     "en": "The limit holds at every moment: the moment you would have more, discard the excess.",
@@ -357,7 +357,7 @@
   },
   "building.school": {
     "en": "You choose where the new agent comes from: the agent deck (shuffle it after), the common discard or the pier; it goes to your discard. The agent you played leaves your pool. Never a unique or a native profession.",
-    "ru": "Откуда взять нового агента, выбираете вы: из колоды агентов (затем перемешайте её), общего сброса или с причала; он идёт в ваш сброс. Разыгранный агент покидает ваш пул. Уникальным агентам и индейцам не учат."
+    "ru": "Откуда взять нового агента, выбираете вы: из колоды агентов (затем перемешайте её), общего сброса или с причала; он идёт в ваш сброс. Разыгранный агент покидает ваш пул. Уникальным агентам и неофитам не учат."
   },
   "building.university": {
     "en": "Agents without 📖 cannot enter; retrain them in the school first. The school still turns agents into 📖 professions.",
