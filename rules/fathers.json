@@ -40,19 +40,19 @@
       "name": "Якоб Фуггер",
       "type": "economy",
       "description": "1459–1525. Крупнейший банкир, финансировавший колонизацию",
-      "effect": "Финал: +1 ПО за каждые 3 🟡 (вместо 5 🟡)",
+      "effect": "Финал: +1 ПО за каждые 2 🟡 (вместо 3 🟡)",
       "price": "2 🔔",
       "image": "jakob fugger.png,50,40,100",
       "$fx": {
         "mods": [
           {
             "mod": "goldPerPoint",
-            "value": 3
+            "value": 2
           }
         ],
         "onGain": []
       },
-      "$checked": "71185c6821"
+      "$checked": "dafaa6cfbb"
     },
     {
       "copies": 1,

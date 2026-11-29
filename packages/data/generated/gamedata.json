@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "sourceHash": "9d8822b3c95dc815",
+ "sourceHash": "e94993d1960b188d",
  "resources": {
   "food": {
    "id": "food",
@@ -24,7 +24,7 @@
    "id": "goods",
    "ru": "товары",
    "en": "Goods",
-   "price": 5
+   "price": 7
   },
   "silver": {
    "id": "silver",
@@ -1109,7 +1109,7 @@
    "mods": [
     {
      "mod": "goldPerPoint",
-     "value": 3
+     "value": 2
     }
    ],
    "onGain": []
@@ -7185,7 +7185,7 @@
    "slots": 5
   },
   "market": {
-   "maxPrice": 5
+   "maxPrice": 7
   },
   "crosses": {
    "max": 15,
@@ -7263,7 +7263,7 @@
    "loyalistColony": 4,
    "perBell": 1,
    "agentsPerPoint": 5,
-   "goldPerPoint": 5,
+   "goldPerPoint": 3,
    "building": 1,
    "father": 1,
    "fatherByPrice": false,

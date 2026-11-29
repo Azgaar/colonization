@@ -89,7 +89,7 @@
     "slots": 5
   },
   "market": {
-    "maxPrice": 5
+    "maxPrice": 7
   },
   "crosses": {
     "max": 15,
@@ -167,7 +167,7 @@
     "loyalistColony": 4,
     "perBell": 1,
     "agentsPerPoint": 5,
-    "goldPerPoint": 5,
+    "goldPerPoint": 3,
     "building": 1,
     "father": 1,
     "fatherByPrice": false,

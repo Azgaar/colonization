@@ -51,9 +51,9 @@ describe('Setup', () => {
   });
   it('[S-7] start prices, cap and floor', () => {
     const s = game();
-    expect(s.price).toEqual({ food: 1, timber: 1, crops: 3, goods: 5, silver: 5 });
+    expect(s.price).toEqual({ food: 1, timber: 1, crops: 3, goods: 7, silver: 5 }); // DD-174
     runTasks(s, { t: 'node', node: { n: 'price', res: ['goods'], add: 1 }, p: 0 }, { t: 'node', node: { n: 'price', res: ['food'], add: -3 }, p: 0 });
-    expect([s.price.goods, s.price.food]).toEqual([5, 0]);
+    expect([s.price.goods, s.price.food]).toEqual([7, 0]);
   });
   it('[S-8] tax track', () => {
     const s = game();

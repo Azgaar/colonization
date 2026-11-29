@@ -43,7 +43,7 @@ Resources, as cube colour (icon): food blue 🟦 (fish 🐟), timber brown 🟫 
 | S-4 | Unique agents and native agents are kept out of the common agent deck. Native agents (Converts) form their own pile of 4 (DD-168) |
 | S-5 | Pier: 5 stacks of different agents. A drawn duplicate goes on top of its own stack and drawing continues until 5 different agents show |
 | S-6 | Salon: 5 Fathers, face up. Buildings: 5 copies of each basic one, 1 of each improvement |
-| S-7 | Start prices: food 1, timber 1, crops 3, goods 5, silver 5. Price cap 5 **[A]** (`market.maxPrice = 5`), floor 0 |
+| S-7 | Start prices: food 1, timber 1, crops 3, goods 7, silver 5. Price cap 7 **[A]** (`market.maxPrice = 7`, DD-174), floor 0 |
 | S-8 | Tax by round: 0, 1, 3, 6, 10, 10, 15, 15, 20, 25 **[A]** |
 | S-9 | Ship start: **[D]** each player picks a free Europe cell in turn order. First player is random |
 
@@ -239,7 +239,7 @@ All 34 cards are implemented as printed in the spreadsheet. Clarifications:
 | ID | Rule |
 |---|---|
 | W-20 | Patriot: 6 per held colony, 1 per 2 unspent 🔔 (DD-106). Loyalist: 4 per colony (DD-104, DD-149), captured ones included |
-| W-21 | All: 1 per 5 agents (war cards and swapped agents included, W-6), 1 per 5 🟡 (Fugger 3; DD-97, DD-99), 1 per building, 1 per Father, plus card bonuses. Fractions are dropped |
+| W-21 | All: 1 per 5 agents (war cards and swapped agents included, W-6), 1 per 3 🟡 (Fugger 2; DD-97, DD-99, DD-174), 1 per building, 1 per Father, plus card bonuses. Fractions are dropped |
 | W-22 | A nation with no colony after the war is destroyed and scores 0 (DD-147). To win, a player must hold at least 1 colony and have the most points. Ties: gold, then number of agents, then shared |
 | W-23 | If nobody qualifies, the Crown wins **[D]**. Solo: the player wins by holding at least 1 colony **[A]**, and the score is the measure |
 | W-24 | Counter-sieges (DD-103, DD-123): patriots may place cards on the loyalist's colonies, never on another patriot's. A loyalist colony falls on the board's dice; the patriot with the most 🗡️ there takes it and scores it as their own; tied patriots each roll a die, the highest wins, again on a tie. A loyalist colony scores as a patriot one (DD-104) |
@@ -258,7 +258,7 @@ All numbers above are ruleset values. Settings that choose between readings, plu
 | `damage.sendsToEurope` | true | false |
 | docks bonus, Sepúlveda's slaves and other card values | as printed | any |
 | `ring.openSea`, `ring.europe` | 1, 1 | 0, 1 |
-| `market.maxPrice` | 5 | none, higher |
+| `market.maxPrice` | 7 | none, other |
 | `propaganda.maxFathers` | 2 | 1 |
 | `cargo.costPer` | operation | unit |
 | `combat.countPlayedCard` | true | false |

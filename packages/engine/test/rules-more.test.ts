@@ -356,7 +356,7 @@ describe('Colony actions', () => {
     play(s, 'negotiant_dutch', 'customs');
     // As in Europe (DD-100): any resources and amounts from the warehouse, at the price before the sale, the demand counted after it.
     act(s, { c: 'sell', r: 'goods', n: 2 }, { c: 'sell', r: 'timber', n: 1 });
-    expect([P(s).gold, s.price.goods, P(s).wh.timber]).toEqual([2 * 6 + 2, 3, 2]);
+    expect([P(s).gold, s.price.goods, P(s).wh.timber]).toEqual([2 * 8 + 2, 5, 2]); // DD-174: goods 7 + 1
   });
   it('[R-12] supply', () => {
     const s = farm();
@@ -1122,9 +1122,9 @@ describe('War', () => {
     Object.assign(P(s), { gold: 9, deck: Array(9).fill('colonist'), hand: [], discard: [] });
     build(s, 0, 'docks', 'chapel');
     father(s, 0, 'squanto');
-    expect(scorePlayer(s, 0).parts).toEqual([{ label: 'agents', value: 1 }, { label: 'gold', value: 1 }, { label: 'buildings', value: 2 }, { label: 'fathers', value: 1 }]);
+    expect(scorePlayer(s, 0).parts).toEqual([{ label: 'agents', value: 1 }, { label: 'gold', value: 3 }, { label: 'buildings', value: 2 }, { label: 'fathers', value: 1 }]); // DD-174: 3 🟡 a point
     P(s).fathers = ['jakob_fugger'];
-    expect(scorePlayer(s, 0).parts).toContainEqual({ label: 'gold', value: 3 });
+    expect(scorePlayer(s, 0).parts).toContainEqual({ label: 'gold', value: 4 });
   });
   it('[W-22] the winner holds a colony; ties go by gold, then agents', () => {
     const s = eve(2);
@@ -1188,7 +1188,7 @@ describe('settings without a rule of their own', () => {
   it('price cap, hire and propaganda limits', () => {
     const s = game(1, defWith({ 'settings.market.maxPrice': 7, 'settings.propaganda.maxFathers': 1, 'settings.hire.max': 1 }));
     event(s, 'stamp_act');
-    expect(s.price.goods).toBe(6);
+    expect(s.price.goods).toBe(7); // goods start at the cap (DD-174)
     P(s).bells = 20;
     P(s).gold = 50;
     turn(s, 0, 'colonist', 'colonist', 'colonist');
