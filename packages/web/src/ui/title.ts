@@ -46,9 +46,12 @@ const PAGES: Record<Exclude<TitlePage, "main" | "new" | "bench">, () => string> 
 <li>${t('title.15_bells')}</li>
 <li>${t('title.colonies_hold')}</li></ul>
 <h3>${t('title.controls')}</h3><dl>
-<dt>${t('title.drag_click')}</dt><dd>${t('title.place_act')}</dd>
+${matchMedia('(pointer: coarse)').matches
+  ? `<dt>${t('title.tap_agent')}</dt><dd>${t('title.place_act')}</dd><dt>${t('title.tap_twice')}</dt><dd>${t('title.see_do')}</dd>
+<dt>${t('title.pinch_drag')}</dt><dd>${t('title.zoom_move')}</dd><dt>${t('title.long_press')}</dt><dd>${t('title.sign_means')}</dd><dt>${t('title.back')}</dt><dd>${t('title.put_down')}</dd>`
+  : `<dt>${t('title.drag_click')}</dt><dd>${t('title.place_act')}</dd>
 <dt>${t('title.wheel_drag')}</dt><dd>${t('title.zoom_move')}</dd>
-<dt>1–9</dt><dd>${t('title.pick_agent')}</dd><dt>Enter</dt><dd>${t('title.read')}</dd><dt>Esc</dt><dd>${t('title.put_down')}</dd></dl>
+<dt>1–9</dt><dd>${t('title.pick_agent')}</dd><dt>Enter</dt><dd>${t('title.read')}</dd><dt>Esc</dt><dd>${t('title.put_down')}</dd>`}</dl>
 <p class="note">${t('title.board_game')}</p>
 <h3>${t('settings.music')}</h3><ul class="credits">${MUSIC.map(m => `<li><a href="${m.page}" target="_blank" rel="noopener">${m.composer}: ${m.title}</a><small>${m.by} · ${m.license}</small></li>`).join("")}</ul>
 <p class="note">${t('title.sound_effects')}</p>`

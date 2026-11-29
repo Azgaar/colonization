@@ -1,6 +1,6 @@
 /* Lifting, hovering and dropping agents; clicks and keys. */
 import { clearNews } from './ui/reports.ts';
-import { art, colonyAt, D, me, P, pick, RES, settlementAt, t } from './data.ts';
+import { art, at, CELL, colonyAt, D, me, P, pick, RES, settlementAt, t } from './data.ts';
 import { act, cargo, commit, focus, go, read, settle } from './flow.ts';
 import { Board, PICK } from './map/board.ts';
 import { paint } from './paint.ts';
@@ -21,7 +21,7 @@ export const bub = () => { let b = document.querySelector<HTMLElement>('.kb'); i
 function hover(x: number, y: number) {
   const id = find(x, y);
   if (id !== S.over) { document.querySelectorAll('.over').forEach((e) => e.classList.remove('over')); S.over = id; if (id && !id.startsWith('cell:')) document.querySelector(`[data-space="${id}"]`)?.classList.add('over'); Board.draw(); }
-  const b = bub(), s = id && S.card ? Places.spaces(S.card)[id] : null, show = () => { b.hidden = false; b.style.left = `${Math.min(innerWidth - 120, Math.max(120, x))}px`; b.style.top = `${y - 46}px`; };
+  const b = bub(), s = id && S.card ? Places.spaces(S.card)[id] : null, show = () => { b.hidden = false; b.style.left = `${Math.min(innerWidth - 120, Math.max(120, x))}px`; b.style.top = `${Math.max(b.offsetHeight + 6, y - 46)}px`; };
   // In a move, the bubble says what the cell would do and the points it costs of those left.
   const tip = id?.startsWith('cell:') && !S.card && Sim.kind() === 'move' && !Sim.busy && !X.reports.length ? Board.tip(+id.slice(5)) : null;
   // A plain move with an agent in hand says nothing by the pointer: its points are on the cell.
@@ -65,19 +65,50 @@ addEventListener('pointerup', (e: PointerEvent) => {
 /* A glimpse behind the doors on hover. */
 let peekT: ReturnType<typeof setTimeout> | undefined;
 addEventListener('pointerover', (e: PointerEvent) => { if (e.pointerType === 'touch') return; const el = e.target as Element, w = el.closest('#side,#de,#peekE') ? 'east' : el.closest('#heaps,#dw,#peekW') ? 'west' : null; clearTimeout(peekT); if (w === U.peek || S.card) return; peekT = setTimeout(() => { U.peek = w; peek(); }, w ? 260 : 380); });
+/* ---- touch ---- */
+/** Whether the last press was a finger: a tap on the map then shows first what a second tap would do. */
+let touch = false;
+addEventListener('pointerdown', (e: PointerEvent) => { touch = e.pointerType === 'touch'; }, true);
+/** A first tap on a cell that only shows what a second tap there would do. */
+const preview = (id: string, x: number, y: number) => { if (!touch || S.over === id) return false; hover(x, y); return S.over === id; };
+// A long press shows what the pointer's tooltip would; the tap it ends in does nothing.
+let held: ReturnType<typeof setTimeout> | undefined, heldAt: [number, number] | null = null, swallow = false;
+const tipBox = () => { let b = document.querySelector<HTMLElement>('.tap-tip'); if (!b) { b = document.createElement('div'); b.className = 'tap-tip'; b.hidden = true; document.body.append(b); } return b; };
+addEventListener('pointerdown', (e: PointerEvent) => {
+  tipBox().hidden = true; clearTimeout(held); heldAt = null; const el = (e.target as Element).closest<HTMLElement>('[title]');
+  if (e.pointerType !== 'touch' || !el?.title) return;
+  heldAt = [e.clientX, e.clientY];
+  held = setTimeout(() => { const b = tipBox(), r = el.getBoundingClientRect(); swallow = true; b.textContent = el.title; b.hidden = false; const below = r.top < 90; b.classList.toggle('below', below); b.style.left = `${Math.min(innerWidth - 12, Math.max(12, r.left + r.width / 2))}px`; b.style.top = `${below ? r.bottom + 8 : r.top - 8}px`; }, 450);
+}, true);
+addEventListener('pointermove', (e: PointerEvent) => { if (heldAt && Math.hypot(e.clientX - heldAt[0], e.clientY - heldAt[1]) > 10) { clearTimeout(held); heldAt = null; } }, true);
+addEventListener('pointerup', () => { clearTimeout(held); heldAt = null; }, true);
+addEventListener('click', (e) => { if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+addEventListener('contextmenu', (e) => { if (touch) e.preventDefault(); });
+// The phone's Back is the Esc of a screen without keys. A step of history stands in front of the game for it, put back after each use; from the title's first page it leaves.
+let armed = false;
+const arm = () => { if (!armed) { armed = true; history.pushState({ back: 1 }, ''); } };
+addEventListener('pointerdown', arm, true);
+addEventListener('popstate', () => { armed = false; if (U.title === 'main') { history.back(); return; } document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); arm(); });
+/** The nearest cell the engine takes, within reach of a finger, for a tap that missed the narrow ones (the edge of the map at the start). */
+function nearest(x: number, y: number) {
+  let best: { o: ReturnType<typeof Sim.legal>[number]; d: number } | null = null;
+  for (const o of Sim.legal()) { if (typeof o.cell !== 'number') continue; const [a, b] = at(o.cell), [px, py, k] = Board.stage.point(a + CELL / 2, b + CELL / 2), d = Math.hypot(px - x, py - y); if (d < Math.max(28, k * CELL) && (!best || d < best.d)) best = { o, d }; }
+  return best?.o;
+}
 /* ---- clicks ---- */
 /** Picks the piece to move: only a choice on the screen until it moves. */
 function pickActor(k: 'ship' | 'infantry') { S.actor = k; S.over = null; bub().hidden = true; paint(); }
-export function onCell(c: number) {
+export function onCell(c: number | null, x: number, y: number) {
   if (Sim.busy || S.card) return;
-  const k = Sim.kind();
-  if (k === 'move' && !X.reports.length) { const m = Board.moving(), w = m.ways.get(c); S.over = null; bub().hidden = true;
+  const k = Sim.kind(), picking = k === 'startCell' || k === 'freeColony' || k === 'colonyWater' || k === 'refuge';
+  if (c === null) { const o = picking ? nearest(x, y) : undefined; if (o) act(o); return; }
+  if (k === 'move' && !X.reports.length) { const m = Board.moving(), w = m.ways.get(c); if ((w || (m.frags.includes(D.frag[c]) && !D.open[c])) && preview(`cell:${c}`, x, y)) return; S.over = null; bub().hidden = true;
     // The piece picked takes over the points only now, as it moves: until then the choice is free.
     const take = () => { if (m.actor !== m.move.token) Sim.apply({ c: 'switch' }); S.actor = null; };
     if (m.frags.includes(D.frag[c]) && !D.open[c]) { take(); act({ c: 'explore', frag: D.frag[c] }); return; } if (w) { take(); go(w.path); return; }
     // A click on the other piece picks it.
     const other = m.actor === 'ship' ? 'infantry' : 'ship'; if ((other === 'ship' ? P.ship : P.inf) === c && Board.canPick(other)) pickActor(other); return; }
-  if (k === 'startCell' || k === 'freeColony' || k === 'colonyWater' || k === 'refuge') { const o = Sim.legal().find((x) => x.cell === c); if (o) { act(o); return; } }
+  if (picking) { const o = Sim.legal().find((l) => l.cell === c) ?? nearest(x, y); if (o) { act(o); return; } }
   if (S.war >= 0) return;
   if (colonyAt(c)?.owner === me && !deciding()) { S.view = 'colony'; S.look = null; } else S.look = S.look === c ? null : c;
   paint();
@@ -86,7 +117,8 @@ document.addEventListener('click', async (e: MouseEvent) => {
   const el = e.target as Element, q = (s: string) => el.closest<HTMLElement>(s); let x: HTMLElement | null;
   if ((x = q('[data-opt]'))) { const at = S.pickAt, o = at && Places.spaces(S.card)[at.id]?.options?.[+x.dataset.opt!]; if (at && o) commit(o, at.id); return; }
   if (q('[data-agent]')) return;
-  if (S.card && !q('button:not([data-space])')) { const id = find(e.clientX, e.clientY); if (id && drop(e.clientX, e.clientY)) return; if (S.pickAt && !q('.kp')) { S.pickAt = null; paint(); return; } }
+  if ((x = q('[data-fold]'))) { const k = x.dataset.fold as 'w' | 'e'; U.fold = U.fold === k ? null : k; paint(); return; }
+  if (S.card && !q('button:not([data-space])')) { const id = find(e.clientX, e.clientY); if (id?.startsWith('cell:') && Places.spaces(S.card)[id]?.options?.length && preview(id, e.clientX, e.clientY)) return; if (id && drop(e.clientX, e.clientY)) return; if (S.pickAt && !q('.kp')) { S.pickAt = null; paint(); return; } }
   if (Sim.busy && !q('[data-menu],[data-fast],[data-mute],[data-sheet],[data-page],[data-king],[data-vp],[data-deck]')) return;
   if (q('[data-ok]')) read();
   else if ((x = q('[data-do]'))) act(JSON.parse(x.dataset.do!));

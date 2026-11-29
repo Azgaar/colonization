@@ -37,7 +37,6 @@ A web game that plays like a colonial-era 4X on PC, with its own look. Under it 
 
 - Mechanics that cannot be played at a table.
 - Online multiplayer, accounts, servers, monetisation.
-- Mobile-first layout. Tablet-size screens should work, phones are not a target.
 - Replacing Tabletop Simulator or Dextrous, or producing print files.
 - Reproducing screens, art, names or layouts of any existing game. The presentation is original.
 - 3D graphics, animation-heavy combat, voice, or a campaign.
@@ -198,6 +197,7 @@ Priority: **M** must (v1), **S** should (v1 if cheap), **C** could (later). Mile
 | FR-U-19 | Sandbox: edit the state, force cards and dice, play any seat                                                        | S   | M4        |
 | FR-U-20 | Tutorial and in-game rules reference                                                                                | C   | M5        |
 | FR-U-21 | Sound and music                                                                                                     | C   | M5        |
+| FR-U-22 | Phones and tablets as a web app: touch (tap, long press, pinch, Back), a compact layout down to the iPhone SE (375×667), upright and on its side | M   | M5        |
 
 ## 8. User stories
 

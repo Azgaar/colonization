@@ -57,3 +57,7 @@ body.lift .map-stage { cursor:default }
 .fparts i { font-style:normal;background:#3d7d6a;border-radius:5px;padding:5px 8px;white-space:nowrap;overflow:hidden;min-width:0;font-size:14.5px }
 .fparts em { font-style:normal;font-weight:800 }
 .fb.atk i { background:#a53e2d }
+.tap-tip { position:fixed;z-index:95;transform:translate(-50%,-100%);max-width:min(320px,calc(100vw - 24px));background:var(--bone);color:var(--ink);border-radius:12px;padding:8px 14px;font-size:15px;line-height:1.3;pointer-events:none;box-shadow:0 6px 20px #000a }
+.tap-tip[hidden] { display:none }
+.tap-tip.below { transform:translateX(-50%) }
+html { -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100% }

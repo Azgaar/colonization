@@ -46,6 +46,7 @@ function tabs(w: NonNullable<Snapshot['war']>) {
 /** The way on from a siege: the next colony, or the final score. */
 const onward = (w: NonNullable<Snapshot['war']>, k: number) => { const x = w.sieges[k]; return btn(x ? t('war.on_to', { x: colonyName(x) }) : D.over ? t('result') : t('close'), x || D.over ? `data-war="${k}"` : 'data-peace', 'go'); };
 
+let opened = -1;
 export function war() {
   const w = D.war, over = D.over;
   document.body.classList.toggle('ended', !!w && !!over && S.war >= (w?.sieges.length ?? 0));
@@ -56,7 +57,8 @@ export function war() {
   const x = w.sieges[S.war];
   ending();
   if (!x) { $('war').innerHTML = ''; return; }
-  const paint = (html: string) => { const el = $('war'); if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } };
+  // Another siege opens at its top, where the box scrolls (on a phone).
+  const paint = (html: string) => { const el = $('war'); if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } if (opened !== S.war) { opened = S.war; el.scrollTop = 0; } };
   // A siege with no card hidden from the player is seen as soon as it is opened: there is nothing to turn over.
   if (!front && unseen(stacksOf(x).below) + unseen(stacksOf(x).above) === 0) shown.add(S.war);
   if (front) return paint(`${tabs(w)}<div class="siege front">${frontLines(w.sieges, (i) => `data-war="${i}"`, true)}<div class="bts">${onward(w, 0)}</div></div>`);

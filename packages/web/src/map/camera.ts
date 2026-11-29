@@ -4,7 +4,7 @@ import { at, CELL, W } from '../data.ts';
 /** Degrees of tilt for a zoom, between the zoom limits. */
 export type Pitch = (z: number, min: number, max: number) => number;
 /** How a stage starts and what it reports: the first zoom, a cell in the middle (or the whole map), the zoom limits (the lower one may follow the window), a click on a cell, any move, and the tilt for a zoom. */
-interface StageOptions { zoom?: number; center?: number | null; min?: number | (() => number); max?: number; onCell: (c: number) => void; onMove?: () => void; pitch?: Pitch | null }
+interface StageOptions { zoom?: number; center?: number | null; min?: number | (() => number); max?: number; onCell: (c: number | null, x: number, y: number) => void; onMove?: () => void; pitch?: Pitch | null }
 /** A point on the screen with the local scale there. */
 type Point = [x: number, y: number, scale: number];
 /** Where the flat stage lies on the screen, and its zoom. */
@@ -41,10 +41,23 @@ export function stage(el: HTMLElement, { zoom = 1, center = null, min = 0.45, ma
     const cx = r.left + r.width / 2, [, b0] = un(cx, r.top + r.height / 2), [, b1] = un(cx, sy); y += b1 - b0; put();
   };
   el.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(Math.min(max, Math.max(lo(), z * Math.exp(-e.deltaY * 0.0015))), e.clientX, e.clientY); }, { passive: false });
-  el.addEventListener('pointerdown', (e) => { const [a, b] = un(e.clientX, e.clientY); drag = [a - x, b - y, e.clientX, e.clientY]; moved = 0; });
-  window.addEventListener('pointermove', (e) => { if (!drag) return; moved = Math.max(moved, Math.abs(e.clientX - drag[2]) + Math.abs(e.clientY - drag[3])); if (moved > 5) { const [a, b] = un(e.clientX, e.clientY); x = a - drag[0]; y = b - drag[1]; put(); } });
-  window.addEventListener('pointerup', () => { drag = null; });
-  el.addEventListener('click', (e) => { if (moved > 5) return; const c = cell(e.clientX, e.clientY); if (c !== null) onCell(c); });
+  // Fingers on the map: one drags it, two pinch it about their middle and drag it along.
+  const fingers = new Map<number, [number, number]>();
+  const grab = (cx: number, cy: number) => { const [a, b] = un(cx, cy); drag = [a - x, b - y, cx, cy]; };
+  const pinch = () => { const [[ax, ay], [bx, by]] = [...fingers.values()]; return { d: Math.hypot(ax - bx, ay - by), cx: (ax + bx) / 2, cy: (ay + by) / 2 }; };
+  let was: ReturnType<typeof pinch> | null = null;
+  el.addEventListener('pointerdown', (e) => {
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingers.size === 1) { grab(e.clientX, e.clientY); moved = 0; } else if (fingers.size === 2) { drag = null; moved = 99; was = pinch(); }
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (was && fingers.size >= 2) { const p = pinch(), [a0, b0] = un(was.cx, was.cy), [a1, b1] = un(p.cx, p.cy); x += a1 - a0; y += b1 - b0; zoomAt(Math.min(max, Math.max(lo(), (z * p.d) / (was.d || 1))), p.cx, p.cy); was = p; return; }
+    if (!drag) return; moved = Math.max(moved, Math.abs(e.clientX - drag[2]) + Math.abs(e.clientY - drag[3])); if (moved > 5) { const [a, b] = un(e.clientX, e.clientY); x = a - drag[0]; y = b - drag[1]; put(); }
+  });
+  const lift = (e: PointerEvent) => { fingers.delete(e.pointerId); if (fingers.size < 2) was = null; const [f] = fingers.values(); if (f) grab(...f); else drag = null; };
+  window.addEventListener('pointerup', lift); window.addEventListener('pointercancel', lift);
+  el.addEventListener('click', (e) => { if (moved <= 5) onCell(cell(e.clientX, e.clientY), e.clientX, e.clientY); });
   const fit = () => { const r = R(); z = Math.min(r.width, r.height) / (W * CELL); x = (r.width - W * CELL * z) / 2; y = (r.height - W * CELL * z) / 2; put(); };
   if (center !== null) look(center); else fit();
   const frame = (x0: number, y0: number, x1: number, y1: number, pad = [0, 0, 0, 0]) => { const r = R(), w = r.width - pad[1] - pad[3], h = r.height - pad[0] - pad[2]; z = Math.min(max, Math.max(lo(), Math.min(w / (x1 - x0), h / (y1 - y0)))); x = pad[3] + w / 2 - ((x0 + x1) / 2) * z; y = pad[0] + h / 2 - ((y0 + y1) / 2) * z; put(); };

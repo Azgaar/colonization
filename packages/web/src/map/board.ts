@@ -30,7 +30,9 @@ const pitch: Pitch = (z, min, max) => { const u = Math.min(1, Math.max(0, Math.l
 const haze = () => document.body.style.setProperty('--haze', ((B.stage.angle() / 45) ** 1.3 * 0.34).toFixed(2));
 /** Farthest zoom: the whole board just fits between the top line and the hand, seen from above. Never 0 or less, even in a window
  *  shorter than the top line and the hand (or one not laid out yet), or the tilt (`pitch`) and every point on the map become NaN. */
-const whole = () => Math.max(0.05, Math.min((innerWidth - 24) / SIZE(), (innerHeight - 220) / SIZE()));
+/** Height taken by the top line and the hand: less on a phone, where both are smaller (FR-U-22). */
+const PHONE = matchMedia('(max-width:499px),(max-height:499px)'), ui = (desk: number) => (PHONE.matches ? Math.round(desk * 0.55) : desk);
+const whole = () => Math.max(0.05, Math.min((innerWidth - 24) / SIZE(), (innerHeight - ui(220)) / SIZE()));
 function look() { B.stage.tilt(view.tilt, lens(), (view.shift / 100) * innerHeight, view.auto ? pitch : null); haze(); }
 /* ---- what stands on the map ---- */
 let fid = 0;
@@ -434,9 +436,9 @@ const B = {
   },
   /** Whether this piece may be picked to move now: the engine's token always, the other when it may take over the points. */
   canPick(k: 'ship' | 'infantry') { return D.move?.token === k || (k === 'infantry' ? typeof P.inf === 'number' : true) && Sim.legal().some((c) => c.c === 'switch'); },
-  fit() { resize(); const a = view.auto ? 0 : view.tilt, S = SIZE(); B.stage.frame(0, 0, S, S, [70 - a, 0, 150 - a * 3, 0]); },
+  fit() { resize(); const a = view.auto ? 0 : view.tilt, S = SIZE(); B.stage.frame(0, 0, S, S, [ui(70) - a, 0, ui(150) - a * 3, 0]); },
   /** The whole inner map between the top line and the hand. */
-  home() { resize(); const z = Math.max(0.05, Math.min(innerWidth / 900, (innerHeight - 200) / 715)), m = SIZE() / 2; B.stage.frame(m - innerWidth / 2 / z, m - innerHeight / 2 / z, m + innerWidth / 2 / z, m + innerHeight / 2 / z); const [x, , k] = B.stage.get(); B.stage.set([x, innerHeight / 2 - (m + 8) * k - 4, k]); },
-  open(onCell: (c: number) => void) { cam = stage(document.querySelector<HTMLElement>('.map-stage')!, { onMove: place, onCell, min: whole, max: 2.8, zoom: 1, center: 0 }); look(); B.home(); addEventListener('resize', look); },
+  home() { resize(); const z = Math.max(0.05, Math.min(innerWidth / 900, (innerHeight - ui(200)) / 715)), m = SIZE() / 2; B.stage.frame(m - innerWidth / 2 / z, m - innerHeight / 2 / z, m + innerWidth / 2 / z, m + innerHeight / 2 / z); const [x, , k] = B.stage.get(); B.stage.set([x, innerHeight / 2 - (m + 8) * k - 4, k]); },
+  open(onCell: (c: number | null, x: number, y: number) => void) { cam = stage(document.querySelector<HTMLElement>('.map-stage')!, { onMove: place, onCell, min: whole, max: 2.8, zoom: 1, center: 0 }); look(); B.home(); addEventListener('resize', look); },
 };
 export { B as Board };
