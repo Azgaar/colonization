@@ -35,8 +35,8 @@ export function enterGame() { U.title = null; U.menu = false; after(); if (!Sim.
 /** A new game from a setup: the opening scene first, then the map. */
 export function startGame(x: Setup) {
   stop(); Sim.start(x); Sim.keep(); showSeat(0); U.title = null; U.menu = false; Board.home();
-  // The new map is painted first, under the loading screen, so that the film then plays without a stop.
-  void after().then(() => playIntro(x.nations[0], () => void settle()));
+  // The new map is painted first, under the loading screen, so that the film then plays without a stop. A phone goes straight to the map: the film is too heavy for it (FR-U-22).
+  void after().then(() => (Board.phone() ? void settle() : playIntro(x.nations[0], () => void settle())));
 }
 /** A file chosen by the player: a saved game, or a recorded one. */
 async function openFile(f: File) {

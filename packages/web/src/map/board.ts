@@ -30,9 +30,22 @@ const pitch: Pitch = (z, min, max) => { const u = Math.min(1, Math.max(0, Math.l
 const haze = () => document.body.style.setProperty('--haze', ((B.stage.angle() / 45) ** 1.3 * 0.34).toFixed(2));
 /** Farthest zoom: the whole board just fits between the top line and the hand, seen from above. Never 0 or less, even in a window
  *  shorter than the top line and the hand (or one not laid out yet), or the tilt (`pitch`) and every point on the map become NaN. */
-/** Height taken by the top line and the hand: less on a phone, where both are smaller (FR-U-22). */
-const PHONE = matchMedia('(max-width:499px),(max-height:499px)'), ui = (desk: number) => (PHONE.matches ? Math.round(desk * 0.55) : desk);
-const whole = () => Math.max(0.05, Math.min((innerWidth - 24) / SIZE(), (innerHeight - ui(220)) / SIZE()));
+/** Height taken by the top line and the hand: less on a phone, where both are smaller, and the layout of phone.css: a phone, or a tablet held upright (FR-U-22). */
+const PHONE = matchMedia('(max-width:499px),(max-height:499px),(orientation:portrait) and (max-width:1100px)'), ui = (desk: number) => (PHONE.matches ? Math.round(desk * 0.55) : desk);
+const whole = () => (PHONE.matches ? onPhone().z : Math.max(0.05, Math.min((innerWidth - 24) / SIZE(), (innerHeight - ui(220)) / SIZE())));
+/** On a phone the whole board, its edge of Europe too, fits the room left between the top line and what stands under the map:
+ *  phone.css gives that room as `--map-top`, `--map-bottom` and, beside a panel, `--map-left` and `--map-right`, read here through a probe so that the numbers live in one place (FR-U-22). */
+let probe: HTMLElement | null = null, roomFor = '', room: [number, number, number, number] = [0, 0, 0, 0];
+function onPhone() {
+  const key = `${innerWidth} ${innerHeight}`;
+  if (key !== roomFor) {
+    if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none'; document.body.append(probe); }
+    const px = (v: string) => { probe!.style.height = `var(${v},0px)`; return probe!.offsetHeight; };
+    room = [px('--map-left'), px('--map-top'), innerWidth - px('--map-right'), innerHeight - px('--map-bottom')]; roomFor = key;
+  }
+  const [l, a, r, b] = room, S = SIZE(), z = Math.max(0.05, Math.min((r - l - 8) / S, (b - a - 8) / S));
+  return { z, x: (l + r - S * z) / 2, y: (a + b - S * z) / 2 };
+}
 function look() { B.stage.tilt(view.tilt, lens(), (view.shift / 100) * innerHeight, view.auto ? pitch : null); haze(); }
 /* ---- what stands on the map ---- */
 let fid = 0;
@@ -438,7 +451,16 @@ const B = {
   canPick(k: 'ship' | 'infantry') { return D.move?.token === k || (k === 'infantry' ? typeof P.inf === 'number' : true) && Sim.legal().some((c) => c.c === 'switch'); },
   fit() { resize(); const a = view.auto ? 0 : view.tilt, S = SIZE(); B.stage.frame(0, 0, S, S, [ui(70) - a, 0, ui(150) - a * 3, 0]); },
   /** The whole inner map between the top line and the hand. */
-  home() { resize(); const z = Math.max(0.05, Math.min(innerWidth / 900, (innerHeight - ui(200)) / 715)), m = SIZE() / 2; B.stage.frame(m - innerWidth / 2 / z, m - innerHeight / 2 / z, m + innerWidth / 2 / z, m + innerHeight / 2 / z); const [x, , k] = B.stage.get(); B.stage.set([x, innerHeight / 2 - (m + 8) * k - 4, k]); },
-  open(onCell: (c: number | null, x: number, y: number) => void) { cam = stage(document.querySelector<HTMLElement>('.map-stage')!, { onMove: place, onCell, min: whole, max: 2.8, zoom: 1, center: 0 }); look(); B.home(); addEventListener('resize', look); },
+  /** A phone's screen (FR-U-22): the layout of phone.css. */
+  phone: () => PHONE.matches,
+  home() {
+    resize();
+    // A phone: the whole board in its room, seen from straight above (the far zoom has no tilt); the view's shift moves the plane, so it is taken back.
+    if (PHONE.matches) { const f = onPhone(); B.stage.set([f.x, f.y - (view.shift / 100) * innerHeight, f.z]); return; }
+    const z = Math.max(0.05, Math.min(innerWidth / 900, (innerHeight - ui(200)) / 715)), m = SIZE() / 2;
+    B.stage.frame(m - innerWidth / 2 / z, m - innerHeight / 2 / z, m + innerWidth / 2 / z, m + innerHeight / 2 / z); const [x, , k] = B.stage.get(); B.stage.set([x, innerHeight / 2 - (m + 8) * k - 4, k]);
+  },
+  /** Opens the map. A window turned on its side or back frames the map again, and so does any new size on a phone, where the whole map is kept in view (FR-U-22). */
+  open(onCell: (c: number | null, x: number, y: number) => void) { cam = stage(document.querySelector<HTMLElement>('.map-stage')!, { onMove: place, onCell, min: whole, max: 2.8, zoom: 1, center: 0 }); look(); B.home(); let wide = innerWidth > innerHeight; addEventListener('resize', () => { look(); if (wide !== innerWidth > innerHeight || PHONE.matches) { wide = innerWidth > innerHeight; B.home(); } }); },
 };
 export { B as Board };

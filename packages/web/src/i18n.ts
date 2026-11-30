@@ -24,9 +24,11 @@ export function fill(s: string, vars: Record<string, unknown>, l = lang()): stri
     return name! in vars ? String(vars[name!]) : m;
   });
 }
+/** On a touch screen a phrase may have its own words under `<key>.touch` ("Tap" for "Click"), in the same language only (FR-U-22). */
+const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 /** A word or phrase in the player's language. */
 export function t(key: string, vars?: Record<string, unknown>): string {
-  const s = word(key);
+  const s = (TOUCH ? LOCALES[lang()]?.[`${key}.touch`] : undefined) ?? word(key);
   if (s === undefined) return key;
   return vars ? fill(s, vars) : s;
 }

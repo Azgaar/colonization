@@ -26,7 +26,10 @@ os.makedirs(O + 'emblem', exist_ok=True)
 for f in glob.glob(A + 'Emblems/*.svg'): open(O + 'emblem/' + os.path.basename(f).lower(), 'w').write(re.sub(r'fill:#0[06]0[06]0[06]', 'fill:#ffffff', open(f).read()).replace('<svg\n', '<svg\n   fill="#fff"\n', 1))
 tex = {}
 for t in ('ocean', 'forest', 'grassland', 'mountains', 'desert', 'tundra'):
-    im = Image.open(A + f'Terrain/{t}.png').convert('RGB').resize((224, 224)); b = io.BytesIO(); im.save(b, 'WEBP', quality=80); tex[t] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
+    # Resized as a repeating tile (3 by 3, the middle kept), so that a seamless picture stays seamless at its edges.
+    im = Image.open(A + f'Terrain/{t}.png').convert('RGB'); w, h = im.size; big = Image.new('RGB', (3 * w, 3 * h))
+    for i in range(9): big.paste(im, (i % 3 * w, i // 3 * h))
+    im = big.resize((672, 672)).crop((224, 224, 448, 448)); b = io.BytesIO(); im.save(b, 'WEBP', quality=80); tex[t] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
 os.makedirs(R + '/packages/web/src/generated', exist_ok=True); open(R + '/packages/web/src/generated/textures.json', 'w').write(json.dumps(tex) + '\n')
 # Report (FR-D-5): entities without a picture, and pictures that no entity uses. Paths follow `art` in src/data.ts.
 game = json.load(open(R + '/packages/data/generated/gamedata.json'))

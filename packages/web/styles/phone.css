@@ -1,9 +1,11 @@
-/* Phones (FR-U-22): upright when narrower than 500px, on its side when lower than 500px. Loaded last, so it only overrides. */
+/* Phones (FR-U-22): upright when narrower than 500px, on its side when lower than 500px. Tablets held upright (portrait, up to 1100px wide)
+   take the upright layout too, larger (see the end). Loaded last, so it only overrides. The map's camera asks the same question (board.ts). */
 .fan .fold { display:none }
 
 /* ---- both ways ---- */
-@media (max-width:499px),(max-height:499px) {
-  :root { --door:60px;--skirt:12px }
+@media (max-width:499px),(max-height:499px),(orientation:portrait) and (max-width:1100px) {
+  /* the cards' size at the root too, for what is placed by the hand from outside it; the room the whole map fits in (read by the map's camera) */
+  :root { --door:48px;--skirt:12px;--cw:68px;--panel:100vw;--map-top:calc(env(safe-area-inset-top) + 50px);--map-bottom:calc(var(--ch) + 4px) }
   body { font-size:15px }
   /* the top line */
   .top { height:46px;padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left)) }
@@ -51,32 +53,50 @@
   .card .nm { font-size:12.5px }
   .card .tr { font-size:11.5px }
   .card .tip { top:38px;font-size:12px;line-height:18px }
-  .hand .card:hover,.hand .card.sel { transform:translateY(calc(var(--k2)*3px)) rotate(calc(var(--k)*3deg)) scale(1.15) }
-  .door { bottom:max(8px,env(safe-area-inset-bottom));border-width:3px;font-size:13px }
-  .door.west { left:max(8px,env(safe-area-inset-left)) }
+  /* Under the map upright, in the panel beside it on its side (--panel: the width they take, the whole width upright), from the foot:
+     the hand in the middle, small deck and discard buttons at its two ends; over it one line: the Colony door, Undo, Advice and Pass,
+     the Europe door; over each door its column: the warehouse, the prices. The pier is left to the Europe screen. */
+  .hand { --side:calc(30px + var(--cw)*.2);left:auto;right:0;width:var(--panel);transform:none;justify-content:center;padding:0 var(--side) }
+  .card+.card { margin-left:min(0px,calc((var(--panel) - 2*var(--side) - var(--n)*var(--cw))/(var(--n) - 1))) }
+  /* a flatter fan, so that the outer cards' corners stay on the screen */
+  .hand .card { transform:translateY(calc(var(--k2)*3px)) rotate(calc(var(--k)*2deg)) }
+  .hand .card:hover,.hand .card.sel { transform:translateY(calc(var(--k2)*3px)) rotate(calc(var(--k)*2deg)) scale(1.15) }
+  .hand>.piles { position:absolute;left:6px;right:6px;bottom:calc(var(--skirt) + 6px);display:flex;justify-content:space-between;gap:0;margin:0;pointer-events:none }
+  .hand .pile { width:30px;height:42px;pointer-events:auto }
+  .hand .pile .stack i,.hand .pile .stack img,.hand .pile.empty .stack { border-radius:6px }
+  .hand .pile b { left:0;right:0;top:50%;transform:translateY(-50%);width:max-content;margin:auto;padding:1px 6px;border-radius:99px;background:#0f3436e6;font-size:13px;text-shadow:none }
+  .door { bottom:calc(var(--ch) + 8px);border-width:2px;font-size:10.5px }
+  .door.west { left:auto;right:calc(var(--panel) - var(--door) - 8px) }
   .door.east { right:max(8px,env(safe-area-inset-right)) }
-  .door .who img { width:20px;height:20px }
-  .acts { width:auto;gap:5px;margin:0 0 calc(8px + var(--skirt)) 14px }
-  .acts button { height:38px;padding:0 12px;border-radius:10px;font-size:14.5px }
-  .acts .undo { height:28px;font-size:13px }
-  .piles { gap:10px;margin:0 14px calc(var(--skirt) + 22px) 0 }
-  .pile { width:34px;height:48px }
-  .pile b { font-size:14px;top:calc(100% + 3px) }
-  .heaps { left:max(8px,env(safe-area-inset-left));bottom:calc(var(--door) + 16px);width:118px;gap:4px }
-  .heap { grid-auto-rows:20px;row-gap:2px }
-  .heap svg { width:19px;height:19px }
-  .heap i { width:7px;height:7px }
+  .door .who img { width:16px;height:16px }
+  .hand>.acts { position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--ch) + var(--skirt) + 8px + (var(--door) - 34px)/2);width:auto;flex-direction:row;align-items:center;gap:6px;margin:0 }
+  .acts button,.acts .undo { height:34px;padding:0 13px;border-radius:10px;font-size:14.5px }
+  .acts .undo { font-size:13px;padding:0 11px }
+  /* the warehouse and the prices: columns of the same width, each over the middle of its door */
+  .heaps { left:calc(100vw - var(--panel) + 8px + var(--door)/2 - 15px);bottom:calc(var(--ch) + var(--door) + 14px);width:30px;height:auto;gap:4px;align-items:center }
+  .heap { grid-template-columns:none;grid-template-rows:repeat(6,13px);grid-auto-flow:column;grid-auto-columns:16px;gap:1px 3px;justify-content:center }
+  .heap svg { width:14px;height:14px }
+  .heap i { width:6px;height:6px }
   .hull { width:104px;height:38px }
-  .hull .heap { left:14px;right:14px;height:20px }
+  .hull .heap { left:14px;right:14px;height:20px;grid-template-rows:none;grid-template-columns:repeat(4,1fr);grid-auto-flow:row }
   .hull .heap svg { width:17px;height:17px }
-  .side { right:max(8px,env(safe-area-inset-right));bottom:calc(var(--door) + 14px);gap:5px }
-  .faces img { width:22px;height:22px }
-  .prices { grid-template-columns:repeat(5,21px);font-size:14px }
-  .prices svg { width:17px;height:17px }
-  /* the choices while an agent is lifted */
-  .fan { bottom:8px;width:236px;max-height:calc(100dvh - 58px);padding:8px 9px 9px;border-radius:14px }
-  .fan.w { left:max(8px,env(safe-area-inset-left)) }
-  .fan.e { right:max(8px,env(safe-area-inset-right)) }
+  .side { right:calc(max(8px,env(safe-area-inset-right)) + var(--door)/2 - 15px);bottom:calc(var(--ch) + var(--door) + 14px);width:30px;gap:0;align-items:stretch }
+  .side .faces { display:none }
+  .prices { grid-template-columns:auto;row-gap:2px;font-size:13px }
+  .prices span { flex-direction:row;justify-content:flex-end;gap:3px;height:15px }
+  .prices svg { width:14px;height:14px }
+  .replaybar { left:calc(100vw - var(--panel) + 6px);bottom:calc(var(--ch) + 8px) }
+  /* the choices while an agent is lifted: two tabs where the doors and buttons were (they give way), one opens upward;
+     across the width upright, across the panel beside the map on its side (--panel) */
+  .fan { left:calc(100vw - var(--panel) + 6px)!important;right:max(6px,env(safe-area-inset-right))!important;width:auto;bottom:calc(var(--ch) + 16px);max-height:calc(100dvh - var(--ch) - 16px - var(--map-top));padding:8px 9px 9px;border-radius:14px }
+  .fan.e,.fan.e:has(.awl) { left:auto!important;width:calc(var(--panel)/2 - 9px) }
+  .fan.w { right:auto!important;width:calc(var(--panel)/2 - 9px) }
+  .fan.open,.fan.e.open:has(.awl) { width:auto!important;left:calc(100vw - var(--panel) + 6px)!important;right:max(6px,env(safe-area-inset-right))!important;z-index:8 }
+  .fan:not(.open) { padding:0;background:none;overflow:visible }
+  .fan:not(.open)>:not(.fold) { display:none }
+  .fan .fold { display:block;width:100%;height:36px;text-align:center;border-radius:12px;background:var(--glass);font:800 15px var(--sc);box-shadow:0 6px 16px #0007 }
+  .fan.open .fold { margin-bottom:6px;background:var(--bone);color:var(--ink) }
+  body.lift .fan:has(~ .fan.open):not(.open),.fan.open ~ .fan:not(.open) { visibility:hidden }
   .fan h4 { font-size:14px;margin:6px 0 4px }
   .tl { grid-template-columns:38px 1fr auto;gap:7px;min-height:40px;padding-right:8px;border-radius:9px }
   .tl>img,.tl .rot { width:38px;min-height:40px;max-height:44px }
@@ -87,10 +107,17 @@
   .fan .hint { font-size:12.5px }
   .kb { font-size:14.5px;padding:5px 11px }
   .kb b { font-size:15px }
+  /* the arrow to the notices out of sight: in the corner, off the nation's name */
+  .tsc { left:auto;right:10px;transform:none }
+  /* a heading with a note beside it keeps its words on one line; the note wraps */
+  .scene h4 { white-space:nowrap }
+  .scene h4 small { white-space:normal }
+  /* choosing where the ship starts: the doors step aside from the edge cells under them */
+  body.pickstart :is(.door,.piles) { visibility:hidden }
   /* the notices give way to what is opened over them */
   body.lift .toasts,body:has(#look:not([hidden])) .toasts,body:has(#king:not([hidden])) .toasts,body:has(#vpbox:not([hidden])) .toasts,body:has(#menu:not([hidden])) .toasts,body:not([data-view=map]) .toasts { visibility:hidden }
   /* the Colony and Europe screens */
-  .scene>.in { padding:calc(env(safe-area-inset-top) + 12px) max(12px,env(safe-area-inset-right)) calc(var(--ch)*.7 + 12px) max(12px,env(safe-area-inset-left)) }
+  .scene>.in { padding:calc(env(safe-area-inset-top) + 12px) max(12px,env(safe-area-inset-right)) calc(var(--ch) + 12px) max(12px,env(safe-area-inset-left)) }
   .scene h2 { font-size:26px;margin-bottom:10px;padding-right:76px }
   .scene h4 { font-size:16px;margin:12px 0 6px;gap:8px }
   .scene h4 small { font-size:13px }
@@ -154,7 +181,8 @@
   .table { margin-top:12px;padding:12px;gap:12px;border-radius:14px;grid-template-columns:minmax(0,1fr) }
   .table h4 { font-size:14px;margin-bottom:6px }
   .rivals { grid-template-rows:auto repeat(4,32px) }
-  .rv { height:32px;gap:5px;grid-template-columns:24px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) }
+  .rv { height:32px;gap:5px;grid-template-columns:24px minmax(0,1.7fr) minmax(0,1fr) minmax(0,1.25fr) }
+  .rv select { font-size:13.5px }
   .rv .em { width:24px;height:24px }
   .ng select,.ng input { padding:5px 6px;font-size:14px;border-radius:8px }
   .ng .set button { min-width:34px;padding:4px 9px }
@@ -230,30 +258,22 @@
 }
 
 /* ---- upright ---- */
-@media (max-width:499px) {
+@media (max-width:499px),(orientation:portrait) and (max-width:1100px) {
   /* the top line in two rows: the date and the King, the menu in the corner; then the purse and the governors */
-  .top { height:auto;grid-template-columns:auto 1fr;grid-template-rows:42px 40px;row-gap:0 }
-  .date { grid-column:1/-1 }
-  .purse { grid-row:2 }
-  .court { grid-row:2;grid-column:2 }
+  /* the top line in two full rows: the round, the year and the purse, the menu in the corner; then the King and the governors */
+  .top { height:auto;grid-template-columns:auto auto 1fr;grid-template-rows:42px 40px;row-gap:0;column-gap:7px }
+  .date { display:contents }
+  .dial { grid-area:1/1 }
+  .date>div { grid-area:1/2 }
+  .purse { grid-area:1/3;justify-self:center;padding-right:44px }
+  .king { grid-area:2/1/3/3;margin-left:0;padding-left:0;border-left:0 }
+  .court { grid-area:2/3 }
   .court .gear { position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 4px) }
   .kingbox,.kingbox.vpbox,.menu,.toasts { top:calc(env(safe-area-inset-top) + 86px) }
   .menu { max-height:calc(100dvh - 96px) }
-  /* the hand across the width; the doors, the piles and the buttons in a row above it */
-  .hand { left:0;right:0;transform:none;justify-content:center;padding:0 4px }
-  .card+.card { margin-left:min(0px,calc((100vw - 8px - var(--n)*var(--cw))/(var(--n) - 1))) }
-  .hand>.acts,.hand>.piles { position:absolute;bottom:calc(var(--ch) + 14px);margin:0 }
-  .hand>.acts { left:50%;transform:translateX(-50%);flex-direction:row-reverse;align-items:flex-end }
-  .hand>.piles { left:calc(var(--door) + 16px) }
-  .piles .pile:not(.deck) { display:none }
-  .door { bottom:calc(var(--ch) + 6px) }
-  .replaybar { bottom:calc(var(--ch) + var(--door) + 16px) }
-  /* the goods over the Colony door, the pier and the prices over the Europe door */
-  .heaps { bottom:calc(var(--ch) + var(--door) + 16px);width:104px;height:auto }
-  .side { bottom:calc(var(--ch) + var(--door) + 14px) }
-  .faces img { width:20px;height:20px;margin-left:-6px }
-  .prices { grid-template-columns:repeat(5,19px);font-size:13px }
-  .prices svg { width:15px;height:15px }
+  /* The whole map under the top line; under it the doors with their columns over them and the hand, larger on a taller phone (--map-bottom: their height). */
+  :root,.hand { --cw:clamp(68px,calc(68px + (100dvh - 667px)*.3),112px) }
+  :root { --map-top:calc(env(safe-area-inset-top) + 88px);--map-bottom:calc(var(--ch) + var(--door) + 104px) }
   /* the title: the name across the width, the menu under it */
   .brand { left:20px;right:20px;top:calc(env(safe-area-inset-top) + 9vh);max-width:none }
   .brand h1 { font-size:10.4vw }
@@ -277,16 +297,10 @@
   .sduel>.smid { grid-column:1/-1;grid-row:2;padding-top:0 }
   .srow { max-width:100% }
   .bx .art { display:none }
-  /* the choices: two tabs over the hand, one opens upward */
-  .fan { left:6px!important;right:6px!important;width:auto;bottom:calc(var(--ch)*1.2 + 8px);max-height:calc(100dvh - var(--ch)*1.2 - 100px) }
-  .fan.e,.fan.e:has(.awl) { left:auto!important;width:calc(50% - 9px) }
-  .fan.w { right:auto!important;width:calc(50% - 9px) }
-  .fan.open { width:auto!important;left:6px!important;right:6px!important;z-index:8 }
-  .fan:not(.open) { padding:0;background:none;overflow:visible }
-  .fan:not(.open)>:not(.fold) { display:none }
-  .fan .fold { display:block;width:100%;height:36px;text-align:center;border-radius:12px;background:var(--glass);font:800 15px var(--sc);box-shadow:0 6px 16px #0007 }
-  .fan.open .fold { margin-bottom:6px;background:var(--bone);color:var(--ink) }
-  body.lift .fan:has(~ .fan.open):not(.open),.fan.open ~ .fan:not(.open) { visibility:hidden }
+  /* the opening film: the picture's whole width, its words on lines of their own */
+  .intro .screen { width:100vw }
+  .intro.rolling .bars i { height:calc((100vh - 100vw * 9 / 16) / 2) }
+  .intro .sub p { white-space:normal;font-size:17px }
 }
 
 /* ---- on its side ---- */
@@ -309,8 +323,9 @@
   .nt { height:92px }
   .table { grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) }
   .table .sail { grid-column:1/-1 }
-  .card+.card { margin-left:min(0px,calc((100vw - 2*(var(--door) + 20px) - 120px - 110px - var(--n)*(var(--cw) + 2px))/(var(--n) - 1))) }
-  .fan { max-height:calc(100dvh - 56px);bottom:6px }
+  /* The whole map on the left, from the top line to the foot; the hand and the row over it in a panel beside it,
+     whose width (--panel) the map's camera leaves free (--map-right). */
+  :root { --panel:clamp(380px,50vw,440px);--map-top:calc(env(safe-area-inset-top) + 48px);--map-bottom:4px;--map-right:var(--panel);--map-left:env(safe-area-inset-left) }
   /* a large card: the picture beside the words */
   .step.evt .rc { width:min(680px,calc(100vw - 16px)) }
   .rc .in { display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);column-gap:14px;align-content:start;padding-bottom:4px }
@@ -323,8 +338,8 @@
   .sduel { grid-template-columns:1fr minmax(170px,210px) 1fr;gap:10px }
   .smid { padding-top:24px }
   .ebox { grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:minmax(0,1fr) }
-  /* the bar between the doors */
-  .step.bar { left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 2*(var(--door) + 24px));width:max-content }
+  /* the bar of a move, at the panel's foot */
+  .step.bar { left:calc(100vw - var(--panel) + 6px);right:max(6px,env(safe-area-inset-right));transform:none;max-width:none }
   .epic { max-height:none }
 }
 
@@ -336,4 +351,38 @@
   .court .em { width:24px;height:24px }
   .court b { font-size:13px }
   .court .loy { left:14px;top:14px }
+}
+
+/* ---- a short phone upright (the iPhone SE and lower): the warehouse and the prices in two columns each, so the map gets the width ---- */
+@media (max-width:499px) and (max-height:740px) {
+  :root { --map-bottom:calc(var(--ch) + var(--door) + 70px) }
+  .heaps { left:calc(100vw - var(--panel) + 8px + var(--door)/2 - 18px);width:36px }
+  .heap { grid-template-rows:repeat(3,13px) }
+  .side { right:max(4px,calc(max(8px,env(safe-area-inset-right)) + var(--door)/2 - 28px));width:auto }
+  .prices { grid-template-columns:auto auto;column-gap:6px }
+}
+
+/* ---- a tablet upright: the same layout, larger ---- */
+@media (orientation:portrait) and (min-width:500px) and (max-width:1100px) {
+  :root,.hand { --cw:clamp(96px,calc(68px + (100dvh - 667px)*.3),120px) }
+  :root { --door:64px;--map-bottom:calc(var(--ch) + var(--door) + 132px) }
+  body { font-size:16px }
+  .date b { font-size:26px }
+  .purse { gap:16px;font-size:20px }
+  .purse svg { width:22px;height:22px }
+  .court { gap:8px }
+  .court .em { width:34px;height:34px }
+  .court b { font-size:17px }
+  .card .nm { font-size:16px }
+  .card .tr { font-size:13.5px }
+  .door { font-size:13px }
+  .acts button,.acts .undo { height:40px;padding:0 16px;font-size:16px }
+  .heaps { left:calc(100vw - var(--panel) + 8px + var(--door)/2 - 15px) }
+  .heap { grid-template-rows:repeat(6,17px);grid-auto-columns:20px }
+  .heap svg { width:18px;height:18px }
+  .prices { font-size:15px }
+  .prices span { height:19px }
+  .prices svg { width:18px;height:18px }
+  .hand .pile { width:40px;height:56px }
+  .hand { --side:calc(40px + var(--cw)*.2) }
 }

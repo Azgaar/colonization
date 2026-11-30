@@ -60,4 +60,6 @@ body.lift .map-stage { cursor:default }
 .tap-tip { position:fixed;z-index:95;transform:translate(-50%,-100%);max-width:min(320px,calc(100vw - 24px));background:var(--bone);color:var(--ink);border-radius:12px;padding:8px 14px;font-size:15px;line-height:1.3;pointer-events:none;box-shadow:0 6px 20px #000a }
 .tap-tip[hidden] { display:none }
 .tap-tip.below { transform:translateX(-50%) }
+/* On a touch screen only the map pinches: a pinch or a double tap anywhere else would zoom the whole page (and iOS ignores the viewport's limits). */
+@media (pointer:coarse) { html { touch-action:pan-x pan-y } }
 html { -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100% }

@@ -8,9 +8,9 @@
 .paths,.sprites { position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible }
 /* Sprites stack among themselves only, so that the clouds (the plane after them) stay above every one. */
 .sprites { isolation:isolate }
-/* While a new map's terrain is being painted, what stands on it waits, then fades in. */
-.paths,.sprites,.map-over,.map-inner>canvas.ground { transition:opacity .6s }
-.map-stage.bare .paths,.map-stage.bare .sprites,.map-stage.bare .map-over,.map-stage.bare canvas.ground { opacity:0;transition:none }
+/* While a new map's terrain is being painted, the land and what stands on it wait, then fade in: the last map's land never shows without its clouds. */
+.paths,.sprites,.map-over,.map-inner>canvas.ground,.map-inner>canvas.terrain { transition:opacity .6s }
+.map-stage.bare .paths,.map-stage.bare .sprites,.map-stage.bare .map-over,.map-stage.bare canvas.ground,.map-stage.bare canvas.terrain { opacity:0;transition:none }
 /* The overview, zoomed far out: bonus resources are signs among the sprites instead. */
 .map-stage.far canvas.ground { opacity:0 }
 .paths .rim { stroke-width:1.800;stroke-linecap:round;fill:none }

@@ -84,6 +84,8 @@ addEventListener('pointermove', (e: PointerEvent) => { if (heldAt && Math.hypot(
 addEventListener('pointerup', () => { clearTimeout(held); heldAt = null; }, true);
 addEventListener('click', (e) => { if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 addEventListener('contextmenu', (e) => { if (touch) e.preventDefault(); });
+// Safari on iOS zooms the page on a pinch whatever the viewport says: the map's own pinch runs on pointer events, so the page's is turned off.
+addEventListener('gesturestart', (e) => e.preventDefault());
 // The phone's Back is the Esc of a screen without keys. A step of history stands in front of the game for it, put back after each use; from the title's first page it leaves.
 let armed = false;
 const arm = () => { if (!armed) { armed = true; history.pushState({ back: 1 }, ''); } };
