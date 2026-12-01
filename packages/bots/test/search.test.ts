@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadRuleset } from '@col/data';
 import { applyInPlace, choiceKey, clone, createGame, legal, problems, seedRng, viewFor, type State } from '@col/engine';
-import { advise, botForLevel, determinize, goalBot, LEVELS, randomBot, searchBot, type Level } from '../src/index.ts';
+import { advise, botForLevel, determinize, goalBot, LEVELS, playout, randomBot, searchBot, type Level, type PlayoutRunner } from '../src/index.ts';
 
 const def = loadRuleset(), all = Object.keys(def.nations);
 /** Positions from a goal-bot game: every k-th decision with 2+ options that the search does not hand to the goal bot. */
@@ -35,6 +35,17 @@ const key = (s: State, seed: string) => { const b = searchBot(seed, { iterations
 
 describe('search bot', () => {
   const list = positions('srch', 2, 12).slice(0, 8);
+  it('makes the same choice in batches however its playouts are spread (Web Workers)', async () => {
+    const inOrder: PlayoutRunner = async (jobs) => jobs.map((x) => playout(x));
+    // Played backwards, as workers finishing in any order would, but handed back in order.
+    const backwards: PlayoutRunner = async (jobs) => jobs.map((_, i) => jobs.length - 1 - i).map((i) => playout(jobs[i])).reverse();
+    for (const s of list.slice(0, 3)) {
+      const v = viewFor(s, s.pending!.player);
+      const a = await searchBot('b', { iterations: 16 }).chooseAsync(v, inOrder), b = await searchBot('b', { iterations: 16 }).chooseAsync(v, backwards);
+      expect(choiceKey(b)).toBe(choiceKey(a));
+      expect(legal(s).map(choiceKey)).toContain(choiceKey(a));
+    }
+  });
   it('chooses a legal option, repeatably, within the budget and only from the view', () => {
     expect(list.length).toBeGreaterThan(4);
     for (const s of list) {

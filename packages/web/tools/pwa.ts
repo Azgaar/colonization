@@ -10,7 +10,7 @@ const hash = (path: string) => createHash('sha256').update(readFileSync(join(roo
 const list = (paths: string[]) => Object.fromEntries(paths.filter((p) => !p.endsWith('.DS_Store')).sort().map((p) => [p, hash(p)]));
 
 /** Kept before the game counts as installed: everything the page loads or fetches, but the music. */
-const core = list(['index.html', 'favicon.svg', 'manifest.webmanifest', ...walk('icons'), ...walk('styles'), 'dist/app.js', 'dist/lab-worker.js', 'dist/sounds.json', ...walk('art'), ...walk('sound/fx').filter((p) => p.endsWith('.ogg'))]);
+const core = list(['index.html', 'favicon.svg', 'manifest.webmanifest', ...walk('icons'), ...walk('styles'), 'dist/app.js', 'dist/lab-worker.js', 'dist/playout-worker.js', 'dist/sounds.json', ...walk('art'), ...walk('sound/fx').filter((p) => p.endsWith('.ogg'))]);
 /** Kept after, while the game runs or when first played. */
 const later = list(walk('sound/music').filter((p) => p.endsWith('.ogg')));
 const version = createHash('sha256').update(JSON.stringify([core, later])).digest('base64url').slice(0, 12);

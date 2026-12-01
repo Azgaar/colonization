@@ -5,6 +5,7 @@ export * from './search.ts';
 export * from './levels.ts';
 export * from './strategies.ts';
 export * from './adapt.ts';
+export type { PlayoutIn, PlayoutOut } from './playout-worker.ts';
 export { holdChance, planDefence } from './war.ts';
 export { read, type Situation } from './value.ts';
 export { expectedLoyalist, forecast, outlook, type Forecast } from './outlook.ts';

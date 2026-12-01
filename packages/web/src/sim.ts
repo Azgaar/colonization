@@ -1,6 +1,7 @@
 /* The game session: the real rules engine with the players in their seats (one or more people, hot-seat) and bots in the others; or a recorded game, replayed. */
 import { applyInPlace, clone, createGame, IllegalChoice, load, map, problems, save, viewFor, type Choice, type Decision, type LogEntry, type State } from '@col/engine';
-import { advise, botForLevel, goalBot, PERSONALITIES, STRATEGY_CHOICES, strategyFor, type Bot, type Level, type StrategyChoice } from '@col/bots';
+import { advise, botForLevel, goalBot, PERSONALITIES, STRATEGY_CHOICES, strategyFor, type Bot, type Level, type SearchBot, type StrategyChoice } from '@col/bots';
+import { runPlayouts } from './playouts.ts';
 import type { GameDef } from '@col/data';
 import { defOf, ids } from './rules.ts';
 import { exportRules, exportState, type GameView } from './view.ts';
@@ -155,8 +156,15 @@ export const Sim = {
     if (busy || replay) return; busy = true;
     let last: { p: number; from: number } | null = null, acted = false, painted = performance.now();
     while (!s.over && !humans.has(s.pending!.player)) {
-      const p = s.pending!.player, k = s.pending!.kind, from = s.log.length;
-      applyInPlace(s, bots[p].choose(viewFor(s, p)), true); acted = true;
+      const p = s.pending!.player, k = s.pending!.kind, from = s.log.length, bot = bots[p], at = s;
+      // Hard and Expert search on Web Workers, so the page stays free while they think.
+      const c = 'chooseAsync' in bot ? await (bot as SearchBot).chooseAsync(viewFor(s, p), runPlayouts) : bot.choose(viewFor(s, p));
+      // While it thought, another game may have been started or opened (the menu works meanwhile): its bots play on in this run, as a new run does not start while this one is busy.
+      if (replay) break;
+      if (s !== at) { last = null; acted = false; continue; }
+      // A seat taken over by a person meanwhile (sandbox) is theirs.
+      if (humans.has(p)) continue;
+      applyInPlace(s, c, true); acted = true;
       // A bot that thinks long (hard and expert search) lets the page paint and move between its decisions; input waits while bots play.
       if (performance.now() - painted > 50) { await new Promise((r) => setTimeout(r)); painted = performance.now(); }
       if (k === 'turn') last = { p, from };

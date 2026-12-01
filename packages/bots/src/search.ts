@@ -129,7 +129,11 @@ export interface SearchOptions extends Budget {
   /** Called before each decision: new weights for this bot (a strategy chosen from the game), or null to keep its own. */
   retune?: (v: View) => Partial<Weights> | null;
 }
-export interface SearchBot extends GoalBot { stats: { decisions: number; searched: number; iterations: number; ms: number; errors: number } }
+export interface SearchBot extends GoalBot {
+  stats: { decisions: number; searched: number; iterations: number; ms: number; errors: number };
+  /** The same search with its playouts handed out in batches of `batch` (8 by default), e.g. to Web Workers. */
+  chooseAsync(v: View, run: PlayoutRunner, batch?: number): Promise<Choice>;
+}
 
 /** `res[j]` is the result on the j-th sampled truth, shared by all candidates; undefined if it could not be played. */
 interface Arm { choice: Choice; n: number; sum: number; tries: number; res: (number | undefined)[] }
@@ -170,88 +174,128 @@ export function margin(s: State, me: number): number {
   return adj[me] - (rivals.length ? Math.max(...rivals) : 0);
 }
 
+/** One playout: a sampled truth, one candidate played, then goal bots for every seat to the horizon, scored by the forecast.
+ * Pure and self-contained, so it can run anywhere, a Web Worker included. */
+export interface Playout {
+  truth: State; choice: Choice;
+  /** Seeds the goal bots: the same for every candidate on one truth. */
+  key: string;
+  me: number; mine?: Partial<Weights>; others?: Partial<Weights>; noise: number; horizon: number; round: number;
+}
+export function playout(x: Playout): number {
+  const s = clone(x.truth);
+  applyInPlace(s, x.choice);
+  const bots = s.players.map((_, p) => goalBot(`${x.key}:${p}`, { ...(p === x.me ? x.mine : x.others), noise: x.noise }));
+  // The war starts without a new round, so once begun it is played out.
+  for (let steps = 0; !s.over && s.round - x.round < x.horizon && steps < 5000; steps++) {
+    const p = s.pending!.player;
+    applyInPlace(s, bots[p].choose({ player: p, state: s, legal: legal(s), collections: collections(s) }), true);
+  }
+  return margin(s, x.me);
+}
+/** Plays a batch of playouts, in order: a result, or undefined for a sampled truth the engine could not play. */
+export type PlayoutRunner = (jobs: Playout[]) => Promise<(number | undefined)[]>;
+const runHere = (x: Playout) => { try { return playout(x); } catch { return undefined; } };
+
 /**
  * Information-set Monte Carlo search. At each decision worth it, the goal bot proposes candidates; every sample draws a new
  * hidden truth, plays one candidate and continues with goal bots for every seat to the horizon, then scores with the forecast.
  * UCB1 shares samples out; a candidate replaces the goal bot's choice only when it does surely better on the same truths.
+ * `choose` plays its samples one at a time; `chooseAsync` hands them out in batches (to Web Workers, say), the same for any number of workers.
  */
 export function searchBot(seed: string, o: SearchOptions = {}): SearchBot {
   const width = o.width ?? 6, horizon = o.horizon ?? 1, noise = o.noise ?? 0.1, explore = o.explore ?? 1, confidence = o.confidence ?? 1, least = o.least ?? 0.5;
   let mine = o.weights, guide = goalBot(seed, mine, o.name ?? 'search', width);
   const rng = seedRng(`search-${seed}`);
   let sample = 0;
-  const bot: SearchBot = {
-    name: o.name ?? 'search', last: [], stats: { decisions: 0, searched: 0, iterations: 0, ms: 0, errors: 0 },
-    choose(v) {
-      bot.stats.decisions++;
-      const w = o.retune?.(v);
-      if (w) { mine = w; guide = goalBot(`${seed}-${v.state.round}`, mine, o.name ?? 'search', width); }
-      const pick = guide.choose(v);
-      // Passing ends the round with cards unplayed: the forecast sees no cost in actions never taken, so search passes only when the goal bot would.
-      const kept = guide.last.filter((x, i) => i === 0 || x.choice.c !== 'pass'), cands = kept.map((x) => x.choice);
-      if (v.legal.length < 2 || DELEGATE.has(v.state.pending!.kind) || cands.length < 2) { bot.last = guide.last.slice(0, 5); return pick; }
-      const t0 = performance.now(), me = v.player, round = v.state.round;
-      const arms: Arm[] = cands.map((choice) => ({ choice, n: 0, sum: 0, tries: 0, res: [] }));
-      // Common random numbers: candidates are compared on the same truths and dice, which removes most of the luck from the difference.
-      const truths: State[] = [], base = sample;
-      let total = 0, all = 0, allSq = 0, n = 0;
-      // How each candidate did against the goal bot's choice on the same truths: the mean lead and its standard error.
-      const lead = (a: Arm) => {
-        const d: number[] = [];
-        a.res.forEach((x, j) => { const y = arms[0].res[j]; if (x !== undefined && y !== undefined) d.push(x - y); });
-        if (d.length < 2) return null;
-        const m = d.reduce((k, x) => k + x, 0) / d.length, sd = Math.sqrt(d.reduce((k, x) => k + (x - m) ** 2, 0) / (d.length - 1));
-        return { mean: m, se: sd / Math.sqrt(d.length) };
-      };
-      // Settled: every other candidate was tried enough, and none could still lead by `least`.
-      const settled = () => arms.every((a, i) => { if (!i) return true; const g = a.tries >= 6 ? lead(a) : null; return !!g && g.mean + 2 * g.se < least; });
-      const enough = () => (o.iterations !== undefined && total >= o.iterations) || ((o.iterations === undefined || o.ms !== undefined) && performance.now() - t0 >= (o.ms ?? 3000))
-        || (!!o.settle && total >= arms.length * 8 && total % arms.length === 0 && settled());
-      while (!enough()) {
-        // Exploration scaled by how much results vary, as points differ between games and player counts.
-        const spread = n > 1 ? Math.max(1, Math.sqrt(Math.max(0, allSq / n - (all / n) ** 2))) : 1;
-        const ucb = (a: Arm) => (a.n ? a.sum / a.n : 0) + explore * spread * Math.sqrt(Math.log(total) / a.tries);
+  /** The search as steps: it yields each batch of playouts it wants and takes back their results. */
+  function* decide(v: View, batch: number): Generator<Playout[], Choice, (number | undefined)[]> {
+    bot.stats.decisions++;
+    const w = o.retune?.(v);
+    if (w) { mine = w; guide = goalBot(`${seed}-${v.state.round}`, mine, o.name ?? 'search', width); }
+    const pick = guide.choose(v);
+    // Passing ends the round with cards unplayed: the forecast sees no cost in actions never taken, so search passes only when the goal bot would.
+    const kept = guide.last.filter((x, i) => i === 0 || x.choice.c !== 'pass'), cands = kept.map((x) => x.choice);
+    if (v.legal.length < 2 || DELEGATE.has(v.state.pending!.kind) || cands.length < 2) { bot.last = guide.last.slice(0, 5); return pick; }
+    const t0 = performance.now(), me = v.player, round = v.state.round;
+    const arms: Arm[] = cands.map((choice) => ({ choice, n: 0, sum: 0, tries: 0, res: [] }));
+    // Common random numbers: candidates are compared on the same truths and dice, which removes most of the luck from the difference.
+    const truths: State[] = [], base = sample;
+    let total = 0, all = 0, allSq = 0, n = 0;
+    // How each candidate did against the goal bot's choice on the same truths: the mean lead and its standard error.
+    const lead = (a: Arm) => {
+      const d: number[] = [];
+      a.res.forEach((x, j) => { const y = arms[0].res[j]; if (x !== undefined && y !== undefined) d.push(x - y); });
+      if (d.length < 2) return null;
+      const m = d.reduce((k, x) => k + x, 0) / d.length, sd = Math.sqrt(d.reduce((k, x) => k + (x - m) ** 2, 0) / (d.length - 1));
+      return { mean: m, se: sd / Math.sqrt(d.length) };
+    };
+    // Settled: every other candidate was tried enough, and none could still lead by `least`.
+    const settled = () => arms.every((a, i) => { if (!i) return true; const g = a.tries >= 6 ? lead(a) : null; return !!g && g.mean + 2 * g.se < least; });
+    const full = () => o.iterations !== undefined && total >= o.iterations;
+    const enough = () => full() || ((o.iterations === undefined || o.ms !== undefined) && performance.now() - t0 >= (o.ms ?? 3000))
+      || (!!o.settle && total >= arms.length * 8 && (batch > 1 || total % arms.length === 0) && settled());
+    while (!enough()) {
+      // Exploration scaled by how much results vary, as points differ between games and player counts.
+      const spread = n > 1 ? Math.max(1, Math.sqrt(Math.max(0, allSq / n - (all / n) ** 2))) : 1;
+      const ucb = (a: Arm) => (a.n ? a.sum / a.n : 0) + explore * spread * Math.sqrt(Math.log(total) / a.tries);
+      const picked: { arm: Arm; j: number }[] = [];
+      for (let k = 0; k < batch && (k === 0 || !full()); k++) {
         let arm = arms.find((a) => !a.tries) ?? arms.reduce((b, a) => (ucb(a) > ucb(b) ? a : b));
         // Every candidate is judged against the goal bot's choice on the same truths, so that one is kept level with the most tried.
         if (arms[0].tries <= arm.tries) arm = arms[0];
         total++;
         const j = arm.tries++;
         if (j + base >= sample) sample = j + base + 1;
-        try {
-          const s = clone(truths[j] ??= determinize(v, rng));
-          applyInPlace(s, arm.choice);
-          const bots = s.players.map((_, p) => goalBot(`${seed}:${base + j}:${p}`, { ...(p === me ? mine : o.others ?? o.weights), noise }));
-          // The war starts without a new round, so once begun it is played out.
-          for (let steps = 0; !s.over && s.round - round < horizon && steps < 5000; steps++) {
-            const p = s.pending!.player;
-            applyInPlace(s, bots[p].choose({ player: p, state: s, legal: legal(s), collections: collections(s) }), true);
-          }
-          const x = margin(s, me);
-          arm.res[j] = x; arm.n++; arm.sum += x; all += x; allSq += x * x; n++;
-        } catch {
-          // A sampled truth the engine cannot play is skipped, but counts against the budget.
-          bot.stats.errors++;
-        }
+        picked.push({ arm, j });
       }
-      const ms = performance.now() - t0;
-      bot.stats.searched++; bot.stats.iterations += total; bot.stats.ms += ms;
-      // Leave the goal bot's choice only for a candidate that does better on the same truths by more than the noise.
-      const gain = arms.map((a) => {
-        const g = lead(a);
-        if (!g) return { mean: 0, sure: a === arms[0] ? 0 : -Infinity };
-        return { mean: g.mean, sure: Math.min(g.mean - confidence * g.se, g.mean - least) };
+      const jobs: Playout[] = [], ok: { arm: Arm; j: number }[] = [];
+      for (const x of picked) {
+        try { truths[x.j] ??= determinize(v, rng); } catch { bot.stats.errors++; continue; }
+        jobs.push({ truth: truths[x.j], choice: x.arm.choice, key: `${seed}:${base + x.j}`, me, mine, others: o.others ?? o.weights, noise, horizon, round });
+        ok.push(x);
+      }
+      const res = jobs.length ? yield jobs : [];
+      ok.forEach(({ arm, j }, i) => {
+        const x = res[i];
+        // A sampled truth the engine cannot play is skipped, but counts against the budget.
+        if (x === undefined || x === null) { bot.stats.errors++; return; }
+        arm.res[j] = x; arm.n++; arm.sum += x; all += x; allSq += x * x; n++;
       });
-      const order = arms.map((a, i) => ({ a, i })).sort((x, y) => (y.i === 0 ? 0 : gain[y.i].sure) - (x.i === 0 ? 0 : gain[x.i].sure) || gain[y.i].mean - gain[x.i].mean || x.i - y.i);
-      // The choice made first; the rest best to worst, by how they did against the goal bot's choice on the same truths.
-      const [made, ...rest] = order;
-      rest.sort((x, y) => gain[y.i].mean - gain[x.i].mean || x.i - y.i);
-      bot.last = [made, ...rest].slice(0, 5).map(({ a, i }) => {
-        const mean = a.n ? a.sum / a.n : 0, share = Math.round((100 * a.n) / Math.max(1, total));
-        const vs = v.state.players.length > 1 ? ' vs the best rival' : '';
-        const g = i ? `, ${gain[i].mean >= 0 ? '+' : ''}${gain[i].mean.toFixed(1)} vs the goal bot's choice` : ", the goal bot's choice";
-        return { choice: a.choice, score: mean, why: `${share}% of ${total} samples, ${mean >= 0 ? '+' : ''}${mean.toFixed(1)} points${vs}${g} (${kept[i].why})`, goal: kept[i].why, to: kept[i].to };
-      });
-      return order[0].a.choice;
+    }
+    const ms = performance.now() - t0;
+    bot.stats.searched++; bot.stats.iterations += total; bot.stats.ms += ms;
+    // Leave the goal bot's choice only for a candidate that does better on the same truths by more than the noise.
+    const gain = arms.map((a) => {
+      const g = lead(a);
+      if (!g) return { mean: 0, sure: a === arms[0] ? 0 : -Infinity };
+      return { mean: g.mean, sure: Math.min(g.mean - confidence * g.se, g.mean - least) };
+    });
+    const order = arms.map((a, i) => ({ a, i })).sort((x, y) => (y.i === 0 ? 0 : gain[y.i].sure) - (x.i === 0 ? 0 : gain[x.i].sure) || gain[y.i].mean - gain[x.i].mean || x.i - y.i);
+    // The choice made first; the rest best to worst, by how they did against the goal bot's choice on the same truths.
+    const [made, ...rest] = order;
+    rest.sort((x, y) => gain[y.i].mean - gain[x.i].mean || x.i - y.i);
+    bot.last = [made, ...rest].slice(0, 5).map(({ a, i }) => {
+      const mean = a.n ? a.sum / a.n : 0, share = Math.round((100 * a.n) / Math.max(1, total));
+      const vs = v.state.players.length > 1 ? ' vs the best rival' : '';
+      const g = i ? `, ${gain[i].mean >= 0 ? '+' : ''}${gain[i].mean.toFixed(1)} vs the goal bot's choice` : ", the goal bot's choice";
+      return { choice: a.choice, score: mean, why: `${share}% of ${total} samples, ${mean >= 0 ? '+' : ''}${mean.toFixed(1)} points${vs}${g} (${kept[i].why})`, goal: kept[i].why, to: kept[i].to };
+    });
+    return order[0].a.choice;
+  }
+  const bot: SearchBot = {
+    name: o.name ?? 'search', last: [], stats: { decisions: 0, searched: 0, iterations: 0, ms: 0, errors: 0 },
+    choose(v) {
+      const g = decide(v, 1);
+      let r = g.next();
+      while (!r.done) r = g.next(r.value.map(runHere));
+      return r.value;
+    },
+    async chooseAsync(v, run, batch = 8) {
+      const g = decide(v, batch);
+      let r = g.next();
+      while (!r.done) r = g.next(await run(r.value));
+      return r.value;
     },
   };
   return bot;

@@ -16,6 +16,8 @@ export type Level = 'easy' | 'normal' | 'hard' | 'expert';
  * Search met its strength goal at 60 samples (PRD); thousands, as a fixed 3 s gave, cost seconds a decision for little more.
  * Both stop sooner once no other candidate can still beat the goal bot's choice, which is how most decisions end.
  * The time is still a limit, for slow machines: 1 s and the PRD's 3 s.
+ * The lab measured `choose`, one sample at a time; the web game plays `chooseAsync`, samples in batches of 8 on Web Workers,
+ * so its Hard and Expert choose from a little less up-to-date results and are not measured yet.
  */
 /** `adapt`: a bot whose strategy was left to chance chooses it from the game at the start of rounds 1, 4 and 7 (DD-175). */
 export const LEVELS: Record<Level, { label: string; weights?: Partial<Weights>; search?: Budget & { width: number; settle?: boolean }; adapt?: boolean }> = {

@@ -8,7 +8,7 @@ The game in the browser (milestones M3 and M4). It plays the real rules engine: 
 pnpm web
 ```
 
-Builds `dist/app.js`, the lab's worker `dist/lab-worker.js`, the list of sound files `dist/sounds.json` and the service worker `sw.js`, and serves this package at http://localhost:8765. While working on it, run `pnpm web:watch` in one terminal and `node packages/web/tools/serve.ts` in another, then reload the page after a change.
+Builds `dist/app.js`, the lab's worker `dist/lab-worker.js`, the search bots' worker `dist/playout-worker.js`, the list of sound files `dist/sounds.json` and the service worker `sw.js`, and serves this package at http://localhost:8765. While working on it, run `pnpm web:watch` in one terminal and `node packages/web/tools/serve.ts` in another, then reload the page after a change.
 
 | Command | When |
 |---|---|
