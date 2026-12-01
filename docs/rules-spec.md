@@ -181,7 +181,7 @@ All 34 cards are implemented as printed in the spreadsheet. Clarifications:
 | B-4 | Las Casas: preaching is free; attacks on natives are forbidden. Both last all game |
 | B-5 | Franklin and Whitney add to each production action that yields that resource. Hooker, Squanto and Rolfe give ✝️, 🐟 and planters once instead (DD-109, DD-111, DD-118). Cabral's ship always counts as in Europe (DD-119) |
 | B-6 | Champlain: any revealed legal cell, within the limit of 3 |
-| B-7 | Jefferson: the two cheapest Fathers in the salon, one after the other, owner's choice among ties (DD-129) **[D]** |
+| B-7 | Jefferson: the cheapest Father in the salon, owner's choice among ties (DD-178; was two, DD-129) **[D]** |
 | B-8 | Kościuszko: +1 for a stockade and +1 more for a fort, on top of the usual bonus; it stays under Siege Artillery (DD-96) |
 | B-9 | Arnold: used only if the owner becomes the loyalist |
 | B-10 | A card that leaves a collection goes to the common discard, natives to their pile, unique agents out of the game; a starting deck's common agents are common cards (DD-170) **[D]** |
@@ -238,8 +238,8 @@ All 34 cards are implemented as printed in the spreadsheet. Clarifications:
 
 | ID | Rule |
 |---|---|
-| W-20 | Patriot: 6 per held colony, 1 per 2 unspent 🔔 (DD-106). Loyalist: 4 per colony (DD-104, DD-149), captured ones included |
-| W-21 | All: 1 per 5 agents (war cards and swapped agents included, W-6), 1 per 3 🟡 (Fugger 2; DD-97, DD-99, DD-174), 1 per building, 1 per Father, plus card bonuses. Fractions are dropped |
+| W-20 | Patriot: 6 per held colony, 1 per 3 unspent 🔔 (DD-106, DD-176). Loyalist: 4 per colony (DD-104, DD-149), captured ones included |
+| W-21 | All: 1 per 5 agents (war cards and swapped agents included, W-6), 1 per 3 🟡 (Fugger 2; DD-97, DD-99, DD-174), 1 per 3 ✝️ (DD-176), 1 per building, 1 per Father, plus card bonuses. Fractions are dropped |
 | W-22 | A nation with no colony after the war is destroyed and scores 0 (DD-147). To win, a player must hold at least 1 colony and have the most points. Ties: gold, then number of agents, then shared |
 | W-23 | If nobody qualifies, the Crown wins **[D]**. Solo: the player wins by holding at least 1 colony **[A]**, and the score is the measure |
 | W-24 | Counter-sieges (DD-103, DD-123): patriots may place cards on the loyalist's colonies, never on another patriot's. A loyalist colony falls on the board's dice; the patriot with the most 🗡️ there takes it and scores it as their own; tied patriots each roll a die, the highest wins, again on a tie. A loyalist colony scores as a patriot one (DD-104) |

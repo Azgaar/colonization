@@ -54,19 +54,27 @@ function standings(ranked: NonNullable<typeof D.over>['players']) {
   const head = `<li class="ehead" style="${cols}"><span></span>${labels.map((l) => `<span title="${named(l)}">${sign(l)}</span>`).join('')}<span>${icon('vp', 20)}</span></li>`;
   return `<ol class="erank">${head}${ranked.map((x) => `<li class="${x.qualifies ? '' : 'out'}${x.player === me ? ' me' : ''}" style="${cols}"><b><span class="enm">${Places.name(x.player)}</span>${x.side === 'loyalist' ? ` <span title="${t('loyalist')}">${icon('king', 17)}</span>` : ''}${over.winners.includes(x.player) ? ` <span title="${t('ending.winner')}">${icon('winner', 17)}</span>` : ''}</b>${labels.map((l, q) => { const v = val(x, l); return `<span class="${v && v === best[q] ? 'best' : ''}">${v || '–'}</span>`; }).join('')}<strong>${x.score}</strong></li>`).join('')}</ol>`;
 }
+/** Why a tie on points went the way it did (W-16): more gold, then more agents; equal on both, the win is shared. */
+function tie(ranked: NonNullable<typeof D.over>['players']) {
+  const ok = ranked.filter((x) => x.qualifies), top = ok[0]?.score, tied = ok.filter((x) => x.score === top);
+  if (tied.length < 2) return '';
+  const key = D.over!.winners.length === tied.length ? 'ending.tie_shared' : new Set(tied.map((x) => D.players[x.player]!.gold)).size > 1 ? 'ending.tie_gold' : 'ending.tie_agents';
+  return `<p class="etie">${t(key, { score: top })}</p>`;
+}
 /** Shown once the sieges are told (the war box's last step). */
 export function ending() {
   const el = $('ending'), over = D.over, w = D.war, open = !!over && !!w && S.war >= w.sieges.length;
   el.hidden = !open; if (!open || !over) { el.innerHTML = ''; return; }
   const r = over.players.find((x) => x.player === me)!, won = over.winners.includes(me);
   const kind: Ending = `${r.side}${won ? 'Won' : 'Lost'}` as Ending, e = ENDINGS[kind];
-  const ranked = over.players.slice().sort((a, b) => Number(b.qualifies) - Number(a.qualifies) || b.score - a.score), place = ranked.findIndex((x) => x.player === me) + 1;
+  const won1 = (x: (typeof over.players)[number]) => Number(over.winners.includes(x.player));
+  const ranked = over.players.slice().sort((a, b) => Number(b.qualifies) - Number(a.qualifies) || b.score - a.score || won1(b) - won1(a)), place = ranked.findIndex((x) => x.player === me) + 1;
   const why = !r.qualifies ? t('ending.kept_no') : '';
   el.className = `ending ${kind}`;
   el.innerHTML = `<div class="ebox"><figure class="epic"><img src="art/event/${e.pic}.webp" alt=""></figure><div class="etext">
 <p class="eside">${Places.name(me)} · ${t(r.side)}</p><h2>${pick(e.title)}</h2><p class="eline">${pick(e.line)}${why ? ` ${why}` : ''}</p>
 <div class="escore"><strong>${r.score}${icon('vp', 30)}</strong><span>${ordinal(place)} ${t('ending.of', { length: ranked.length })}<small>${D.year}, ${t('ending.rounds', { round: D.round })}</small></span></div>
 ${history(me)}
-${standings(ranked)}
+${standings(ranked)}${tie(ranked)}
 <div class="eacts"><button data-front>${t('ending.review_war')}</button><button class="go" data-t-open="main">${t('top.main_menu')}</button></div></div></div>`;
 }

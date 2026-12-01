@@ -1,6 +1,6 @@
 /* The game session: the real rules engine with the players in their seats (one or more people, hot-seat) and bots in the others; or a recorded game, replayed. */
 import { applyInPlace, clone, createGame, IllegalChoice, load, map, problems, save, viewFor, type Choice, type Decision, type LogEntry, type State } from '@col/engine';
-import { advise, botForLevel, goalBot, PERSONALITIES, type Bot, type Level, type Personality } from '@col/bots';
+import { advise, botForLevel, goalBot, PERSONALITIES, STRATEGY_CHOICES, strategyFor, type Bot, type Level, type StrategyChoice } from '@col/bots';
 import type { GameDef } from '@col/data';
 import { defOf, ids } from './rules.ts';
 import { exportRules, exportState, type GameView } from './view.ts';
@@ -19,15 +19,15 @@ export interface Advice { choice: Choice; goal: string; to?: number; then: Choic
 /** Follow-up decisions the advisor settles in advance: they hide nothing, so the copy plays them as the game will. */
 const SETTLED = new Set(['trade', 'hire', 'propaganda']);
 
-/** How a new game is set up (FR-U-1). Seat 0 is a person; `bots[i - 1]` is the character of seat i when a bot plays it.
+/** How a new game is set up (FR-U-1). Seat 0 is a person; `bots[i - 1]` is the strategy of seat i when a bot plays it, `random` for a draw from its nation's list.
  * `humans` lists the seats people play (hot-seat, FR-U-16; seat 0 alone when left out); `levels[i - 1]` is a bot's difficulty (FR-A-6);
  * In dev mode (`Dev.on`) every game is a sandbox (FR-U-19, FR-R-6). */
-export interface Setup { nations: string[]; bots: Personality[]; ruleset: string; seed: string; humans?: number[]; levels?: string[] }
+export interface Setup { nations: string[]; bots: StrategyChoice[]; ruleset: string; seed: string; humans?: number[]; levels?: string[] }
 /** A recorded game: what is needed to play it again choice by choice. */
 export interface Replay { ruleset: string; rulesetHash?: string; seed: string; nations: string[]; bots?: string[]; choices: Choice[] }
 
 export const NATIONS = ['french', 'english', 'spanish', 'dutch', 'portuguese', 'swedish', 'danish', 'russian', 'curonian', 'scottish'];
-export const PERSONALITY_NAMES = Object.keys(PERSONALITIES) as Personality[];
+export const PERSONALITY_NAMES = STRATEGY_CHOICES;
 /** The rulesets a new game may use: the built-in ones and the designer's own. */
 export const RULESETS = ids;
 const SAVE = 'game', wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -42,7 +42,7 @@ export const Dev = {
 const REVEALS = new Set(['roll', 'combat', 'reveal', 'settlement', 'poi', 'event', 'gainAgent', 'siege', 'war']);
 
 /** The first game, before the player sets one up. */
-export const DEFAULT: Setup = { nations: ['french', 'english', 'spanish', 'dutch'], bots: ['balanced', 'trader', 'explorer'], ruleset: 'board', seed: 'start' };
+export const DEFAULT: Setup = { nations: ['french', 'english', 'spanish', 'dutch'], bots: ['random', 'random', 'random'], ruleset: 'board', seed: 'start' };
 let def: GameDef = defOf('board'), setup: Setup = DEFAULT;
 let s: State, bots: Bot[] = [], history: { json: string; placed: Placed[] }[] = [], seen = 0, busy = false;
 let replay: { data: Replay; at: number; marks: Map<number, string> } | null = null;
@@ -66,7 +66,7 @@ function refresh() {
 /** A bot for every seat: the others play at their difficulty (FR-A-6), and a person's seat has one too, to play a round for them. */
 const seatBots = () => {
   bots = s.players.map((_, i) => {
-    const character = (i === 0 ? 'balanced' : setup.bots[i - 1]) ?? 'balanced', level = setup.levels?.[i - 1];
+    const character = i === 0 ? 'balanced' : strategyFor(setup.bots[i - 1], setup.nations[i], `${s.seed}${i}`), level = setup.levels?.[i - 1];
     return i > 0 && level && !humans.has(i) ? botForLevel(level as Level, `${s.seed}${i}`, character) : goalBot(`${s.seed}${i}`, PERSONALITIES[character]);
   });
 };
@@ -218,7 +218,7 @@ export const Sim = {
   get demo() { return demo; },
   /** A bot game for the title screen, with the seed and nations it is given, already some rounds in, so there is land, colonies and ships to see. The same seed plays the same game. */
   startDemo(seed: string, n: string[]) {
-    setup = { nations: n, bots: ['explorer', 'trader', 'balanced'], ruleset: 'board', seed };
+    setup = { nations: n, bots: ['random', 'random', 'random'], ruleset: 'board', seed };
     def = defOf('board'); replay = null; seat = 0; demo = true;
     s = createGame({ def, seed: setup.seed, nations: n, logging: true }); Object.assign(D, exportRules(def)); begin(); demo = true;
     for (let k = 0; k < 6000 && !s.over && s.round < 3; k++) Sim.demoStep();

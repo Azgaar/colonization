@@ -21,7 +21,7 @@ let center: Weights = { ...BASE, ...PERSONALITIES[start as Personality], ...fixe
 let sigma = 0.35;
 
 /** Opponents: the standing personalities and the last few centres. */
-const hall: BotSpec[] = (['balanced', 'loyalist', 'trader', 'explorer', 'defender', 'rebel'] as Personality[]).map((p) => ({ kind: 'goal', name: p, personality: p }));
+const hall: BotSpec[] = (['balanced', 'loyalist', 'trader', 'explorer', 'expansionist', 'revolutionary'] as Personality[]).map((p) => ({ kind: 'goal', name: p, personality: p }));
 for (const f of ['out/tuned.json', 'out/tuned-patriot.json']) if (existsSync(f)) hall.push({ kind: 'goal', name: f, weights: JSON.parse(readFileSync(f, 'utf8')).weights });
 
 if (players === 2) hall.push({ kind: 'random' }, { kind: 'eager' }, { kind: 'random' }, { kind: 'eager' });

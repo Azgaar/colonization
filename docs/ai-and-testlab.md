@@ -32,15 +32,22 @@ Hard:
 
 ### Personalities
 
+The personalities are the win strategies of [strategies.md](strategies.md) (DD-175). A bot whose strategy is Random draws it from its nation's list.
+
 | Personality | Aim | Tests |
 |---|---|---|
 | Balanced | Best all-round estimate | Reference |
-| Trader | Raw goods, workshop, regular voyages | Is trade viable? |
-| Explorer-looter | Ruins, wrecks, conquest | Is looting too good? |
-| Missionary | Crosses, preaching, alliances | Are crosses useful? |
-| Rebel | Bells, always refuses tax, early war | Is a bell rush dominant? |
-| Loyalist | Few bells, large REF, assault cards | Can a loyalist win on purpose? |
-| Raider | Attacks ships and colonies | Is player conflict worth it? |
+| Revolutionary | Bells, refuses tax, early war | Is a bell rush dominant? |
+| Trader | Crops, goods, silver, regular voyages; still defends | Is trade viable? |
+| Expansionist | Grows and raids weak rivals | Does going wide and harassing pay? |
+| Loyalist | Few bells, sides with the King | Can a loyalist win on purpose? |
+| Explorer | Ruins, wrecks, loot | Is looting too good? |
+| Native Friend | Gifts, alliances | Does friendship with the natives pay? |
+| Conquistador | Raids on settlements | Is eliminating the natives too good? |
+| Builder | All six buildings | Do buildings carry a game? |
+| Educator | School, university, an educated army | Does teaching pay? |
+| Deckbuilder | Hiring, preaching, crosses | Is deck building a strategy? |
+| Preacher | Crosses | Are crosses useful? |
 
 ### War module
 
@@ -109,7 +116,7 @@ These come from reading the rules and from small calculations on the data. None 
 | H1 | Trade cannot carry the economy | Taxes total 105 gold per player. If prices only fall, the market pays roughly 38–45 per player with 3–5 players, about 48 with two, and up to 68 solo, depending on batch size. Excludes events, traders, smuggling |
 | H2 | Refusing tax dominates with 3+ players | Added cubes are shared while the bell is private. Break-even tax, comparing with mercenaries: solo 25, two players 15, three 5, four about 2. Assumes equal patriots and militia capacity |
 | H3 | Refusals shorten the game too much | Nine refusals give 9 of the 15 bells |
-| H4 | Loyalist is weaker than the intended 15% win rate | Weaker by design **[A]**; the question is by how much. 3 points per colony against 6; capture requires matching REF strength, e.g. 14 for 7 cubes, about five dragoons |
+| H4 | Loyalist is weaker than the intended win rate (15% until DD-175, now an equal 25%) | Weaker by design **[A]**; the question is by how much. 3 points per colony against 6; capture requires matching REF strength, e.g. 14 for 7 cubes, about five dragoons |
 | H5 | More REF makes captures harder | More cubes help colonies fall but raise the loyalist's threshold |
 | H6 | Map is too small for 5 players | In 3,000 generated maps, 15 colonies fit in about 11% even with favourable placement, 12 in about 67%, 9 in about 98% |
 | H7 | Ruins, wrecks and loot out-earn trade | About 8 sites per map, with rewards often 5–25 gold; Inca and Aztec loot 25 and 20 |
@@ -130,11 +137,12 @@ Agreed with the designer **[A]**, except where marked. Used to flag results, not
 |---|---|
 | Nation win rate, 4 players, same bot | 20–30% for one-star nations; harder ones may be lower in line with stars |
 | Seat win rate, 4 players | 22–28% |
-| Loyalist win rate, 4 players | about 15% (flag outside 10–20%) |
+| Loyalist win rate, 4 players | about 25%, an equal chance (flag outside 20–30%; DD-175, was 15%) |
 | Games ending before round 8 | under 25% |
 | Colonies surviving the war | 40–70% |
+| Players who lose every colony | about 25% (DD-175) |
 | Leader at round 5 also wins the game | reported, no target: "very rare" meant games ending by round 5, covered above (DD-53) |
-| Any personality's win rate in mixed games | 15–35% |
+| Any personality's win rate in mixed games | 20–30% (DD-175; was 15–35%) |
 | Fathers or agents never worth taking | none |
 
 ## 6. Limits

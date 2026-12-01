@@ -62,8 +62,8 @@ export function read(v: View, w: Weights): Situation {
   const bell = w.bell * (1 - loyal) * set.score.perBell / set.score.bellsPerPoint - w.shun * loyal;
   const loyalist = expectedLoyalist(s, me, loyal > 0.4);
   const x: Situation = {
-    v, s, me, w, cards: v.collections[me] ?? util.collection(pl), left, last, loyal, loyalist, bell, gold: w.gold, strength: 0, ref: 0, res: {} as Record<Resource, number>,
-    colonies, sites, canFound, raids: 0, target: null, cross: w.cross,
+    v, s, me, w: { ...w, cross: Math.max(w.cross, 1 / set.score.crossesPerPoint) }, cards: v.collections[me] ?? util.collection(pl), left, last, loyal, loyalist, bell, gold: w.gold, strength: 0, ref: 0, res: {} as Record<Resource, number>,
+    colonies, sites, canFound, raids: 0, target: null, cross: Math.max(w.cross, 1 / set.score.crossesPerPoint),
   };
   const here = warPoints(x);
   // The forecast is flat when the war looks lost or won, so both have a floor.
@@ -171,8 +171,11 @@ const bestGift = (x: Situation) => Math.max(0, ...x.s.settlements.filter((z) => 
 
 /* ---- Crosses and the buildings that make things ---- */
 /** Expected worth of the best of `n` common agents seen when recruiting. */
+/** The worth of every common agent copy, sorted: the same for every recruit asked about in one decision. */
+const commonWorth = new WeakMap<Situation, number[]>();
 export function recruitPick(x: Situation, n: number): number {
-  const vals = Object.values(x.s.def.agents).filter((a) => a.kind === 'common').flatMap((a) => Array<number>(a.copies).fill(agentValue(x, a.id))).sort((p, q) => p - q);
+  let vals = commonWorth.get(x);
+  if (!vals) commonWorth.set(x, (vals = Object.values(x.s.def.agents).filter((a) => a.kind === 'common').flatMap((a) => Array<number>(a.copies).fill(agentValue(x, a.id))).sort((p, q) => p - q)));
   return vals[Math.min(vals.length - 1, Math.floor((vals.length * n) / (n + 1)))] ?? 0;
 }
 /** One cross is worth its share of a recruit: crosses at least the round look at that many agents and keep the best. Never below the weight. */
@@ -205,7 +208,8 @@ export function buildingValue(x: Situation, b: string): number {
     town_hall: () => 0.9 * left * Math.max(0, x.bell) * 1.4,
     chapel: () => (s.def.settings.crosses.everyRound ? crossGain(x, 'chapel') : workGain(x, 'chapel')),
     school: () => schoolGain(x, 'school') * w.teach,
-    stockade: () => defenceGain(x, 'stockade') + (s.def.settings.raid.stoppedBy === 'stockade' ? raidExposure(x) : s.def.settings.raid.keptBy === 'stockade' ? 0.3 * raidExposure(x) : 0),
+    // Keeping buildings: the raids that would find the warehouse short (about half) take a building, even one not built yet.
+    stockade: () => defenceGain(x, 'stockade') + (s.def.settings.raid.stoppedBy === 'stockade' ? raidExposure(x) : s.def.settings.raid.keptBy === 'stockade' ? 0.5 * raidExposure(x, undefined, undefined, undefined, x.w.building + 0.6) : 0),
     // Given one at round 3, a bot sells about 19 🟡 with it over the game, roughly 3.5 🟡 a round.
     custom_house: () => (s.def.buildings.custom_house?.work?.kind === 'market' ? 3.5 / s.def.settings.score.goldPerPoint : 0.15) * left * w.trade,
     // About 0.6 damages a player a game (0.07 a round): a refuge by the colony saves the voyage home, and the repair actions when the shipyard repairs at once.

@@ -1,6 +1,6 @@
-/* The new game screen (FR-U-1): the player's nation, the rivals and their characters, the rules and the seed. */
+/* The new game screen (FR-U-1): the player's nation, the rivals and their strategies, the rules and the seed. */
 import { emblem } from '../emblem.ts';
-import type { Personality } from '@col/bots';
+import { isStrategyChoice, type StrategyChoice } from '@col/bots';
 import { art, D, msg, pick, t, type Text } from '../data.ts';
 import { icon } from '../icons.ts';
 import { paint } from '../paint.ts';
@@ -13,7 +13,7 @@ import { coachFromStart } from './tutorial.ts';
 /** Who plays a rival seat: a person at this screen (hot-seat), or a bot at a difficulty that changes how well it thinks, never what it gets (FR-A-6). */
 export const WHO: Record<string, Text> = { person: msg('sandbox.person'), easy: msg('newgame.easy'), normal: msg('newgame.normal'), hard: msg('newgame.hard'), expert: msg('newgame.expert') };
 /** The form as it is filled in. The rules are board's unless the design bench opened the screen with others. */
-const form = { nation: 'french', n: 4, rivals: [] as { nation: string; bot: Personality; who: string }[], ruleset: 'board', seed: '' };
+const form = { nation: 'french', n: 4, rivals: [] as { nation: string; bot: StrategyChoice; who: string }[], ruleset: 'board', seed: '' };
 
 /** A nation's emblem in its colour, for a nation that may not be in the game yet. */
 export const crest = (nation: string, size = 40) => emblem(nation, size);
@@ -27,13 +27,13 @@ function fit() {
   // Two nations share each colour, and never play together (DD-124).
   const colour = (k: string) => D.nations[k]?.color ?? k, used = new Set([colour(form.nation)]);
   form.rivals = form.rivals.filter((r) => !used.has(colour(r.nation)) && used.add(colour(r.nation))).slice(0, form.n - 1);
-  for (const k of NATIONS) { if (form.rivals.length >= form.n - 1) break; if (!used.has(colour(k))) { used.add(colour(k)); form.rivals.push({ nation: k, bot: PERSONALITY_NAMES[form.rivals.length % 4], who: 'normal' }); } }
+  for (const k of NATIONS) { if (form.rivals.length >= form.n - 1) break; if (!used.has(colour(k))) { used.add(colour(k)); form.rivals.push({ nation: k, bot: 'random', who: 'normal' }); } }
 }
 /** Open the screen, starting from the last game's setup; the design bench passes the rules to play. */
 export function openNewGame(ruleset = 'board') {
   const s = Sim.lastSetup();
   form.nation = s.nations[0] ?? 'french'; form.n = Math.max(1, s.nations.length);
-  form.rivals = s.nations.slice(1).map((k, i) => ({ nation: k, bot: s.bots[i] ?? 'balanced', who: s.humans?.includes(i + 1) ? 'person' : (s.levels?.[i] ?? 'normal') }));
+  form.rivals = s.nations.slice(1).map((k, i) => ({ nation: k, bot: isStrategyChoice(s.bots[i]) ? s.bots[i] : 'random', who: s.humans?.includes(i + 1) ? 'person' : (s.levels?.[i] ?? 'normal') }));
   form.ruleset = ruleset; form.seed = ''; fit();
   if (!RULESETS().includes(form.ruleset)) form.ruleset = 'board';
   U.title = 'new'; U.menu = false; paint();
@@ -89,7 +89,7 @@ document.addEventListener('change', (e) => {
   if (U.title !== 'new') return;
   const t = e.target as HTMLSelectElement;
   if (t.dataset.ngRival !== undefined) { form.rivals[+t.dataset.ngRival].nation = t.value; fit(); changed('rivals'); }
-  else if (t.dataset.ngBot !== undefined) { form.rivals[+t.dataset.ngBot].bot = t.value as Personality; changed('rivals'); }
+  else if (t.dataset.ngBot !== undefined) { form.rivals[+t.dataset.ngBot].bot = t.value as StrategyChoice; changed('rivals'); }
   else if (t.dataset.ngWho !== undefined) { form.rivals[+t.dataset.ngWho].who = t.value; changed('rivals'); }
 });
 document.addEventListener('input', (e) => {

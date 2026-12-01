@@ -241,7 +241,7 @@ export interface Settings {
     /** On (war-path): each settlement at `hostileFrom` or more puts 🟥 equal to its population on the siege of the nearest patriot colony, instead of `hostileCubes` to the shared army. */
     nativeWarPath: boolean;
   };
-  score: { patriotColony: number; loyalistColony: number; perBell: number; agentsPerPoint: number; goldPerPoint: number; building: number; father: number;
+  score: { patriotColony: number; loyalistColony: number; perBell: number; agentsPerPoint: number; goldPerPoint: number; /** 1 point per this many ✝️ held at the end (DD-176). */ crossesPerPoint: number; building: number; father: number;
     /** On: each Father scores its price in 🔔 as 🏅. Off: each scores `father`, as printed. */
     fatherByPrice: boolean;
     /** Unspent 🔔 that make one `perBell` score at the end; 1 as printed. */

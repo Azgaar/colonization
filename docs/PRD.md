@@ -151,7 +151,7 @@ Priority: **M** must (v1), **S** should (v1 if cheap), **C** could (later). Mile
 | ------ | ------------------------------------------------------------------------------------------ | --- | --------- |
 | FR-A-1 | Random legal bot, used to fuzz the engine                                                  | M   | M1        |
 | FR-A-2 | Goal-driven bot with configurable personality weights                                      | M   | M2        |
-| FR-A-3 | At least six personalities: balanced, trader, explorer-looter, missionary, rebel, loyalist | M   | M2        |
+| FR-A-3 | A personality per win strategy (DD-175): balanced and eleven strategies, drawn by nation when left to chance | M   | M2        |
 | FR-A-4 | Automatic tuning of weights by self-play, checked on held-out seeds                        | M   | M2        |
 | FR-A-5 | Search-based bot (information-set MCTS) with a time or iteration budget                    | M   | M4        |
 | FR-A-6 | Difficulty levels that change thinking quality, not rules or resources                     | M   | M4        |

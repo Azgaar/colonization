@@ -154,8 +154,9 @@ export function decisionText(v: View): string {
 const needsMap = (v: View) => ['turn', 'move'].includes(v.state.pending!.kind) || v.legal.some((c) => Object.keys(c).some((k) => CELLS.has(k)));
 
 /** The whole message for one decision. */
-export function decisionPrompt(v: View, o: { plan?: string; hints?: { index: number; why: string }[] } = {}): string {
-  const lines = v.legal.map((c, i) => `${i}: ${choiceText(v, c)}`);
+/** `more`: choices the caller adds after the legal ones, numbered on from them (the seat's "go to" routes). */
+export function decisionPrompt(v: View, o: { plan?: string; hints?: { index: number; why: string }[]; more?: string[] } = {}): string {
+  const lines = [...v.legal.map((c) => choiceText(v, c)), ...(o.more ?? [])].map((x, i) => `${i}: ${x}`);
   return [
     viewText(v, needsMap(v)),
     '',

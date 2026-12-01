@@ -605,8 +605,8 @@ describe('Founding Father rules', () => {
     P(s).bells = 12;
     turn(s, 0, 'colonist', 'colonist');
     play(s, 'colonist', 'propaganda');
-    // Jefferson brings the two cheapest (DD-129), the second one alone at 1 🔔: the limit of six is reached, so the action ends.
-    act(s, { c: 'take', father: 'thomas_jefferson' }, { c: 'take', father: 'peter_minuit' });
+    // Jefferson brings the cheapest (DD-178), chosen among equals; the action's second Father then reaches the limit of six, so the action ends.
+    act(s, { c: 'take', father: 'thomas_jefferson' }, { c: 'take', father: 'peter_minuit' }, { c: 'take', father: 'pocahontas' });
     expect(P(s).fathers).toContain('pocahontas');
     expect(P(s).fathers.length).toBe(6);
     expect(s.pending?.kind).not.toBe('propaganda');
@@ -1110,7 +1110,7 @@ describe('War', () => {
   it('[W-20] colonies and bells by side', () => {
     const s = eve(2);
     passAll(start(s));
-    expect(scorePlayer(s, 0).parts).toEqual(expect.arrayContaining([{ label: 'colonies', value: 6 }, { label: 'bells', value: 10 / s.def.settings.score.bellsPerPoint }]));
+    expect(scorePlayer(s, 0).parts).toEqual(expect.arrayContaining([{ label: 'colonies', value: 6 }, { label: 'bells', value: Math.floor(10 / s.def.settings.score.bellsPerPoint) }]));
     expect(scorePlayer(s, 1).parts).toEqual([{ label: 'colonies', value: s.def.settings.score.loyalistColony }]); // DD-104, DD-149
     s.war!.sieges[0].fell = true;
     s.war!.sieges[0].takenBy = 1;
@@ -1119,10 +1119,11 @@ describe('War', () => {
   });
   it('[W-21] points for everything else, rounded down', () => {
     const s = game(1);
-    Object.assign(P(s), { gold: 9, deck: Array(9).fill('colonist'), hand: [], discard: [] });
+    Object.assign(P(s), { gold: 9, crosses: 7, deck: Array(9).fill('colonist'), hand: [], discard: [] });
     build(s, 0, 'docks', 'chapel');
     father(s, 0, 'squanto');
-    expect(scorePlayer(s, 0).parts).toEqual([{ label: 'agents', value: 1 }, { label: 'gold', value: 3 }, { label: 'buildings', value: 2 }, { label: 'fathers', value: 1 }]); // DD-174: 3 🟡 a point
+    // DD-174: 3 🟡 a point; DD-176: 3 ✝️ a point
+    expect(scorePlayer(s, 0).parts).toEqual([{ label: 'agents', value: 1 }, { label: 'crosses', value: 2 }, { label: 'gold', value: 3 }, { label: 'buildings', value: 2 }, { label: 'fathers', value: 1 }]);
     P(s).fathers = ['jakob_fugger'];
     expect(scorePlayer(s, 0).parts).toContainEqual({ label: 'gold', value: 4 });
   });

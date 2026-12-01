@@ -276,6 +276,7 @@ export function scorePlayer(s: State, p: number): PlayerResult {
   }
   // War cards join the agent pool (DD-123); swapped agents never left it.
   add('agents', Math.floor((collectionSize(pl) + (war?.gained[p]?.length ?? 0)) / set.agentsPerPoint));
+  add('crosses', Math.floor(pl.crosses / set.crossesPerPoint));
   add('gold', Math.floor(pl.gold / mods(s, p, 'goldPerPoint').reduce((n, m) => Math.min(n, m.value), set.goldPerPoint)));
   add('buildings', pl.buildings.length * set.building);
   add('fathers', set.fatherByPrice ? pl.fathers.reduce((n, f) => n + s.def.fathers[f].bells, 0) : pl.fathers.length * set.father);

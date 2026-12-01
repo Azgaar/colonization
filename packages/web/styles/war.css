@@ -53,6 +53,7 @@ body.war .hand,body.war .door,body.war #heaps,body.war .side,body.war .kingbox {
 .erank li.me { background:#ffffff12 }
 .erank li.out { opacity:.5 }
 .erank li .best { color:var(--ochre) }
+.etie { margin:2px 0 0;font-size:15px;opacity:.8 }
 .erank b { display:flex;align-items:center;gap:5px;font:700 17px var(--sc);min-width:0 }
 .erank .enm { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
 .erank strong { display:flex;align-items:center;justify-content:flex-end;gap:3px;font:800 24px/1 var(--sc) }

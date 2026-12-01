@@ -15,7 +15,7 @@ const scale = Number(process.argv[2] ?? 1), only = process.argv[3]?.split(',');
 const def = loadRuleset(), N = (n: number) => Math.max(20, Math.round(n * scale));
 // Tuned weights if `pnpm tune` has produced them, otherwise the hand-set personality.
 const tunedBot = (name: string, file: string, p: Personality): BotSpec => ({ kind: 'goal', name, weights: existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')).weights as Weights) : PERSONALITIES[p] });
-const tuned = tunedBot('tuned', 'out/tuned.json', 'balanced'), patriot = tunedBot('tuned patriot', 'out/tuned-patriot.json', 'defender'), duel = tunedBot('tuned-2p', 'out/tuned-2p.json', 'balanced');
+const tuned = tunedBot('tuned', 'out/tuned.json', 'balanced'), patriot = tunedBot('tuned patriot', 'out/tuned-patriot.json', 'expansionist'), duel = tunedBot('tuned-2p', 'out/tuned-2p.json', 'balanced');
 const people = (Object.keys(PERSONALITIES) as Personality[]).map((p): BotSpec => ({ kind: 'goal', name: p, personality: p }));
 const mixed = [...people, tuned, patriot];
 const out: string[] = [], section = (t: string, ...body: string[]) => { out.push(`\n## ${t}\n`, ...body.map((b) => b + '\n')); writeFileSync('out/tables.md', out.join('\n')); console.log(`${((performance.now() - t0) / 1000).toFixed(0)} s: ${t}`); };

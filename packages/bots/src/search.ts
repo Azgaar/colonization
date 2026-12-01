@@ -126,6 +126,8 @@ export interface SearchOptions extends Budget {
   least?: number;
   /** Stop early once no candidate can still beat the goal bot's choice by `least` (two standard errors above its mean lead stay below it). Saves most of the time, as most decisions end there. */
   settle?: boolean;
+  /** Called before each decision: new weights for this bot (a strategy chosen from the game), or null to keep its own. */
+  retune?: (v: View) => Partial<Weights> | null;
 }
 export interface SearchBot extends GoalBot { stats: { decisions: number; searched: number; iterations: number; ms: number; errors: number } }
 
@@ -136,7 +138,7 @@ const DELEGATE = new Set(['move', 'cargo']);
 /** Without a colony nothing counts, so a forecast without one loses this much. */
 const NO_COLONY = 10;
 
-const collections = (s: State): string[][] => s.players.map((pl, i) => {
+export const collections = (s: State): string[][] => s.players.map((pl, i) => {
   const c: Combat | null = s.combat, x = util.collection(pl);
   if (c?.attacker === i) x.push(...c.a);
   else if (c && c.defender === i) x.push(...c.d, ...(c.top ? [c.top] : []));
@@ -151,7 +153,7 @@ function roundsLeft(s: State): number {
 /** Rough points of what the score does not count yet: goods (timber and food lead to buildings and colonies) and the remainders of gold and agents. */
 function material(s: State, p: number): number {
   const pl = s.players[p], sc = s.def.settings.score;
-  let v = (pl.gold % sc.goldPerPoint) / sc.goldPerPoint + (util.collectionSize(pl) % sc.agentsPerPoint) / sc.agentsPerPoint * 0.5;
+  let v = (pl.crosses % sc.crossesPerPoint) / sc.crossesPerPoint + (pl.gold % sc.goldPerPoint) / sc.goldPerPoint + (util.collectionSize(pl) % sc.agentsPerPoint) / sc.agentsPerPoint * 0.5;
   for (const r of RESOURCES) v += (pl.wh[r] + pl.hold[r]) * Math.max((s.price[r] / sc.goldPerPoint) * 0.6, GOODS[r] ?? 0);
   return v;
 }
@@ -175,13 +177,15 @@ export function margin(s: State, me: number): number {
  */
 export function searchBot(seed: string, o: SearchOptions = {}): SearchBot {
   const width = o.width ?? 6, horizon = o.horizon ?? 1, noise = o.noise ?? 0.1, explore = o.explore ?? 1, confidence = o.confidence ?? 1, least = o.least ?? 0.5;
-  const guide = goalBot(seed, o.weights, o.name ?? 'search', width);
+  let mine = o.weights, guide = goalBot(seed, mine, o.name ?? 'search', width);
   const rng = seedRng(`search-${seed}`);
   let sample = 0;
   const bot: SearchBot = {
     name: o.name ?? 'search', last: [], stats: { decisions: 0, searched: 0, iterations: 0, ms: 0, errors: 0 },
     choose(v) {
       bot.stats.decisions++;
+      const w = o.retune?.(v);
+      if (w) { mine = w; guide = goalBot(`${seed}-${v.state.round}`, mine, o.name ?? 'search', width); }
       const pick = guide.choose(v);
       // Passing ends the round with cards unplayed: the forecast sees no cost in actions never taken, so search passes only when the goal bot would.
       const kept = guide.last.filter((x, i) => i === 0 || x.choice.c !== 'pass'), cands = kept.map((x) => x.choice);
@@ -216,7 +220,7 @@ export function searchBot(seed: string, o: SearchOptions = {}): SearchBot {
         try {
           const s = clone(truths[j] ??= determinize(v, rng));
           applyInPlace(s, arm.choice);
-          const bots = s.players.map((_, p) => goalBot(`${seed}:${base + j}:${p}`, { ...(p === me ? o.weights : o.others ?? o.weights), noise }));
+          const bots = s.players.map((_, p) => goalBot(`${seed}:${base + j}:${p}`, { ...(p === me ? mine : o.others ?? o.weights), noise }));
           // The war starts without a new round, so once begun it is played out.
           for (let steps = 0; !s.over && s.round - round < horizon && steps < 5000; steps++) {
             const p = s.pending!.player;

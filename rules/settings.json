@@ -168,10 +168,11 @@
     "perBell": 1,
     "agentsPerPoint": 5,
     "goldPerPoint": 3,
+    "crossesPerPoint": 3,
     "building": 1,
     "father": 1,
     "fatherByPrice": false,
-    "bellsPerPoint": 2,
+    "bellsPerPoint": 3,
     "destroyedScoresZero": true
   }
 }

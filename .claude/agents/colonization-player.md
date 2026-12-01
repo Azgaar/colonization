@@ -22,7 +22,7 @@ Each command prints what happened since your last decision ("Since your last dec
 
 - `--is` is required: if the number points at another line, nothing is picked and the decision is shown again. Choices are numbered afresh at every decision; pick only from the list just printed.
 - One pick per command, and nothing else: no scripts, no files, no batches of picks.
-- A move goes step by step, each step a decision, until you choose `end` or the points run out. Plan the route on the map first (terrain costs movement; exploring a tile costs 1).
+- A move goes step by step until you choose `end` or the points run out. Besides the single steps, a move lists `go to` lines: every cell the token can reach by steps alone, by the route that leaves the most points, as one pick. Plan the route on the map first and take the `go to` line for its end (terrain costs movement; exploring a tile costs 1). A `go to` stops early where a step brings a decision, such as a ruin or a wreck.
 - Decide what every card in hand will do this round before playing the first. Passing ends your round; do not pass with a card that could still act.
 - Founding is a card action (`play | card … | found`), offered once the pawn stands on a legal site.
 - Count everyone's bells every round from the "Since your last decision" lines.

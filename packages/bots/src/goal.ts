@@ -250,7 +250,7 @@ function scoreTurn(x: Situation): Considered[] {
         break;
       }
       case 'repair': case 'shipyard': score = x.last ? 0 : 0.9 * Math.min(pl.damage, c.a === 'repair' ? 1 : 4); break;
-      case 'build': score = buildingValue(x, c.building as string) - buildPrice(s, me, card, c.building as string) * 0.15; if (c.building !== x.target && !x.last && x.target && pl.wh.timber - buildPrice(s, me, card, c.building as string) < s.def.buildings[x.target].timber) score -= 0.2 + buildPrice(s, me, card, c.building as string) * w.timber; break;
+      case 'build': score = buildingValue(x, c.building as string) - buildPrice(s, me, card, c.building as string) * 0.15 - bareBuilding(x, c.building as string, buildPrice(s, me, card, c.building as string)); if (c.building !== x.target && !x.last && x.target && pl.wh.timber - buildPrice(s, me, card, c.building as string) < s.def.buildings[x.target].timber) score -= 0.2 + buildPrice(s, me, card, c.building as string) * w.timber; break;
       // Schooling swaps the agent played for the profession chosen (DD-75).
       case 'teach': score = w.teach * (agentValue(x, c.target as string) - agentValue(x, card)); break;
       // A custom house of kind market (DD-100) sells what the warehouse can spare, as in Europe.
@@ -415,7 +415,8 @@ function scoreSmall(x: Situation, c: Choice): number {
       return nodesValue(x, o.do) - (k.gold ?? 0) * x.gold - (k.bells ?? 0) * x.bell - (k.crosses ?? 0) * w.cross - (k.cards ?? 0) * 0.7 - (c.card ? 0.7 : 0) -
         (k.anyFood ?? 0) * 0.3 - (k.anyResource ?? 0) * 0.2 - (k.holdResource ?? 0) * 0.3 - (k.wholeHold ? RESOURCES.reduce((n, r) => n + pl.hold[r] * price(r), 0) * x.gold : 0);
     }
-    case 'raid': return c.c === 'resources' ? -stockLoss(x, s.def.settings.raid.resources) : -buildingValue(x, c.b as string) - 0.2;
+    // A lost building takes its timber and the action that built it too.
+    case 'raid': return c.c === 'resources' ? -stockLoss(x, s.def.settings.raid.resources) : -buildingValue(x, c.b as string) - 0.2 - s.def.buildings[c.b as string].timber * 0.3;
     case 'nearestSettlement': return 0;
     case 'guide': return nodesValue(x, s.def[d.deck === 'ruin' ? 'ruins' : 'wrecks'][c.card as string].do);
     case 'colonyWater': return 0;
@@ -457,6 +458,15 @@ function scoreSmall(x: Situation, c: Choice): number {
     case 'blockade': return c.c === 'pay' ? -(d.gold as number) * x.gold : -1.2 - cargoValue(x, pl.hold) - (d.ref as number) * x.ref;
     default: return warValue(x, c);
   }
+}
+/**
+ * A building put up while an angry tribe's nearest colony is ours, with no stockade or fort and the warehouse left under what a raid takes,
+ * may be what the next raid takes: the hostility and the distances are on the table, so a careful governor builds the stockade first or keeps resources.
+ */
+function bareBuilding(x: Situation, b: string, price: number): number {
+  const { s, me } = x, pl = s.players[me], set = s.def.settings.raid, guards = [set.stoppedBy, set.keptBy].filter((k): k is string => !!k);
+  if (x.last || !x.raids || guards.includes(b) || guards.some((k) => util.has(pl, k)) || util.total(pl.wh) - price >= set.resources) return 0;
+  return Math.min(1, x.raids) * (x.w.building + s.def.buildings[b].timber * 0.3);
 }
 function stockLoss(x: Situation, n: number): number {
   const vals = RESOURCES.flatMap((r) => Array<number>(x.s.players[x.me].wh[r]).fill(x.res[r] + 0.05)).sort((a, b) => a - b);

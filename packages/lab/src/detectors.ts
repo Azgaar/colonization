@@ -140,9 +140,9 @@ export function detect(rs: GameRecord[], def: GameDef, options: Partial<DetectOp
     const nations = group((r, p) => r.nations[p]), z2 = zFor(nations.length);
     for (const [k, x] of nations) { const stars = def.nations[k]?.stars ?? 1; target(`nation ${k} (${stars}★) win rate`, Math.round(x.w), x.n, stars <= 1 ? 0.2 : 0, 0.3, z2, nations.length, stars <= 1 ? '20–30%' : '≤ 30% (harder nation)'); }
     const bots = group((r, p) => r.bots[p]);
-    if (bots.length > 1) { const z3 = zFor(bots.length); for (const [k, x] of bots) target(`personality ${k} win rate`, Math.round(x.w), x.n, 0.15, 0.35, z3, bots.length, '15–35% in mixed games'); }
+    if (bots.length > 1) { const z3 = zFor(bots.length); for (const [k, x] of bots) target(`personality ${k} win rate`, Math.round(x.w), x.n, 0.2, 0.3, z3, bots.length, '20–30% in mixed games (DD-175)'); }
     const loyal = four.filter((r) => r.loyalist !== null), z = zFor(3);
-    target('loyalist win rate', loyal.filter((r) => r.winners.includes(r.loyalist!)).length, loyal.length, 0.1, 0.2, z, 3, 'about 15% (10–20%)');
+    target('loyalist win rate', loyal.filter((r) => r.winners.includes(r.loyalist!)).length, loyal.length, 0.2, 0.3, z, 3, 'about 25%, an equal chance (20–30%, DD-175)');
     target('games ending before round 8', four.filter((r) => r.rounds < 8).length, four.length, 0, 0.25, z, 3, 'under 25%');
     const sieges = four.flatMap((r) => r.sieges);
     target('colonies surviving the war', sieges.filter((x) => !x.fell).length, sieges.length, 0.4, 0.7, z, 3, '40–70%', `${sieges.filter((x) => !x.fell).length} of ${sieges.length} besieged colonies held`);

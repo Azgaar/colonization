@@ -228,8 +228,8 @@
     "ru": "Только для патриота: до 4 обменов без 🔔. Для каждого по-прежнему нужен ваш агент без 🗡️."
   },
   "father.thomas_jefferson": {
-    "en": "Once, when you take him: take the cheapest Father left in the salon, then the cheapest of those still there; you choose among equals. They cost no bells, do not count toward the two of a propaganda action, and their own effects happen.",
-    "ru": "Один раз, когда вы его получаете: возьмите самого дешёвого Отца из салона, затем самого дешёвого из оставшихся; среди равных выбираете вы. Они не стоят колоколов, не считаются в двух Отцов действия пропаганды, и их собственные эффекты срабатывают."
+    "en": "Once, when you take him: take the cheapest Father left in the salon; you choose among equals. He costs no bells, does not count toward the two of a propaganda action, and his own effect happens.",
+    "ru": "Один раз, когда вы его получаете: возьмите самого дешёвого Отца из салона; среди равных выбираете вы. Он не стоит колоколов, не считается в двух Отцах действия пропаганды, и его собственный эффект срабатывает."
   },
   "father.olaudah_equiano": {
     "en": "Once, when you take him: every slave in your agent pool, hand, deck and discard, is removed, and each is replaced by the top agent of the agent deck, into your discard. Removal stops at <rv p=\"settings.collection.min\"></rv> agents.",

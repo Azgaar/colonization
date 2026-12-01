@@ -40,8 +40,8 @@ function points(i: number) {
   // Fathers may change how much gold a point costs (Jakob Fugger).
   const perGold = p.fathers.flatMap((f) => Sim.s.def.fathers[f].mods).reduce((n, m) => (m.mod === 'goldPerPoint' ? Math.min(n, m.value) : n), sc.goldPerPoint);
   const row = (ic: string, l: string, calc: string) => `<dt>${icon(ic, 18)}${cap(named(l))}</dt><dd class="calc">${calc}</dd><dd>${part(l)}</dd>`;
-  const own = ['colonies', 'bells', 'agents', 'gold', 'buildings', 'fathers'];
-  return `<h3>${Places.name(i)}</h3><dl>${row('colony', 'colonies', `${part('colonies') / rate} × ${rate}`)}${loyal ? '' : row('bells', 'bells', sc.bellsPerPoint > 1 ? `${p.bells} ÷ ${sc.bellsPerPoint}` : `${p.bells} × ${sc.perBell}`)}${row('population', 'agents', `${p.agents} ÷ ${sc.agentsPerPoint}`)}${row('gold', 'gold', `${p.gold} ÷ ${perGold}`)}${row('colony', 'buildings', `${p.buildings.length} × ${sc.building}`)}${row('fathers', 'fathers', `${p.fathers.length} × ${sc.father}`)}
+  const own = ['colonies', 'bells', 'agents', 'gold', 'crosses', 'buildings', 'fathers'];
+  return `<h3>${Places.name(i)}</h3><dl>${row('colony', 'colonies', `${part('colonies') / rate} × ${rate}`)}${loyal ? '' : row('bells', 'bells', sc.bellsPerPoint > 1 ? `${p.bells} ÷ ${sc.bellsPerPoint}` : `${p.bells} × ${sc.perBell}`)}${row('population', 'agents', `${p.agents} ÷ ${sc.agentsPerPoint}`)}${row('gold', 'gold', `${p.gold} ÷ ${perGold}`)}${row('crosses', 'crosses', `${p.crosses} ÷ ${sc.crossesPerPoint}`)}${row('colony', 'buildings', `${p.buildings.length} × ${sc.building}`)}${row('fathers', 'fathers', `${p.fathers.length} × ${sc.father}`)}
 ${p.parts.filter((x) => !own.includes(x.label)).map((x) => `<dt>${cap(named(x.label))}</dt><dd class="calc"></dd><dd>${x.value}</dd>`).join('')}<dt class="sum">${icon('vp', 20)}${t('vp')}</dt><dd class="sum calc"></dd><dd class="sum">${p.score}</dd></dl><p>${t('top.vp_note')}</p>`;
 }
 /** The forecast (FR-U-15): expected scores, the likely loyalist, and how the shown player's colonies would fare in the war. Only worked out while the sheet is open. */

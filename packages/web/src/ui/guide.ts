@@ -77,7 +77,7 @@ function sections(): Section[] {
     ] },
     { id: 'score', title: msg('guide.scoring'), items: [
       msg('guide.patriot_per', { patriotColony: s.score.patriotColony, vp: ic('vp'), perBell: s.score.perBell, bellsPerPoint: s.score.bellsPerPoint, bells: ic('bells') }),
-      msg('guide.everybody_1', { vp: ic('vp'), agentsPerPoint: s.score.agentsPerPoint, goldPerPoint: s.score.goldPerPoint, gold: ic('gold'), building: s.score.building, fathers: s.score.father }),
+      msg('guide.everybody_1', { vp: ic('vp'), agentsPerPoint: s.score.agentsPerPoint, goldPerPoint: s.score.goldPerPoint, gold: ic('gold'), crossesPerPoint: s.score.crossesPerPoint, crosses: ic('crosses'), building: s.score.building, fathers: s.score.father }),
       msg('guide.ties_go'),
     ] },
     { id: 'icons', title: msg('guide.icons'), items: [

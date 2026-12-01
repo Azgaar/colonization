@@ -11,11 +11,39 @@ export interface Forecast {
   progress: number;
 }
 
+/** Card strengths depend only on the rules, so they are worked out once per ruleset. */
+const powers = new WeakMap<object, Map<string, number>>();
 export function cardPower(s: State, card: string) {
-  let inf = 0, ship = 0;
   if (card === '?') return 0.6;
-  for (const m of s.def.agents[card].mods) if (m.mod === 'combat' && !m.vs && !m.terrain) { if (m.token === 'infantry') inf += m.add; else ship += m.add; }
-  return Math.max(inf, ship);
+  let known = powers.get(s.def);
+  if (!known) powers.set(s.def, (known = new Map()));
+  let v = known.get(card);
+  if (v === undefined) {
+    let inf = 0, ship = 0;
+    for (const m of s.def.agents[card].mods) if (m.mod === 'combat' && !m.vs && !m.terrain) { if (m.token === 'infantry') inf += m.add; else ship += m.add; }
+    known.set(card, (v = Math.max(inf, ship)));
+  }
+  return v;
+}
+
+/** What every forecast of one position shares. Bots never change the state while they decide, and each decision gets a new
+ * `collections` array, so the parts are kept by that array: a decision asks for many forecasts, and they are worked out once. */
+interface Parts { power: number[]; civ: number[]; allies: number[]; defence: number[]; parties: Map<number | null, Map<number, number>>; plain: Map<string, Forecast> }
+const shared = new WeakMap<string[][], Parts>();
+function parts(s: State, collections: string[][]): Parts {
+  let x = shared.get(collections);
+  if (!x) {
+    const set = s.def.settings;
+    x = {
+      power: s.players.map((_, q) => (collections[q] ?? []).reduce((k, c) => k + cardPower(s, c), 0)),
+      civ: s.players.map((_, q) => (collections[q] ?? []).filter((c) => c !== '?' && !util.isMilitary(s, c)).length),
+      allies: s.players.map((_, q) => s.settlements.filter((z) => z.alive && z.ally === q).length * set.war.allyCubes),
+      defence: s.players.map((_, q) => buildingDefence(s, q).reduce((k, b) => k + b.value, 0)),
+      parties: new Map(), plain: new Map(),
+    };
+    shared.set(collections, x);
+  }
+  return x;
 }
 
 /** Who would side with the King, seen from a player that does or does not want to. */
@@ -33,39 +61,50 @@ const NOISE = [-4, -2, 0, 2, 4];
  * `rounds` is how many more rounds are expected before the war.
  */
 export function outlook(s: State, collections: string[][], p: number, loyalist: number | null, rounds: number, o: Change = {}): Forecast {
+  // The forecast as things stand is asked for many times in one decision; changed ones are worked out each time.
+  for (const _ in o) return forecastOf(s, collections, p, loyalist, rounds, o);
+  const plain = parts(s, collections).plain, key = `${p}|${loyalist}|${rounds}`;
+  let f = plain.get(key);
+  if (!f) plain.set(key, (f = forecastOf(s, collections, p, loyalist, rounds, o)));
+  return f;
+}
+function forecastOf(s: State, collections: string[][], p: number, loyalist: number | null, rounds: number, o: Change): Forecast {
   const set = s.def.settings, pl = s.players[p], n = s.players.length;
   const mine = s.colonies.filter((c) => c.owner === p);
   const rate = Math.max(n * 0.7, s.ref / Math.max(1, s.round));
   const hostile = set.war.nativeWarPath ? 0 : s.settlements.reduce((k, z) => k + (z.alive && s.hostility[z.tribe] >= set.war.hostileFrom ? set.war.hostileCubes : 0), 0);
   const pool = Math.max(0, s.ref + hostile + (o.ref ?? 0) + rate * rounds);
   const targets = s.colonies.filter((c) => c.owner !== loyalist).length + (o.colony !== undefined && p !== loyalist ? 1 : 0);
-  const power = (q: number) => (collections[q] ?? []).reduce((k, c) => k + cardPower(s, c), 0);
+  const known = parts(s, collections), power = (q: number) => known.power[q];
   const cubes = pool / Math.max(1, targets);
   const gold = Math.max(0, pl.gold + (o.gold ?? 0));
 
   if (p === loyalist) {
     // Braves fight for the loyalist too (DD-123).
-    const army = power(p) + s.settlements.filter((z) => z.alive && z.ally === p).length * set.war.allyCubes + (o.strength ?? 0) + rounds;
+    const army = power(p) + known.allies[p] + (o.strength ?? 0) + rounds;
     const taken = targets ? Math.min(targets, army / Math.max(1, cubes * set.war.refStrength)) * 0.6 : 0;
     const own = mine.length + (o.colony !== undefined ? 1 : 0);
     // The patriots may spare about a third of their strength against the loyalist's colonies.
     const spare = s.players.reduce((k, _, q) => k + (q === p ? 0 : power(q)), 0) * 0.3;
-    const each = set.war.baseDefence + 1 + buildingDefence(s, p).reduce((k, b) => k + b.value, 0);
+    const each = set.war.baseDefence + 1 + known.defence[p];
     const kept = own ? own * holdChance(spare / own - each) : 0;
     return { points: set.score.loyalistColony * (kept + taken), qualifies: own > 0 ? 1 : Math.min(1, taken), progress: own > 0 ? 1 : 0 };
   }
   const per = set.score.patriotColony + util.mods(s, p, 'pointsPerPatriotColony').reduce((k, m) => k + m.value, 0);
   const foe = loyalist === null ? 0 : power(loyalist) * 0.6;
-  const build = buildingDefence(s, p).reduce((k, b) => k + b.value, 0) + (o.defence ?? 0);
+  const build = known.defence[p] + (o.defence ?? 0);
   const base = mine.map((c) => set.war.baseDefence + s.def.terrain[s.map.terrain[c.cell]!].defence + build);
   if (o.colony !== undefined) base.push(set.war.baseDefence + build + o.colony);
   // War-path: the warriors of hostile settlements come on top at the colony nearest to them.
-  const parties = set.war.nativeWarPath ? warParties(s, loyalist, o.natives) : null;
+  let parties: Map<number, number> | null = null;
+  if (set.war.nativeWarPath) {
+    if (o.natives) parties = warParties(s, loyalist, o.natives);
+    else if (!(parties = known.parties.get(loyalist) ?? null)) known.parties.set(loyalist, (parties = warParties(s, loyalist)));
+  }
   const party = mine.map((c) => (parties?.get(c.cell) ?? 0) * set.war.refStrength);
   if (o.colony !== undefined) party.push(0);
   if (!base.length) return { points: 0, qualifies: 0, progress: 0 };
-  const civ = (collections[p] ?? []).filter((c) => c !== '?' && !util.isMilitary(s, c)).length;
-  const allies = s.settlements.filter((z) => z.alive && z.ally === p).length * set.war.allyCubes;
+  const civ = known.civ[p], allies = known.allies[p];
   // Only the strength a player has now: counting on more to come made bots wait for an army they never raised (2.5 🗡️ at the war, on average, against about 7 cubes a colony).
   const free = power(p) + allies + util.mods(s, p, 'freeMilitia').reduce((k, m) => k + m.value, 0) + (o.strength ?? 0) + 1;
   const paid = Math.floor(gold / set.war.mercenaryGold) + Math.min(civ, pl.bells) * 0.6;
@@ -95,7 +134,7 @@ export function outlook(s: State, collections: string[][], p: number, loyalist: 
   // A share of the loyalist's colonies, taken with what this player can spare, split with the other patriots.
   let raid = 0;
   if (loyalist !== null) {
-    const theirs = s.colonies.filter((c) => c.owner === loyalist).length, each = set.war.baseDefence + 1 + buildingDefence(s, loyalist).reduce((k, b) => k + b.value, 0);
+    const theirs = s.colonies.filter((c) => c.owner === loyalist).length, each = set.war.baseDefence + 1 + known.defence[loyalist];
     raid = theirs * (1 - holdChance(power(p) * 0.4 - each)) * per / Math.max(1, n - 2);
   }
   return { points: points / NOISE.length + raid * 0.5, qualifies: qualifies / NOISE.length, progress };

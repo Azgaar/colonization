@@ -1,13 +1,15 @@
 /** One simulated game from a plain description. Pure: runs the same in Node, in worker threads and in the browser. */
 import { compileRuleset, flattenRuleset, gameData, rulesets, type GameDef, type Override, type Ruleset } from '@col/data';
-import { botForLevel, goalBot, LEVELS, PERSONALITIES, randomBot, searchBot, type Bot, type Level, type Personality, type Weights } from '@col/bots';
+import { adaptiveBot, botForLevel, goalBot, LEVELS, PERSONALITIES, randomBot, searchBot, type AdaptOptions, type Bot, type Level, type Personality, type Weights } from '@col/bots';
 import { playGame } from './play.ts';
 import { record, watch, type GameRecord } from './record.ts';
 
 export type BotSpec = { kind: 'random' | 'eager' } | { kind: 'goal'; name: string; weights?: Partial<Weights>; personality?: Personality }
   | { kind: 'search'; name: string; iterations?: number; ms?: number; horizon?: number; width?: number; weights?: Partial<Weights>; personality?: Personality }
   /** A difficulty level as players meet it, counting samples only (no clock) so that batches repeat. */
-  | { kind: 'level'; name: string; level: Level; personality?: Personality };
+  | { kind: 'level'; name: string; level: Level; personality?: Personality }
+  /** A goal bot that chooses its strategy from the game (DD-175). */
+  | { kind: 'adaptive'; name: string; adapt?: AdaptOptions };
 /** `rules` carries a ruleset that is not built in (one made in the browser's rules editor), flattened onto its base; `ruleset` names it. */
 export interface GameSpec { seed: string; nations: string[]; bots: BotSpec[]; ruleset?: string; rules?: Ruleset; changes?: Override['set'] }
 
@@ -16,6 +18,7 @@ const weightsOf = (b: { weights?: Partial<Weights>; personality?: Personality })
 export const makeBot = (b: BotSpec, seed: string): Bot =>
   b.kind === 'level' ? Object.assign(botForLevel(b.level, seed, b.personality, LEVELS[b.level].search ? { iterations: LEVELS[b.level].search!.iterations } : undefined), { name: b.name })
     : b.kind === 'goal' ? goalBot(seed, weightsOf(b), b.name)
+    : b.kind === 'adaptive' ? adaptiveBot(seed, { ...b.adapt, name: b.name })
     : b.kind === 'search' ? searchBot(seed, { name: b.name, weights: weightsOf(b), iterations: b.iterations ?? (b.ms === undefined ? 100 : undefined), ms: b.ms, horizon: b.horizon, width: b.width })
       : randomBot(seed, b.kind === 'eager');
 
