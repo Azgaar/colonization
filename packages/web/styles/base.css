@@ -1,65 +1,342 @@
 /* Fonts, colours, and pieces used everywhere: emblems, the dragged agent, the bubble and list of options, dice, strength bars. */
 @import url("https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700;800&family=Alegreya+Sans:wght@400;500;700;800&family=Cormorant+SC:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap");
-:root { --deep:#0f3436; --deep2:#174a4a; --bone:#f7f1e1; --ink:#1c2a2a; --scarlet:#c94a36; --ochre:#edb443; --hot:#fff08a; --sc:"Alegreya SC",Georgia,serif; --ui:"Alegreya Sans","Gill Sans",sans-serif; --glass:#0f3436eb }
-* { box-sizing:border-box }
-html,body { height:100%;margin:0 }
-body { background:#12466a;color:var(--bone);font:500 17px/1.25 var(--ui);overflow:hidden;user-select:none }
-button { font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left }
-:focus-visible { outline:3px solid var(--ochre);outline-offset:2px }
-h2,h3,h4 { font-family:var(--sc);margin:0;font-weight:700 }
-.ic { vertical-align:-.22em;flex:none }
-.dim { opacity:.7 }
-small { font-size:.82em }
-img { -webkit-user-drag:none }
-.map-stage { overflow:hidden;cursor:grab;touch-action:none;background:#0f4468 }
-.map-inner,.map-over { position:absolute;transform-origin:0 0;width:1024px;height:1024px }
-.map-inner>canvas,.map-inner>svg,.map-over>canvas { position:absolute;inset:0;width:100%;height:100% }
-.marks { overflow:visible }
-.marks text { font-family:var(--ui) }
-body.lift .map-stage { cursor:default }
-/* A nation's badge (emblem.ts): an SVG that draws its own disc, rim and emblem at any size. */
-.em { flex:none;display:inline-block;vertical-align:middle;border-radius:50%;box-shadow:0 2px 6px #0008 }
-/* A nation's name (Places.name): its badge sized to the text, then the name, kept on one line. */
-.nat { white-space:nowrap }
-.nat>.em { width:1.15em;height:1.15em;margin-right:.25em;vertical-align:-.22em;box-shadow:0 1px 2px #0006 }
-.ghost { position:fixed;z-index:60;width:78px;height:78px;border-radius:50%;overflow:hidden;border:4px solid var(--hot);transform:translate(-50%,-58%);pointer-events:none;box-shadow:0 9px 24px #000b;background:var(--bone) }
-.ghost img { width:100%;height:150%;object-fit:cover;object-position:50% 0 }
-.kb { position:fixed;z-index:61;transform:translate(-50%,-100%);background:var(--bone);color:var(--ink);border-radius:12px;padding:7px 14px;font-size:17.5px;pointer-events:none;white-space:nowrap;box-shadow:0 6px 20px #000a }
-.kb[hidden] { display:none }
-.kb.ch { display:grid;grid-template-columns:64px auto;column-gap:12px;align-items:center;padding:6px 16px 6px 6px;text-align:left }
-.kb.ch[hidden] { display:none }
-.kb.ch img { grid-row:1/3;width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:50% 22%;border:3px solid #8d251b }
-.kb.ch i { font:700 17px/1 var(--sc);align-self:end }
-.kb b { font:800 18px var(--sc) }
-.kp { position:fixed;z-index:62;display:flex;flex-wrap:wrap;gap:9px;justify-content:center;width:max-content;max-width:min(720px,94vw);background:#0b2b33f2;border-radius:18px;padding:12px;box-shadow:0 12px 40px #000c }
-.kp[hidden] { display:none }
-.kp button { background:var(--bone);color:var(--ink);border-radius:12px;overflow:hidden;min-width:108px;padding:9px 12px;text-align:center }
-.kp button.im { padding:0 0 8px;width:124px }
-.kp img { width:100%;height:76px;object-fit:cover;display:block;margin-bottom:6px }
-.kp img.por { height:104px;object-position:50% 8% }
-.kp b { display:block;font:800 16px/1.05 var(--sc) }
-.kp span { font-weight:800 }
-.kp button:hover { outline:4px solid var(--hot) }
-.placed { display:inline-block;width:30px;height:30px;border-radius:50%;overflow:hidden;border:2.5px solid var(--bone);background:var(--bone) }
-.placed img { width:100%;height:150%;object-fit:cover;object-position:50% 0 }
-.yes { font-weight:800;color:inherit }
-.no { opacity:.75;font-size:.9em }
-.dice { display:inline-flex;gap:3px }
-.dice i { font-style:normal;width:21px;height:21px;border-radius:5px;background:var(--bone);color:var(--ink);text-align:center;font-weight:800;line-height:21px;font-size:14.5px }
-.dice .hit { background:var(--scarlet);color:#fff }
-[data-agent] { touch-action:none;cursor:grab }
-@media(prefers-reduced-motion:reduce) {
-  * { transition:none!important;animation:none!important }
+:root {
+  --deep: #0f3436;
+  --deep2: #174a4a;
+  --bone: #f7f1e1;
+  --ink: #1c2a2a;
+  --scarlet: #c94a36;
+  --ochre: #edb443;
+  --hot: #fff08a;
+  --sc: "Alegreya SC", Georgia, serif;
+  --ui: "Alegreya Sans", "Gill Sans", sans-serif;
+  --glass: #0f3436eb;
 }
-.fb { display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center }
-.fb b { font:800 28px/1 var(--sc);text-align:right }
-.fparts { display:flex;gap:2px;height:30px;min-width:0 }
-.fparts i { font-style:normal;background:#3d7d6a;border-radius:5px;padding:5px 8px;white-space:nowrap;overflow:hidden;min-width:0;font-size:14.5px }
-.fparts em { font-style:normal;font-weight:800 }
-.fb.atk i { background:#a53e2d }
-.tap-tip { position:fixed;z-index:95;transform:translate(-50%,-100%);max-width:min(320px,calc(100vw - 24px));background:var(--bone);color:var(--ink);border-radius:12px;padding:8px 14px;font-size:15px;line-height:1.3;pointer-events:none;box-shadow:0 6px 20px #000a }
-.tap-tip[hidden] { display:none }
-.tap-tip.below { transform:translateX(-50%) }
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: #12466a;
+  color: var(--bone);
+  font: 500 17px/1.25 var(--ui);
+  overflow: hidden;
+  user-select: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+:focus-visible {
+  outline: 3px solid var(--ochre);
+  outline-offset: 2px;
+}
+h2,
+h3,
+h4 {
+  font-family: var(--sc);
+  margin: 0;
+  font-weight: 700;
+}
+.ic {
+  vertical-align: -0.22em;
+  margin-left: -0.15em;
+  flex: none;
+}
+.dim {
+  opacity: 0.7;
+}
+small {
+  font-size: 0.82em;
+}
+img {
+  -webkit-user-drag: none;
+}
+.map-stage {
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  background: #0f4468;
+}
+.map-inner,
+.map-over {
+  position: absolute;
+  transform-origin: 0 0;
+  width: 1024px;
+  height: 1024px;
+}
+.map-inner > canvas,
+.map-inner > svg,
+.map-over > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.marks {
+  overflow: visible;
+}
+.marks text {
+  font-family: var(--ui);
+}
+body.lift .map-stage {
+  cursor: default;
+}
+/* A nation's badge (emblem.ts): an SVG that draws its own disc, rim and emblem at any size. */
+.em {
+  flex: none;
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #0008;
+}
+/* A nation's name (Places.name): its badge sized to the text, then the name, kept on one line. */
+.nat {
+  white-space: nowrap;
+}
+.nat > .em {
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.2em;
+  vertical-align: -0.22em;
+  box-shadow: 0 1px 2px #0006;
+}
+.ghost {
+  position: fixed;
+  z-index: 60;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid var(--hot);
+  transform: translate(-50%, -58%);
+  pointer-events: none;
+  box-shadow: 0 9px 24px #000b;
+  background: var(--bone);
+}
+.ghost img {
+  width: 100%;
+  height: 150%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.kb {
+  position: fixed;
+  z-index: 61;
+  transform: translate(-50%, -100%);
+  background: var(--bone);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 7px 14px;
+  font-size: 17.5px;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px #000a;
+}
+.kb[hidden] {
+  display: none;
+}
+.kb.ch {
+  display: grid;
+  grid-template-columns: 64px auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 6px 16px 6px 6px;
+  text-align: left;
+}
+.kb.ch[hidden] {
+  display: none;
+}
+.kb.ch img {
+  grid-row: 1/3;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  border: 3px solid #8d251b;
+}
+.kb.ch i {
+  font: 700 17px/1 var(--sc);
+  align-self: end;
+}
+.kb b {
+  font: 800 18px var(--sc);
+}
+.kp {
+  position: fixed;
+  z-index: 62;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  justify-content: center;
+  width: max-content;
+  max-width: min(720px, 94vw);
+  background: #0b2b33f2;
+  border-radius: 18px;
+  padding: 12px;
+  box-shadow: 0 12px 40px #000c;
+}
+.kp[hidden] {
+  display: none;
+}
+.kp button {
+  background: var(--bone);
+  color: var(--ink);
+  border-radius: 12px;
+  overflow: hidden;
+  min-width: 108px;
+  padding: 9px 12px;
+  text-align: center;
+}
+.kp button.im {
+  padding: 0 0 8px;
+  width: 124px;
+}
+.kp img {
+  width: 100%;
+  height: 76px;
+  object-fit: cover;
+  display: block;
+  margin-bottom: 6px;
+}
+.kp img.por {
+  height: 104px;
+  object-position: 50% 8%;
+}
+.kp b {
+  display: block;
+  font: 800 16px/1.05 var(--sc);
+}
+.kp span {
+  font-weight: 800;
+}
+.kp button:hover {
+  outline: 4px solid var(--hot);
+}
+.placed {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid var(--bone);
+  background: var(--bone);
+}
+.placed img {
+  width: 100%;
+  height: 150%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.yes {
+  color: inherit;
+}
+.no {
+  opacity: 0.75;
+  font-size: 0.9em;
+}
+.dice {
+  display: inline-flex;
+  gap: 3px;
+}
+.dice i {
+  font-style: normal;
+  width: 21px;
+  height: 21px;
+  border-radius: 5px;
+  background: var(--bone);
+  color: var(--ink);
+  text-align: center;
+  font-weight: 800;
+  line-height: 21px;
+  font-size: 14.5px;
+}
+.dice .hit {
+  background: var(--scarlet);
+  color: #fff;
+}
+[data-agent] {
+  touch-action: none;
+  cursor: grab;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.fb {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.fb b {
+  font: 800 28px/1 var(--sc);
+  text-align: right;
+}
+.fparts {
+  display: flex;
+  gap: 2px;
+  height: 30px;
+  min-width: 0;
+}
+.fparts i {
+  font-style: normal;
+  background: #3d7d6a;
+  border-radius: 5px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
+  font-size: 14.5px;
+}
+.fparts em {
+  font-style: normal;
+  font-weight: 800;
+}
+.fb.atk i {
+  background: #a53e2d;
+}
+.tap-tip {
+  position: fixed;
+  z-index: 95;
+  transform: translate(-50%, -100%);
+  max-width: min(320px, calc(100vw - 24px));
+  background: var(--bone);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 15px;
+  line-height: 1.3;
+  pointer-events: none;
+  box-shadow: 0 6px 20px #000a;
+}
+.tap-tip[hidden] {
+  display: none;
+}
+.tap-tip.below {
+  transform: translateX(-50%);
+}
 /* On a touch screen only the map pinches: a pinch or a double tap anywhere else would zoom the whole page (and iOS ignores the viewport's limits). */
-@media (pointer:coarse) { html { touch-action:pan-x pan-y } }
-html { -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100% }
+@media (pointer: coarse) {
+  html {
+    touch-action: pan-x pan-y;
+  }
+}
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}

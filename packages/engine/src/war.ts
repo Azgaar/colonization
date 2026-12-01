@@ -63,10 +63,9 @@ export function warParties(s: State, loyalist: number | null, o: { hostility?: (
   }
   return out;
 }
-/** Whether the two least rebellious players tie on 🔔, ✝️ and 🟡 alike, so that only the turn order would tell them apart (W-2). */
+/** Whether the two least rebellious players tie on 🔔: then nobody is the loyalist (W-2, DD-179). ✝️ and 🟡 no longer break the tie. */
 export function loyalistTie(s: State, order = rebelOrder(s)): boolean {
-  const a = s.players[order.at(-1)!], b = s.players[order.at(-2)!];
-  return a.bells === b.bells && a.crosses === b.crosses && a.gold === b.gold;
+  return s.players[order.at(-1)!].bells === s.players[order.at(-2)!].bells;
 }
 
 task('warStart', (s, t) => {

@@ -12,17 +12,28 @@
 .tsc.up { top:-6px }
 .tsc.down { bottom:4px }
 .tsc span:empty { display:none }
-.toast { display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;text-align:left;background:#0f3436f2;border-left:5px solid #f7f1e166;border-radius:13px;padding:8px 14px 8px 9px;margin-bottom:8px;box-shadow:0 8px 24px #0008;pointer-events:auto;opacity:0;transform:translateX(40px);transition:opacity .28s,transform .28s,margin .28s;line-height:1.2 }
+/* The shadow stays inside the list's padding, so the scrolling list never cuts it into a hard edge. */
+.toast { position:relative;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;background:#0f3436f2;border:0;border-radius:12px;padding:5px 12px 5px 14px;margin-bottom:6px;box-shadow:0 6px 12px -4px #000a;pointer-events:auto;opacity:0;transform:translateX(40px);transition:opacity .28s,transform .28s,margin .28s;line-height:1.12 }
 .toast.on { opacity:1;transform:none }
 .toast:hover { background:#164246f7 }
-.toast.good { border-left-color:#8fd39a }
-.toast.bad { border-left-color:#ff8a73 }
-.toast .pc { position:relative;display:block;width:46px;height:46px }
-.toast .pc>img { width:46px;height:46px;border-radius:11px;object-fit:cover;object-position:50% 8%;display:block }
+/* The tone: a thin bar set in from the left edge, lit for good and bad news. */
+.toast::before { content:'';position:absolute;left:5px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--edge,#f7f1e140) }
+.toast.good { --edge:#8fd39a }
+.toast.bad { --edge:#ff8a73 }
+.toast.good::before,.toast.bad::before { box-shadow:0 0 6px var(--edge) }
+.toast .pc { position:relative;display:block;width:40px;height:40px }
+.toast .pc>img { width:40px;height:40px;border-radius:10px;object-fit:cover;object-position:50% 8%;display:block }
 .toast .pc>img+.em { position:absolute;right:-7px;bottom:-6px }
+/* No picture: a sign in its place, the nation's emblem or the round's dial. */
+.toast .pc.mk>svg { display:block;width:100%;height:100% }
+/* One line: the new round. */
+.toast.slim { padding-top:4px;padding-bottom:4px }
+.toast.slim::before { top:8px;bottom:8px }
+.toast.slim .pc { width:28px;height:28px }
+.toast.slim .tt>b { margin:0;white-space:nowrap }
 .toast .tt { display:block;min-width:0;font-size:16.500px }
-.toast .tt>b { display:block;font:800 16.500px/1.1 var(--sc);margin-bottom:1px }
-.toast small { display:block;opacity:.85;font-size:14.500px;margin-top:2px }
+.toast .tt>b { display:block;font:800 16.500px/1.1 var(--sc);margin-bottom:0 }
+.toast small { display:block;opacity:.85;font-size:14.500px;margin-top:1px }
 .toast .fb { grid-template-columns:26px 1fr;gap:6px;margin-top:3px }
 .toast .fb b { font-size:17px }
 .toast .fparts { height:21px }
@@ -31,3 +42,5 @@
 .toast .dice i { width:18px;height:18px;line-height:18px;font-size:12.500px }
 /* A fight or the muster on screen covers the notices' corner: they wait under it until it closes. */
 body:has(.step .siege) .toasts { visibility:hidden }
+/* An agent in hand opens the Europe panel in the notices' corner: they wait until it is put down. */
+body.lift .toasts { visibility:hidden }

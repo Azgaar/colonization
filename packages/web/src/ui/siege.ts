@@ -3,7 +3,6 @@ import type { Explained, Part } from '@col/engine';
 import { art, cap, cellName, colonyAt, colonyName, D, me, pick, t } from '../data.ts';
 import { seal } from '../emblem.ts';
 import { icon } from '../icons.ts';
-import { Sprite } from '../map/sprites.ts';
 import { Places } from '../places.ts';
 import type { Snapshot } from '../view.ts';
 import { name, part } from './kit.ts';
@@ -90,7 +89,7 @@ export function holds(x: { counter?: boolean }, atk: number, def: number, hidA: 
 }
 
 /** A redcoat: one soldier of the Royal Army, a red cube on the table. */
-const SOLDIER = (s: number) => `<svg viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true">${Sprite.redcoat()}</svg>`;
+const SOLDIER = (s: number) => icon('redcoat', s);
 /** The King's redcoats as little figures: up to `most` of them, then how many in all. */
 export const men = (n: number, most = 12) => `<span class="wmen">${SOLDIER(26).repeat(Math.min(n, most))}${n > most ? `<em>×${n}</em>` : ''}</span>`;
 /** The redcoats sent to a colony: a few figures and how many. */

@@ -2,7 +2,7 @@
 /* One unit for the title screen's left column: 1px at 1600×900, growing and shrinking with the smaller side, so it keeps its proportions. */
 .title { position:fixed;inset:0;z-index:40;color:var(--bone);overflow:hidden;--u:max(.7px,min(.0625vw,.1111vh));--left:calc(96 * var(--u)) }
 .title[hidden] { display:none }
-body.titled .vig,body.titled .top,body.titled .hand,body.titled .door,body.titled #heaps,body.titled .side,body.titled .acts,body.titled .fan,body.titled .peek,body.titled .toasts,body.titled .step,body.titled .look,body.titled .kb,body.titled .kp,body.titled #menu,body.titled .sheet,body.titled .kingbox,body.titled .warbox,body.titled .shade,body.titled .scene { display:none!important }
+body.titled .vig,body.titled .top,body.titled .hand,body.titled .door,body.titled #heaps,body.titled .side,body.titled .acts,body.titled .fan,body.titled .toasts,body.titled .step,body.titled .look,body.titled .kb,body.titled .kp,body.titled #menu,body.titled .sheet,body.titled .kingbox,body.titled .warbox,body.titled .shade,body.titled .scene { display:none!important }
 /* the veil: deep water from the left, where the menu stands, opening onto the map */
 /* A soft shade only where the words stand, and a warm morning light over the sea. */
 /* The Europe border is for play: on the title screen the ocean simply goes on. */
@@ -114,6 +114,7 @@ body.loading .brand.enter,body.loading .menu-t.enter { animation-play-state:paus
 .table h4 { font:800 16px var(--sc);color:var(--ochre);margin:0 0 8px }
 .table .col h4:not(:first-child) { margin-top:12px }
 .table .note { font-size:14px;opacity:.7;margin:8px 0 0 }
+.table .note:empty { display:none }
 /* Room for four rivals whatever their number, so that the screen does not move when the number of players changes. */
 .rivals { display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(4,36px);gap:6px }
 .rivals h4 { margin:0 }
@@ -124,6 +125,7 @@ body.loading .brand.enter,body.loading .menu-t.enter { animation-play-state:paus
 .seed { display:flex;gap:6px }
 .seed input { flex:1 }
 .seed button { width:40px;border-radius:10px;background:#ffffff14;display:grid;place-items:center;color:var(--bone) }
+.seed button .ic { margin:0;vertical-align:0 }
 .sail { align-self:stretch;min-width:200px;padding:0 30px;border-radius:18px;background:linear-gradient(180deg,#f9e7b5,#e3b24e);color:#3a2408;box-shadow:0 10px 30px #e3b24e44,inset 0 -3px 0 #0002;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .2s,box-shadow .2s }
 .sail span { font:800 30px/1 var(--sc) }
 .sail small { font:700 15px var(--sc);opacity:.7;margin-top:4px }

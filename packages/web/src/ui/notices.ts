@@ -5,7 +5,7 @@ import { icon } from '../icons.ts';
 import { Places } from '../places.ts';
 import { Sim, type Entry } from '../sim.ts';
 import { X } from '../state.ts';
-import { bar, dice, name } from './kit.ts';
+import { bar, dial, dice, name } from './kit.ts';
 import { doing, foe } from './news.ts';
 import { Toast, type Notice } from './toasts.ts';
 
@@ -49,13 +49,15 @@ export function lines(l: Entry[]) {
   return { by, tribes, ref };
 }
 
+/** A nation's emblem, in place of a picture. */
+const em = (p: number) => Places.em(p, 40);
 /** The year a round is played in. */
 export const year = (n: number) => D.settings.rounds.firstYear + (n - 1) * D.settings.rounds.yearStep;
 /** A new turn begins: an agent played, a pass, or crosses spent to recruit before playing. */
 const turnStart = (x: Entry, cur: Part | null) => x.e === 'play' || x.e === 'pass'
   || (x.e === 'crosses' && x.why === 'recruit' && !(cur?.kind === 'turn' && cur.p === x.p && cur.l[0]?.e === 'play' && cur.l[0].a === 'recruit'));
-/** Is this stretch still going on (the last one of the log)? */
-const going = (k: Part['kind'], live: Live) => (k === 'turn' ? live.pending !== null && live.pending !== 'turn' : k === 'event' ? live.event : live.pending === 'tax');
+/** Is this stretch still going on (the last one of the log)? A raid after the event card (natives stirring) is still the event's: what it takes is told with it, once paid. */
+const going = (k: Part['kind'], live: Live) => (k === 'turn' ? live.pending !== null && live.pending !== 'turn' : k === 'event' ? live.event || live.pending === 'raid' : live.pending === 'tax');
 
 /** Notices told at once, from one entry. */
 function single(x: Entry, at: number): Omit<Note, 'key'>[] {
@@ -64,12 +66,12 @@ function single(x: Entry, at: number): Omit<Note, 'key'>[] {
     // A fight the player was in has its own screen; the Chronicle still keeps it.
     return [{ at, pic: art.agent(x.a[0]), ms: 10000, tone: x.hits ? 'good' : 'bad', cell: x.cell, ...(x.p === me || x.defender === me ? { only: 'page' as const } : {}), html: `<b>${head}</b>${bar(x.attack, 'atk')}${bar(x.defence, 'def')}<small>${x.dice.length ? `${dice(x.dice)} ` : ''}${x.hits ? t('reports.hits', { hits: x.hits }) : t('reports.no_success')}</small>` }];
   }
-  if (x.e === 'plunder') return [{ at, tone: 'bad', html: `<b>${name(x.p!)}</b>${typeof x.from === 'number' ? t('notes.plunder', { from: name(x.from) }) : t('reports.takes')} ${icon(x.r, 18)}` }];
-  if (x.e === 'toEurope') return [{ at, html: `<b>${name(x.p!)}</b>${t(x.token)} ${t('reports.sent_europe')}` }];
-  if (x.e === 'round') return [{ at, only: 'toast', html: `<b>${t('round')} ${x.n}</b>${year(x.n)}` }];
+  if (x.e === 'plunder') return [{ at, mark: em(x.p!), tone: 'bad', html: `<b>${name(x.p!)}</b>${typeof x.from === 'number' ? t('notes.plunder', { from: name(x.from) }) : t('reports.takes')} ${icon(x.r, 18)}` }];
+  if (x.e === 'toEurope') return [{ at, mark: em(x.p!), html: `<b>${name(x.p!)}</b>${t(x.token)} ${t('reports.sent_europe')}` }];
+  if (x.e === 'round') return [{ at, only: 'toast', slim: true, mark: dial(x.n), html: `<b>${t('notes.new_round', { n: x.n, of: D.settings.rounds.max, year: year(x.n) })}</b>` }];
   if (x.e === 'war') return [{ at, pic: 'art/event/seven_years_war.webp', tone: 'bad', html: `<b>${t('war')}</b>${t('loyalist')}: ${x.loyalist === null ? t('none') : name(x.loyalist)}` }];
   // The war screen shows each siege as it is fought; the Chronicle keeps them.
-  if (x.e === 'siege') return [{ at, only: 'page', tone: x.fell ? 'bad' : 'good', cell: x.cell, html: `<b>${name(x.p!)}: ${x.fell ? t('notes.fell') : t('notes.held')}</b>${bar(x.attack, 'atk')}${bar(x.defence, 'def')}${x.dice.length ? `<small>${dice(x.dice)}</small>` : ''}` }];
+  if (x.e === 'siege') return [{ at, only: 'page', mark: em(x.p!), tone: x.fell ? 'bad' : 'good', cell: x.cell, html: `<b>${name(x.p!)}: ${x.fell ? t('notes.fell') : t('notes.held')}</b>${bar(x.attack, 'atk')}${bar(x.defence, 'def')}${x.dice.length ? `<small>${dice(x.dice)}</small>` : ''}` }];
   return [];
 }
 /** Notices told once a stretch is over. */
@@ -77,11 +79,13 @@ function whole(g: Part): Omit<Note, 'key'>[] {
   const at = g.at;
   if (g.kind === 'turn') {
     const p = g.p!, line = doing(p, g.l), play = g.l.find((x) => x.e === 'play'), spot = g.l.findLast((x) => (x.e === 'found' || x.e === 'step') && x.p === p);
-    return line ? [{ at, pic: play ? art.agent(play.card) : '', cell: spot?.cell, html: `<b>${name(p)}</b>${line}` }] : [];
+    return line ? [{ at, pic: play ? art.agent(play.card) : '', mark: em(p), cell: spot?.cell, html: `<b>${name(p)}</b>${line}` }] : [];
   }
   if (g.kind === 'tax') {
     const paid = g.l.filter((x) => x.e === 'tax');
-    return paid.length ? [{ at, pic: 'art/europe.webp', html: `<b>${t('tax')} ${paid[0].rate}${icon('gold', 16)}</b>${paid.map((x) => `${name(x.p!)} ${x.pay ? t('notes.paid') : t('notes.refused')}`).join(', ')}` }] : [];
+    // A refusal is followed in the log by the redcoats it sent.
+    const sent = (x: Entry) => { const r = g.l[g.l.indexOf(x) + 1]; return r?.e === 'ref' ? ` ${Places.plus(r.n, 'redcoat', 16)}` : ''; };
+    return paid.length ? [{ at, pic: 'art/europe.webp', html: `<b>${t('tax')} ${paid[0].rate}${icon('gold', 16)}</b>${paid.map((x) => `${name(x.p!)} ${x.pay ? t('notes.paid') : `${t('notes.refused')}${sent(x)}`}`).join(', ')}` }] : [];
   }
   const id = g.l[0].id as string | null;
   if (!id) return [];
@@ -89,7 +93,7 @@ function whole(g: Part): Omit<Note, 'key'>[] {
   const { by, tribes, ref } = lines(g.l.slice(1)), head = `<b>${pick(D.names.events[id])}</b>`, pic = `art/event/${id}.webp`, out: Omit<Note, 'key'>[] = [];
   for (const [p, xs] of by) out.push({ at, pic, html: `${head}${name(p)}: ${xs.join(', ')}` });
   for (const { v, x, p, what, lost } of tribes) out.push({ at, pic: art.tribe(v.tribe), tone: x.e === 'raid' && !x.stopped ? 'bad' : '', cell: v.cell, html: `${head}${pick(D.names.tribes[v.tribe])} ${what} ${name(p)}${lost ? ` ${lost}` : ''}` });
-  if (ref) out.push({ at, pic, tone: 'bad', html: `${head}${t('ref')} ${Places.plus(ref, 'ref', 16)}` });
+  if (ref) out.push({ at, pic, tone: 'bad', html: `${head}${t('ref')} ${Places.plus(ref, 'redcoat', 16)}` });
   // An event that did nothing is not news when it happens, but the Chronicle keeps it.
   if (!out.length) out.push({ at, pic, only: 'page', html: `${head}${t('notes.no_effect')}` });
   return out.map((n) => ({ ...n, card: true }));

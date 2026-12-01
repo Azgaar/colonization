@@ -99,7 +99,7 @@ AI opponents are the exception: they replace human players and are not a rule. S
 
 One paragraph for orientation; the rules are in [rules-spec.md](rules-spec.md).
 
-1–5 governors explore a hidden 12×12 map, found up to three colonies, and play agent cards from a personal deck. Each turn is one card and one action: move, found, attack, trade, hire, recruit Fathers, repair, produce, build, supply, exchange. Each of up to 10 rounds ends with an event and a tax that can be paid or refused. Refusal strengthens the Royal Expeditionary Force (REF, КЭК). When someone reaches 20 bells or round 10 ends, the War of Independence is resolved once: the least rebellious player joins the King, the others defend their colonies, and surviving colonies plus assets are scored.
+1–5 governors explore a hidden 12×12 map, found up to three colonies, and play agent cards from a personal deck. Each turn is one card and one action: move, found, attack, trade, hire, recruit Fathers, repair, produce, build, supply. Each of up to 10 rounds ends with an event and a tax that can be paid or refused. Refusal strengthens the Royal Expeditionary Force (REF, КЭК). When someone reaches 20 bells or round 10 ends, the War of Independence is resolved once: the least rebellious player joins the King, the others defend their colonies, and surviving colonies plus assets are scored.
 
 ## 7. Functional requirements
 

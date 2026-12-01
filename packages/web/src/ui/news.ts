@@ -60,7 +60,6 @@ export function doing(p: number, l: Entry[]): string {
     case 'shipyard': what = t('news.repaired_yard'); break;
     case 'teach': what = `${t('news.retrained')} ${agent(play.target)}`; break;
     case 'supply': what = t('news.supplied', { food: icon('food', 15) }); break;
-    case 'exchange': what = t('news.exchanged', { a: agent(play.other) }); break;
     case 'alliance': what = `${t('news.alliance')} ${tribe(play.settlement)}`; break;
     case 'preach': what = `${t('news.preached')} ${tribe(play.settlement)}`; break;
     case 'recruit': what = has('recruit').length ? `${t('news.recruited')} ${has('recruit').map((x) => agent(x.agent)).join(', ')}` : t('news.recruited_nobody'); break;

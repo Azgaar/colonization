@@ -26,7 +26,7 @@ Not in the workbook, needed by the engine: the tax track, rounds, hand size, mov
 
 ## 2. Identity and language
 
-- IDs come from `nickname`, in lower snake case (`blacksmith shop` → `blacksmith_shop`).
+- IDs come from `nickname`, in lower snake case (`town hall` → `town_hall`).
 - Russian text comes from the sheet. English names start from `nickname`; English card texts are written once and stored beside the Russian ones.
 - Cross-references by Russian name (`requires`, `starting units`) are resolved to IDs on import. An unknown name is an error.
 

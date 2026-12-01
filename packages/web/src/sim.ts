@@ -27,7 +27,7 @@ export interface Setup { nations: string[]; bots: StrategyChoice[]; ruleset: str
 /** A recorded game: what is needed to play it again choice by choice. */
 export interface Replay { ruleset: string; rulesetHash?: string; seed: string; nations: string[]; bots?: string[]; choices: Choice[] }
 
-export const NATIONS = ['french', 'english', 'spanish', 'dutch', 'portuguese', 'swedish', 'danish', 'russian', 'curonian', 'scottish'];
+export const NATIONS = ['french', 'portuguese', 'english', 'spanish', 'dutch', 'swedish', 'curonian', 'russian', 'scottish', 'danish'];
 export const PERSONALITY_NAMES = STRATEGY_CHOICES;
 /** The rulesets a new game may use: the built-in ones and the designer's own. */
 export const RULESETS = ids;

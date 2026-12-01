@@ -55,7 +55,7 @@ function shippable(x: Situation): Resource[] {
   const cost = foundCost(x.s, x.me);
   const keep: Record<string, number> = { timber: x.target ? x.s.def.buildings[x.target].timber : 0 };
   if (cost && x.colonies < x.s.def.settings.colony.max) keep[cost.resource] = Math.max(keep[cost.resource] ?? 0, cost.value);
-  if (util.has(pl, 'blacksmith_shop') && !x.last) keep.crops = 99;
+  if (util.has(pl, 'workshop') && !x.last) keep.crops = 99;
   for (const r of RESOURCES) for (let i = keep[r] ?? 0; i < pl.wh[r]; i++) out.push(r);
   return out.filter((r) => x.s.price[r] > 0).sort((a, b) => x.s.price[b] - x.s.price[a]);
 }
@@ -257,7 +257,6 @@ function scoreTurn(x: Situation): Considered[] {
       case 'customs': score = c.r ? (sellPrice(s, me, card, c.r as Resource) - 0.5) * x.gold : RESOURCES.reduce((v, r) => v + Math.max(0, sellPrice(s, me, card, r) * x.gold - x.res[r]) * pl.wh[r], 0) - 0.2; break;
       case 'smuggle': score = (s.price[c.r as Resource] - 1) * x.gold; break;
       case 'supply': score = 0.02 - (x.last ? 0 : x.res.food); break;
-      case 'exchange': score = 0.02 - 0.1; break;
       case 'gift': score = giftValue(x, c.settlement as number, (c.r ?? 'goods') as Resource); break;
       case 'preach': {
         const z = s.settlements[(c.settlement as number) - 1], h = Math.min(s.def.settings.natives.maxHostility, s.hostility[z.tribe] + 1);
@@ -336,8 +335,10 @@ function scoreMove(x: Situation, intent: Intent): Considered[] {
   if (m.token === 'infantry' && pl.inf === 'ship') goals = goals.filter((g) => g.then === 'disembark' && g.dist <= 1);
   const here = (g: Goal) => worth(g, s.def.settings.move.points) * (idOf(g) === intent.goal ? 3 : 1);
   const main = goals.reduce<Goal | null>((b, g) => (!b || here(g) > here(b) ? g : b), null);
-  // Arrived where the move was going: the next action happens there.
-  if (intent.goal?.startsWith('to Europe') && map.inEurope(s, pl.ship)) { put((c) => c.c === 'end', 99, 'arrived'); return out; }
+  // Arrived where the move was going: the next action happens there. Only a ship that sailed in this move has arrived: an intent left from an
+  // earlier move (the advisor picks the action with another bot, so the turn never cleared it) must not end a new one before it starts.
+  const full = util.mods(s, me, 'move', m.card).reduce((n, q) => n + q.add, s.def.settings.move.points);
+  if (intent.goal?.startsWith('to Europe') && m.token === 'ship' && m.points < full && map.inEurope(s, pl.ship)) { put((c) => c.c === 'end', 99, 'arrived'); return out; }
   if (main) intent.goal = idOf(main);
   for (const g of goals) {
     const score = here(g);
@@ -377,7 +378,7 @@ function scoreSmall(x: Situation, c: Choice): number {
       const r = c.r as Resource, n = c.n as number;
       if (c.c === 'unload') {
         if (r === 'timber' || r === 'food') return n * (x.res[r] - price(r) * x.gold * w.trade * 0.8);
-        return r === 'crops' && util.has(pl, 'blacksmith_shop') ? n * 0.1 : -1;
+        return r === 'crops' && util.has(pl, 'workshop') ? n * 0.1 : -1;
       }
       const ship = shippable(x).slice(0, util.holdFree(s, me)).filter((q) => q === r).length;
       return n <= ship ? n * price(r) * x.gold : -1;

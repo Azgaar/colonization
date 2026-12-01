@@ -45,13 +45,14 @@ const fought = (e: Entry) => {
     total: theirs.parts.filter((q: { label: string }) => !D.agents[q.label] && q.label !== 'cards').reduce((n: number, q: { value: number }) => n + q.value, 0) + (seen ? power(theirs, their[0]!) : 0),
     hidden: true, lines: sides(theirs.parts.filter((q: { label: string }) => !D.agents[q.label] && q.label !== 'cards')),
   });
-  const center = `<div class="slate" ${late}>${e.dice.length ? dice(e.dice) : ''}<b class="sverd ${(att ? won : !won) ? 'good' : 'bad'}">${t(word)}</b></div>${btn(t('reports.continue'), 'data-ok', 'go')}`;
+  // Continue comes with the verdict, so it is not clicked before the result is seen.
+  const center = `<div class="slate" ${late}>${e.dice.length ? dice(e.dice) : ''}<b class="sverd ${(att ? won : !won) ? 'good' : 'bad'}">${t(word)}</b>${btn(t('reports.continue'), 'data-ok', 'go')}</div>`;
   return stage(fight(e.target, e.cell, e.defender), left, my.map((k) => card(k, { w: 62, power: power(mine, k) })).join(''), center, right, their.map((k, i) => (i < seen ? card(k, { w: 62, power: power(theirs, k) }) : flip(foe, k, 62, power(theirs, k), 'turn', i - seen))).join(''));
 };
 export function results(l: Entry[]): string {
   const { by, ref } = lines(l), tribes = lines(l).tribes.map(({ v, p, what, lost }) => `<li class="tr"><img class="chf" src="${art.tribe(v.tribe)}" alt=""><span><b>${pick(D.names.tribes[v.tribe])}</b> ${what} <b class="pl">${name(p)}</b>${lost ? `<span>${lost}</span>` : ''}</span></li>`);
   const rows = [...by].map(([p, xs]) => `<li><b class="pl">${name(p)}</b><span>${xs.join(', ')}</span></li>`).join('');
-  return rows || tribes.length || ref ? `<ul class="who">${rows}${tribes.join('')}${ref ? `<li><span class="kg">${icon('king', 22)}</span><b>${t('ref')}</b><span>${Places.plus(ref, 'ref', 17)}</span></li>` : ''}</ul>` : '';
+  return rows || tribes.length || ref ? `<ul class="who">${rows}${tribes.join('')}${ref ? `<li><span class="kg">${icon('king', 22)}</span><b>${t('ref')}</b><span>${Places.plus(ref, 'redcoat', 17)}</span></li>` : ''}</ul>` : '';
 }
 /** Turn news from the engine into large cards to read. The short notices are told apart (notices.ts). */
 export function report(l: Entry[]) {

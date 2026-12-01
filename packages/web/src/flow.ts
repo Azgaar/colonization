@@ -6,17 +6,17 @@ import { Board } from './map/board.ts';
 import { paint } from './paint.ts';
 import { Places } from './places.ts';
 import { Sim, type Opt } from './sim.ts';
-import { S, U, X } from './state.ts';
+import { S, X } from './state.ts';
 import { paintStep } from './ui/decisions.ts';
 import { report } from './ui/reports.ts';
 import { tell } from './ui/notices.ts';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** The fields of an option that the engine takes with each action. */
-const KEEP: Record<string, string[]> = { produce: ['cell', 'icon'], docks: ['cell'], work: ['building'], build: ['building'], customs: ['r'], smuggle: ['r'], exchange: ['other'], teach: ['building', 'target', 'from'], attack: ['token', 'mode', 'cell'], gift: ['settlement', 'r'], preach: ['settlement'], alliance: ['settlement'], recruit: ['n'] };
+const KEEP: Record<string, string[]> = { produce: ['cell', 'icon'], docks: ['cell'], work: ['building'], build: ['building'], customs: ['r'], smuggle: ['r'], teach: ['building', 'target', 'from'], attack: ['token', 'mode', 'cell'], gift: ['settlement', 'r'], preach: ['settlement'], alliance: ['settlement'], recruit: ['n'] };
 const clean = (o: Opt): Choice => { const keep = (KEEP[o.a] || []).filter((k) => o[k] !== undefined); return { c: 'play', card: o.card, a: o.a, ...Object.fromEntries(keep.map((k) => [k, o[k]])) }; };
 export async function commit(o: Opt, space: string) {
   if (Sim.busy) return;
-  Sim.mark(); S.card = S.over = S.pickAt = null; U.peek = null; bub().hidden = true;
+  Sim.mark(); S.card = S.over = S.pickAt = null; bub().hidden = true;
   Sim.placed.push({ card: o.card, space: o.path ? `cell:${o.cell}` : space });
   Sim.apply(clean(o));
   if (o.a === 'hire') Sim.apply(o.refresh ? { c: 'refresh' } : { c: 'buy', agent: o.agent });

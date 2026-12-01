@@ -78,7 +78,8 @@ export type Node =
   | { n: 'freeBuilding'; options: string[] }
   | { n: 'convertCrosses'; max: number }
   | { n: 'cheapestFather' }
-  | { n: 'replaceAgents'; agent: string }
+  /** Swap each such agent in the player's pool for the top agent of the agent deck; `bells` for each swap. */
+  | { n: 'replaceAgents'; agent: string; bells?: number }
   /** Damage rivals' ships that are not in Europe: one chosen rival, or every rival away. */
   | { n: 'damageShips'; amount: number; who: 'one' | 'away' }
   /** The player's next colony costs nothing. */

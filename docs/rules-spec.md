@@ -65,7 +65,7 @@ Resources, as cube colour (icon): food blue 🟦 (fish 🐟), timber brown 🟫 
 | ID | Rule |
 |---|---|
 | P-1 | Any agent allows any standard action and applies its bonus where relevant |
-| P-2 | Criminal and slave may only produce. They may be added as support in battle, 1 strength each (C-3) **[A]**. **[D]** They may also be spent in exchange or on card costs |
+| P-2 | Criminal and slave may only produce. They may be added as support in battle, 1 strength each (C-3) **[A]**. **[D]** They may also be spent on card costs |
 | P-3 | The played card goes to the discard after the action |
 | P-4 | A player's collection never falls below 4 agents through removal effects; removal stops there |
 
@@ -146,7 +146,6 @@ Require the player's ship on a Europe cell.
 | R-10 | **[A]** **School and university** (DD-75): the agent played there leaves the player's collection (as a removed card, B-10) and is replaced, in the discard, by any profession the building teaches, taken, at the player's choice, from the agent deck (then shuffled), the common discard or the pier. School: any agent, criminals and slaves included; teaches 📖 professions. University: agents with 📖 or more; teaches 🎓 professions. Never a nation's or a native profession. No card other than the one played is spent (was: the played 📖/🎓 agent taught its own profession to another card in hand) |
 | R-11 | **Custom house:** sell from the warehouse as at the Europe market (A-1): any resources, any amounts, trader bonus included, demand counted after the sale (DD-100) |
 | R-12 | **Supply:** spend 1 food, draw 1 card. A swap, not a gain **[A]** (DD-57) |
-| R-13 | **Exchange:** discard 2 cards, the played one included **[D]**, draw 1 |
 | R-14 | **Smuggling** (smuggler): sell 1 warehouse resource at price -1; does not count towards demand **[D]** |
 | R-15 | Crosses are capped at 15. Bells have no cap |
 
@@ -177,7 +176,7 @@ All 34 cards are implemented as printed in the spreadsheet. Clarifications:
 |---|---|
 | B-1 | Limit 4; Jefferson raises it to 6. A taken slot in the salon refills after the action |
 | B-2 | Sepúlveda gives 2 slaves **[A]**, or as many as the agent deck and common discard still hold **[D]** |
-| B-3 | Equiano: slaves are removed from the player's collection (spreadsheet) to the common discard **[D]**, and each is replaced by the top card of the agent deck. P-4 applies |
+| B-3 | Equiano: slaves are removed from the player's collection (spreadsheet) to the common discard **[D]**, and each is replaced by the top card of the agent deck, +1 🔔 for each. A swap, so P-4 does not apply; with no agent left to draw, the rest stay |
 | B-4 | Las Casas: preaching is free; attacks on natives are forbidden. Both last all game |
 | B-5 | Franklin and Whitney add to each production action that yields that resource. Hooker, Squanto and Rolfe give ✝️, 🐟 and planters once instead (DD-109, DD-111, DD-118). Cabral's ship always counts as in Europe (DD-119) |
 | B-6 | Champlain: any revealed legal cell, within the limit of 3 |
@@ -219,7 +218,7 @@ All 34 cards are implemented as printed in the spreadsheet. Clarifications:
 | ID | Rule |
 |---|---|
 | W-1 | Starts at the end of a round, after tax, if any player has 20 🔔 or round 10 is over |
-| W-2 | Loyalist is the player with the fewest 🔔 (then fewest ✝️, then fewest 🟡 **[D]** on direction); if they still tie, there is no loyalist (DD-150). No loyalist in solo **[A]** or with 2 players **[A]** (DD-58: the war plays without the loyalist's steps; `war.loyalistFrom = 3` in `board`, 2 as printed), or if every player has 20+ 🔔 (`war.bells`). The second case needs all to reach 20 in the same final round, and is meant to be very rare **[A]** |
+| W-2 | Loyalist is the player with the fewest 🔔; if the fewest 🔔 tie, there is no loyalist (DD-179, was ✝️ then 🟡 as tie-breakers, DD-150). No loyalist in solo **[A]** or with 2 players **[A]** (DD-58: the war plays without the loyalist's steps; `war.loyalistFrom = 3` in `board`, 2 as printed), or if every player has 20+ 🔔 (`war.bells`). The second case needs all to reach 20 in the same final round, and is meant to be very rare **[A]** |
 | W-3 | Draw one King tactic |
 | W-4 | REF pool = accumulated 🟥, plus tactic additions. War-path (DD-158): each settlement at hostility 4–5 adds 🟥 equal to its population to the slot of the nearest patriot colony (ties by turn order) |
 | W-5 | The war is played on the colony slots of the nation boards (1–3, as the colony markers), not on the map (DD-123). Royal Army by formula: each patriot colony gets ⌊pool ÷ patriot colonies⌋ 🟥; the rest go one each in order of most 🔔 (then ✝️, 🟡), colony 1 first within a player |

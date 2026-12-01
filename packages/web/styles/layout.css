@@ -20,7 +20,7 @@ body[data-view=europe] .map-stage { transform:translateX(-9%) }
   #side { transform:scale(1.2);transform-origin:100% 100% }
 }
 @media (max-width:1180px) {
-  .fan { width:270px }
+  .fan { width:304px }
 }
 @media (max-height:760px) {
   .scene h2 { font-size:32px;margin-bottom:10px }

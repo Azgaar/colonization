@@ -232,8 +232,8 @@
     "ru": "Один раз, когда вы его получаете: возьмите самого дешёвого Отца из салона; среди равных выбираете вы. Он не стоит колоколов, не считается в двух Отцах действия пропаганды, и его собственный эффект срабатывает."
   },
   "father.olaudah_equiano": {
-    "en": "Once, when you take him: every slave in your agent pool, hand, deck and discard, is removed, and each is replaced by the top agent of the agent deck, into your discard. Removal stops at <rv p=\"settings.collection.min\"></rv> agents.",
-    "ru": "Один раз, когда вы его получаете: все рабы в вашем пуле агентов — на руке, в колоде и в сбросе — убираются, и каждого заменяет верхний агент колоды агентов, в ваш сброс. Убирать перестают, когда в пуле остаётся <rv p=\"settings.collection.min\"></rv> агента."
+    "en": "Once, when you take him: every slave in your agent pool, hand, deck and discard, is removed, and each is replaced by the top agent of the agent deck, into your discard, and you take +1 🔔 for each slave replaced. The pool keeps its size, so the minimum pool size does not limit this; if the agent deck and common discard run out, the remaining slaves stay.",
+    "ru": "Один раз, когда вы его получаете: все рабы в вашем пуле агентов — на руке, в колоде и в сбросе — убираются, и каждого заменяет верхний агент колоды агентов, в ваш сброс, и за каждого заменённого раба вы получаете +1 🔔. Размер пула не меняется, поэтому минимум пула здесь не ограничивает; если колода агентов и общий сброс кончились, остальные рабы остаются."
   },
   "father.thaddeus_kosciuszko": {
     "en": "+1 for a stockade, +1 more for a fort: +2 with both. In every attack on your colonies and in the war, Siege Artillery included.",
@@ -252,8 +252,8 @@
     "ru": "Только если вы стали лоялистом: когда все спасовали при расстановке карт, выберите одну колонию патриота. Можно отказаться."
   },
   "agent.criminal": {
-    "en": "Works a cell or the docks, but no other building; a school can retrain it. Can join a battle for 1, or be discarded in an exchange or to pay a card’s cost.",
-    "ru": "Работает на клетке или в доках, но ни в одной другой постройке; школа может его переобучить. Может участвовать в бою за 1 или быть сброшен при обмене либо в уплату за карту."
+    "en": "Works a cell or the docks, but no other building; a school can retrain it. Can join a battle for 1, or be discarded to pay a card’s cost.",
+    "ru": "Работает на клетке или в доках, но ни в одной другой постройке; школа может его переобучить. Может участвовать в бою за 1 или быть сброшен в уплату за карту."
   },
   "agent.slave": {
     "en": "Adds +1 to any production, but works only cells and the docks; a school can retrain it. Joins a battle for 1.",
@@ -331,7 +331,7 @@
     "en": "Work an ocean cell next to your colony, on the map and not the open sea, with no token on it, your own ship included. Any agent can work the docks.",
     "ru": "Работа на клетке океана рядом с вашей колонией — на карте, не в открытом море, — где нет фишки, даже вашего корабля. В доках может работать любой агент."
   },
-  "building.blacksmith_shop": {
+  "building.workshop": {
     "en": "Bonuses add to the goods made, never to the crops used. With a factory, you choose which of the two to work.",
     "ru": "Бонусы прибавляются к товарам, а не к расходуемому сырью. Если есть фабрика, вы выбираете, где работать."
   },

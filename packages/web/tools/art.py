@@ -33,7 +33,7 @@ for t in ('ocean', 'forest', 'grassland', 'mountains', 'desert', 'tundra'):
 os.makedirs(R + '/packages/web/src/generated', exist_ok=True); open(R + '/packages/web/src/generated/textures.json', 'w').write(json.dumps(tex) + '\n')
 # Report (FR-D-5): entities without a picture, and pictures that no entity uses. Paths follow `art` in src/data.ts.
 game = json.load(open(R + '/packages/data/generated/gamedata.json'))
-want = {'agent': {a['base'] for a in game['agents'].values()}, 'building': {('blacksmiths_shop' if b == 'blacksmith_shop' else b) for b in game['buildings']},
+want = {'agent': {a['base'] for a in game['agents'].values()}, 'building': {('blacksmiths_shop' if b == 'workshop' else b) for b in game['buildings']},
         'father': {('edward_colston' if f == 'benedict_arnold' else f) for f in game['fathers']}, 'tribe': set(game['tribes']), 'nation': set(game['nations']),
         'event': set(game['events']) | set(game['ruins']) | set(game['wrecks'])}
 for kind, ids in want.items():

@@ -67,12 +67,13 @@ function count(v: Village, x: number, y: number) {
   const hot = v.hostility >= 4, w = 66, ic = (n: string, cx: number) => `<svg x="${cx}" y="2" width="14" height="14" viewBox="0 0 24 24" color="#f7f1e1">${SHAPES[n]}</svg>`, num = (n: number, cx: number, c = '#f7f1e1') => `<text x="${cx}" y="14" font-size="14.500" font-weight="800" fill="${c}">${n}</text>`;
   return `<g transform="translate(${x - w / 2} ${y - 1})"><rect width="${w}" height="18" rx="9" fill="#0f3436e6"/>${ic('population', 7)}${num(v.pop, 23)}${ic('hostility', 36)}${num(v.hostility, 53, hot ? '#ff8f78' : '#f7f1e1')}</g>`;
 }
-/** A ship under the pointer: what is in its hold, and the infantry if it is aboard. */
+/** A ship under the pointer: what is in its hold, and the infantry if it is aboard; nothing when it carries nothing. */
 function cargoPlate(i: number, x: number, y: number) {
   const p = D.players[i], hold: Record<string, number> = p.hold, l = RES.filter((r) => hold[r]).map((r): [string, number] => [r, hold[r]]);
   if (p.inf === 'ship') l.push(['pawn', 1]);
-  const w = l.length ? l.length * 34 + 10 : 66, item = ([k, n]: [string, number], j: number) => `<svg x="${7 + j * 34}" y="2" width="15" height="15" viewBox="0 0 24 24" color="#f7f1e1">${SHAPES[k]}</svg><text x="${24 + j * 34}" y="15" font-size="14.500" font-weight="800" fill="#f7f1e1">${n}</text>`;
-  return `<g transform="translate(${x - w / 2} ${y})"><rect width="${w}" height="19" rx="9.500" fill="#0f3436e6"/>${l.length ? l.map(item).join('') : `<text x="${w / 2}" y="14.500" text-anchor="middle" font-size="13" font-weight="700" fill="#f7f1e1" fill-opacity=".8">${t('board.empty')}</text>`}</g>`;
+  if (!l.length) return '';
+  const w = l.length * 34 + 10, item = ([k, n]: [string, number], j: number) => `<svg x="${7 + j * 34}" y="2" width="15" height="15" viewBox="0 0 24 24" color="#f7f1e1">${SHAPES[k]}</svg><text x="${24 + j * 34}" y="15" font-size="14.500" font-weight="800" fill="#f7f1e1">${n}</text>`;
+  return `<g transform="translate(${x - w / 2} ${y})"><rect width="${w}" height="19" rx="9.500" fill="#0f3436e6"/>${l.map(item).join('')}</g>`;
 }
 /** How wide a line of the map's plates is, in map units. */
 let pen: CanvasRenderingContext2D | null = null;
@@ -80,10 +81,10 @@ function wide(s: string, px: number) {
   if (!pen) { pen = document.createElement('canvas').getContext('2d')!; pen.font = `800 ${px}px ${getComputedStyle(document.body).getPropertyValue('--ui') || 'sans-serif'}`; }
   return pen.measureText(s).width;
 }
-/** A colony under the pointer: its name and how well it holds. */
+/** A colony under the pointer: its name. */
 function colonyPlate(c: Colony, x: number, y: number) {
-  const mine = c.owner === me, name = colonyName(c), nw = Math.ceil(wide(name, 13.5)), d = 28 + nw + 8, w = d + 30;
-  return `<g transform="translate(${x - w / 2} ${y})"><rect width="${w}" height="20" rx="10" fill="${mine ? D.players[me].color : '#0f3436e6'}" ${mine ? 'stroke="#fff" stroke-width="2"' : ''}/>${roundel(-4, -3, c.owner, 26)}<text x="28" y="15" font-size="13.500" font-weight="800" fill="#f7f1e1">${name}</text><text x="${d}" y="15" font-size="14.500" font-weight="800" fill="#f7f1e1">${c.defence}</text><svg x="${d + 10}" y="4" width="12" height="12" viewBox="0 0 24 24" color="#f7f1e1">${SHAPES.power}</svg></g>`;
+  const mine = c.owner === me, name = colonyName(c), w = 28 + Math.ceil(wide(name, 13.5)) + 10;
+  return `<g transform="translate(${x - w / 2} ${y})"><rect width="${w}" height="20" rx="10" fill="${mine ? D.players[me].color : '#0f3436e6'}" ${mine ? 'stroke="#fff" stroke-width="2"' : ''}/>${roundel(-4, -3, c.owner, 26)}<text x="28" y="14" font-size="13.500" font-weight="800" fill="#f7f1e1">${name}</text></g>`;
 }
 /** Something that stands on the map: where (map units), how high in the stack, whether it takes the pointer, and its picture. */
 interface Thing { id: string; x: number; y: number; z: number; hit: boolean; html: string }
@@ -185,8 +186,8 @@ const REDCOAT = Sprite.redcoat(), REFSHIP = Sprite.refShip();
 function things(sp: Spaces) {
   const o: Thing[] = [], lift = !!S.card;
   const glow = (x: number, y: number) => `<ellipse cx="${x}" cy="${y}" rx="33" ry="13" fill="#fff08a" fill-opacity=".25" stroke="#fff08a" stroke-width="4"/>`, own = (x: number, y: number, r = 25, on = false) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.36}" fill="none" stroke="${on ? '#fff08a' : '#fff'}" stroke-width="${on ? 4.500 : 3.400}"/>`;
-  // In a move, the piece picked to move has a yellow ring.
-  const moving = D.move?.player === me && D.pending?.kind === 'move' && !Sim.busy ? B.moving().actor : null;
+  // In a move, or picked with an agent in hand, the piece to move has a yellow ring.
+  const moving = D.move?.player === me && D.pending?.kind === 'move' && !Sim.busy ? B.moving().actor : S.card ? S.actor : null;
   const put = (id: string, c: number, dx: number, dy: number, html: (x: number, y: number) => string, z = 0, hit = false) => { if (shown && shown[c] === '0') return; const [x, y] = at(c); o.push({ id, x: x + dx, y: y + dy, z: Math.round(y + dy + z), hit, html: html(x, y) }); };
   // What lies on land that is still being painted waits for it.
   const near = (c: number) => S.hov === c || S.look === c || S.over === `cell:${c}`;
@@ -194,8 +195,8 @@ function things(sp: Spaces) {
   // A wreck is drawn smaller than a ruin, with the same centre and bottom.
   for (const [c, k] of Object.entries(D.poi)) put(`p${c}`, +c, 32, 50, (x, y) => (k === 'ruin' ? SVG(x + 4, y + 2, 56, Sprite.ruin(+c)) : SVG(x + 10, y + 14, 44, Sprite.wreck(+c))));
   // Plates with numbers only for the cell under the pointer or the clicked one; at rest a colony shows whose it is.
-  // A village grows with its people: 5 is a little larger than a cell's picture, 1 about two thirds of it.
-  for (const v of D.settlements) if (v.alive) { const k = 0.58 + 0.1 * v.pop, s = sp[`cell:${v.cell}`], on = s?.village || s?.attack, acts = on ? [...new Set((s.options ?? []).map((q) => pick(ACT[q.a] || ['', ''])))].join(' / ') : ''; put(`v${v.cell}`, v.cell, 32, 56, (x, y) => (on ? glow(x + 32, y + 50) : '') + SVG(x + 32 - 32 * k, y + 53 - 57 * k, 64 * k, Sprite.village(v)) + (v.ally !== null ? roundel(x + 32 + 12 * k, y + 53 - 55 * k, v.ally, 22) : '') + (on ? pill(x + 32, y + 64, acts) : '')); if (!on && near(v.cell)) put(`h${v.cell}`, v.cell, 32, 56, (x, y) => count(v, x + 32, y + 57), 3000); }
+  // A village grows with its people: 5 is a little larger than a cell's picture, 1 about two thirds of it. Its ally is told in its note and in the overview.
+  for (const v of D.settlements) if (v.alive) { const k = 0.58 + 0.1 * v.pop, s = sp[`cell:${v.cell}`], on = s?.village || s?.attack, acts = on ? [...new Set((s.options ?? []).map((q) => pick(ACT[q.a] || ['', ''])))].join(' / ') : ''; put(`v${v.cell}`, v.cell, 32, 56, (x, y) => (on ? glow(x + 32, y + 50) : '') + SVG(x + 32 - 32 * k, y + 53 - 57 * k, 64 * k, Sprite.village(v)) + (on ? pill(x + 32, y + 64, acts) : '')); if (!on && near(v.cell)) put(`h${v.cell}`, v.cell, 32, 56, (x, y) => count(v, x + 32, y + 57), 3000); }
   for (const c of D.colonies) { const s = sp[`cell:${c.cell}`]; put(`c${c.cell}`, c.cell, 32, 56, (x, y) => (s?.attack ? glow(x + 32, y + 50) : '') + SVG(x - 2, y - 6, 68, Sprite.colony(c)) + (warPlate(c, 0, 0) ? '' : roundel(x + 20, y + 52, c.owner, 24)) + (s?.attack ? pill(x + 32, y - 12, pick(ACT.attack)) : '')); /* In the war its plate stands over the soldiers around it. */ if (warPlate(c, 0, 0)) put(`w${c.cell}`, c.cell, 32, 56, (x, y) => warPlate(c, x, y)!, 2500, true); if (near(c.cell) && !warPlate(c, 0, 0)) put(`h${c.cell}`, c.cell, 32, 56, (x, y) => colonyPlate(c, x + 32, y + 57), 3000); }
   D.players.forEach((p, i) => {
     const mine = i === me;
@@ -212,6 +213,8 @@ function things(sp: Spaces) {
     const c = +id.slice(5);
     if (s.gather) { const best = s.gather, dy = tokenAt(c) || colonyAt(c) ? 14 : 34, w = best.length * 33; put(`g${c}`, c, 32, dy, (x, y) => `<rect x="${x + 32 - w / 2}" y="${y + dy - 13}" width="${w}" height="27" rx="13.500" fill="${S.over === id ? '#fff08a' : '#f7f1e1'}"/>${best.map((b, i) => `<svg x="${x + 36 - w / 2 + i * 33}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24">${SHAPES[Places.ico(b.icon)]}</svg><text x="${x + 55 - w / 2 + i * 33}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${b.n}</text>`).join('')}`, 2000); }
     else if (s.found) put(`g${c}`, c, 32, 14, (x, y) => pill(x + 32, y + 6, t('act.found')), 2000);
+    // The ship and the pawn carry a move chip, with the agent's points, until one is picked: then its ways are the chips.
+    if (s.own && !S.actor) { const n = Places.points(S.card!), dy = 66; put(`m${c}${s.own}`, c, 32, dy, (x, y) => `<rect x="${x + 32 - 24}" y="${y + dy - 13}" width="48" height="27" rx="13.500" fill="${S.over === id ? '#fff08a' : '#f7f1e1'}"/><svg x="${x + 32 - 19}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24" color="#1c2a2a">${SHAPES.move}</svg><text x="${x + 32 + 1}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${n}</text>`, 2000); }
   }
   // Agents stay where they were placed until the round ends.
   const home = Places.homes()[0]?.cell; fid = 0;
@@ -287,7 +290,7 @@ function reach() {
   const go = o?.find((q) => q.path?.length), inf = typeof P.inf === 'number' ? P.inf : P.ship, from = mv ? (mv.actor === 'ship' ? P.ship : inf) : go?.a === 'moveInfantry' ? inf : P.ship;
   const sites = mv ? [...mv.ways].filter(([c, n]) => n.foot && !map.colonyProblem(Sim.s, c)).map(([c]) => c) : Object.entries(sp).filter(([id, s]) => id.startsWith('cell:') && s.site).map(([id]) => +id.slice(5)), flag = (c: number) => { const [x, y] = at(c), [a, b2] = B.stage.point(x + 50, y + 16); return siteFlag(a, b2); };
   // The closed land to explore is marked over the clouds, a tile at a time, each with a spyglass; the tile under the pointer is lit whole.
-  const tile = h !== null && closed.has(h) ? D.frag[h] : null, hit = o?.length && h !== null && tile === null ? `<path class="aim" d="${quad(h, 4)}"/>` : '', up = h !== null && !D.open[h];
+  const tile = h !== null && closed.has(h) ? D.frag[h] : null, hit = o?.length && h !== null && tile === null && !sp[over]?.own ? `<path class="aim" d="${quad(h, 4)}"/>` : '', up = h !== null && !D.open[h];
   const tiles = (mv?.frags ?? []).map((f) => { const cells = new Set<number>(); D.frag.forEach((x, c) => { if (x === f) cells.add(c); }); return { f, cells }; });
   const glass = ({ f, cells }: { f: number; cells: Set<number> }) => { let sx = 0, sy = 0; for (const c of cells) { const [x, y] = at(c); sx += x + 32; sy += y + 32; } const [a, b] = B.stage.point(sx / cells.size, sy / cells.size), on = f === tile, r = on ? 17 : 14, k = D.settings.move.explore;
     // The tile under the pointer: what exploring it costs on the spyglass, and what it does under it.

@@ -204,9 +204,10 @@ const nodes: { [K in Node['n']]: Fn<K> } = {
   cheapestFather(s, _, { p }) { if (s.salon.length) ask(s, { kind: 'cheapestFather', player: p }); },
   replaceAgents(s, n, { p }) {
     for (const c of collection(s.players[p]).filter((x) => baseOf(s, x) === n.agent)) {
-      if (!removeAgent(s, p, c)) return;
       const x = drawAgent(s);
-      if (x) s.players[p].discard.push(x);
+      if (!x) return;
+      if (removeAgent(s, p, c, true)) { s.players[p].discard.push(x); addBells(s, p, n.bells ?? 0, 'father'); }
+      else s.agentDeck.push(x);
     }
   },
   // Events

@@ -12,6 +12,12 @@ export const choice = (c: Choice) => `data-do='${JSON.stringify(c).replace(/'/g,
 export const panel = (title: string, body: string, buttons: string, img = '') => `<div class="bx">${img ? `<img class="art" src="${img}" alt="">` : ''}<div class="tx"><h3>${title}</h3>${body}<div class="bts">${buttons}</div></div></div>`;
 export const plus = (n: number, i: string) => Places.plus(n, i, 18);
 /** Dice, the faces that succeed in red: by default the board's success faces. */
+/** The round on a dial, filled as far as the game has gone (`of` rounds in all). */
+export const dial = (n: number, of: number = D.settings.rounds.max) => {
+  const f = Math.PI * 2 * Math.min(1, n / of), ring = (d: string) => `<path d="${d}" fill="none" stroke="#edb443" stroke-width="7"/>`;
+  const arc = n >= of ? '<circle cx="23" cy="23" r="18" fill="none" stroke="#edb443" stroke-width="7"/>' : ring(`M23 5A18 18 0 ${n / of > 0.5 ? 1 : 0} 1 ${23 + 18 * Math.sin(f)} ${23 - 18 * Math.cos(f)}`);
+  return `<svg class="dial" viewBox="0 0 46 46"><circle cx="23" cy="23" r="18" fill="none" stroke="#ffffff38" stroke-width="7"/>${arc}<text x="23" y="29" text-anchor="middle" font-size="17" font-weight="800" fill="#f7f1e1">${n}</text></svg>`;
+};
 export const dice = (l: number[], hit: number[] = D.settings.combat.successFaces) => `<span class="dice">${l.map((d) => `<i class="${hit.includes(d) ? 'hit' : ''}">${d}</i>`).join('')}</span>`;
 const PART: Record<string, Pair> = table('part');
 /** A part of an explained value; the engine names it in words (`played card`), the locale files with `_`. */

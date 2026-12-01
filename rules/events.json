@@ -464,7 +464,7 @@
         {
           "n": "cheapBuild",
           "options": [
-            "blacksmith_shop",
+            "workshop",
             "factory"
           ],
           "timber": 2

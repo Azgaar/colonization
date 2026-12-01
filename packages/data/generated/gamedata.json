@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "sourceHash": "43c757a5429110c2",
+ "sourceHash": "c4411807c39c9b7f",
  "resources": {
   "food": {
    "id": "food",
@@ -759,19 +759,19 @@
    "stars": 1,
    "color": "#233e8b"
   },
-  "dutch": {
-   "id": "dutch",
-   "ru": "Новые Нидерланды",
-   "en": "Dutch",
+  "portuguese": {
+   "id": "portuguese",
+   "ru": "Новая Португалия",
+   "en": "Portuguese",
    "deck": [
-    "negotiant_dutch",
+    "navigator_portuguese",
+    "slave",
     "colonist",
-    "sailor",
-    "soldier",
-    "slave"
+    "preacher",
+    "soldier"
    ],
    "stars": 1,
-   "color": "#cc5805"
+   "color": "#306312"
   },
   "english": {
    "id": "english",
@@ -787,20 +787,6 @@
    "stars": 1,
    "color": "#9b1212"
   },
-  "portuguese": {
-   "id": "portuguese",
-   "ru": "Новая Португалия",
-   "en": "Portuguese",
-   "deck": [
-    "navigator_portuguese",
-    "slave",
-    "colonist",
-    "preacher",
-    "soldier"
-   ],
-   "stars": 1,
-   "color": "#306312"
-  },
   "spanish": {
    "id": "spanish",
    "ru": "Новая Испания",
@@ -814,6 +800,20 @@
    ],
    "stars": 1,
    "color": "#623b72"
+  },
+  "dutch": {
+   "id": "dutch",
+   "ru": "Новые Нидерланды",
+   "en": "Dutch",
+   "deck": [
+    "negotiant_dutch",
+    "colonist",
+    "sailor",
+    "soldier",
+    "slave"
+   ],
+   "stars": 1,
+   "color": "#cc5805"
   },
   "swedish": {
    "id": "swedish",
@@ -829,19 +829,19 @@
    "stars": 2,
    "color": "#233e8b"
   },
-  "danish": {
-   "id": "danish",
-   "ru": "Новая Дания",
-   "en": "Danish",
+  "curonian": {
+   "id": "curonian",
+   "ru": "Новая Курляндия",
+   "en": "Curonian",
    "deck": [
-    "planter_danish",
-    "slave",
-    "sailor",
+    "adventurer_curonian",
     "preacher",
+    "sailor",
+    "soldier",
     "criminal"
    ],
-   "stars": 5,
-   "color": "#cc5805"
+   "stars": 3,
+   "color": "#306312"
   },
   "russian": {
    "id": "russian",
@@ -857,20 +857,6 @@
    "stars": 4,
    "color": "#9b1212"
   },
-  "curonian": {
-   "id": "curonian",
-   "ru": "Новая Курляндия",
-   "en": "Curonian",
-   "deck": [
-    "adventurer_curonian",
-    "preacher",
-    "sailor",
-    "soldier",
-    "criminal"
-   ],
-   "stars": 3,
-   "color": "#306312"
-  },
   "scottish": {
    "id": "scottish",
    "ru": "Новая Шотландия",
@@ -884,6 +870,20 @@
    ],
    "stars": 4,
    "color": "#623b72"
+  },
+  "danish": {
+   "id": "danish",
+   "ru": "Новая Дания",
+   "en": "Danish",
+   "deck": [
+    "planter_danish",
+    "slave",
+    "sailor",
+    "preacher",
+    "criminal"
+   ],
+   "stars": 5,
+   "color": "#cc5805"
   }
  },
  "buildings": {
@@ -910,10 +910,10 @@
     "add": 1
    }
   },
-  "blacksmith_shop": {
-   "id": "blacksmith_shop",
+  "workshop": {
+   "id": "workshop",
    "ru": "мастерская",
-   "en": "Blacksmith shop",
+   "en": "Workshop",
    "copies": 5,
    "edu": 1,
    "timber": 2,
@@ -1013,7 +1013,7 @@
    "edu": 1,
    "timber": 4,
    "improvement": true,
-   "requires": "blacksmith_shop",
+   "requires": "workshop",
    "work": {
     "kind": "produce",
     "icon": "goods",
@@ -1553,7 +1553,8 @@
    "onGain": [
     {
      "n": "replaceAgents",
-     "agent": "slave"
+     "agent": "slave",
+     "bells": 1
     }
    ]
   },
@@ -1598,7 +1599,7 @@
     {
      "n": "freeBuilding",
      "options": [
-      "blacksmith_shop"
+      "workshop"
      ]
     }
    ]
@@ -2006,7 +2007,7 @@
     {
      "n": "cheapBuild",
      "options": [
-      "blacksmith_shop",
+      "workshop",
       "factory"
      ],
      "timber": 2

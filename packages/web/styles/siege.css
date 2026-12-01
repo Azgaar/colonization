@@ -97,7 +97,7 @@ img.screst { object-fit:cover }
 .sfan:has(> :nth-child(4)) > * + * { margin-left:-24px }
 .sfan:has(> :nth-child(6)) > * + * { margin-left:-29px }
 .sred { display:flex;align-items:flex-end }
-.sred svg + svg { margin-left:-9px }
+.sred svg + svg { margin-left:-5px }
 .sred b { margin-left:4px;font:800 16px/1 var(--sc);color:#ff9a82 }
 .svs { display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:3px 0;border-block:1px solid #ffffff17;font:800 19px var(--sc) }
 .svs svg { opacity:.55 }

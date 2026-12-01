@@ -50,7 +50,7 @@ export const art = {
   // Militia and mercenaries have no picture of their own yet: a colonist and a soldier stand in for them.
   // War cards have pictures of their own: the militia a patriot with the flag, the mercenary a hired Highlander.
   agent: (id: string) => (id === 'militia' ? 'art/role/patriot.webp' : `art/agent/${id === 'mercenary' ? 'highlander' : D.agents[id].base}.webp`),
-  building: (id: string) => `art/building/${id === "blacksmith_shop" ? "blacksmiths_shop" : id}.webp`,
+  building: (id: string) => `art/building/${id === "workshop" ? "blacksmiths_shop" : id}.webp`,
   father: (id: string) => `art/father/${id === "benedict_arnold" ? "edward_colston" : id}.webp`,
   tribe: (id: string) => `art/tribe/${id}.webp`,
   nation: (id: string) => `art/nation/${id}.webp`,

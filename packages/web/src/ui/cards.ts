@@ -37,7 +37,7 @@ function says(n: Node): string {
     case 'toColonyWater': return t('cards.moved_next');
     case 'takeAgent': { const a = Object.values(D.agents).find((x) => x.base === n.agent); return `${n.amount} × ${pick(a || ['', ''])}`; }
     case 'dropHold': return t('cards.lose_cargo');
-    case 'ref': return plus(n.add ?? 0, 'ref');
+    case 'ref': return plus(n.add ?? 0, 'redcoat');
     default: return '';
   }
 }
@@ -50,4 +50,4 @@ export const poiCard = (e: Entry, body: string, buttons = '') => bigCard(e.deck,
 export const sinceEvent = (): Entry[] => { const l = Sim.s.log, i = l.findLastIndex((x) => x.e === 'event'); return i < 0 ? [] : l.slice(i + 1); };
 /** A card's story line: printed in Russian on the card (the rules), English from the locale. */
 const flav = (k: keyof typeof D.flavor, id: string) => { const s = lang() === 'ru' ? D.flavor[k][id] : D.flavor[k][id] && t(`flavor.${k}.${id}`); return s ? `<p class="flav">${s}</p>` : ''; };
-export const eventCard = (id: string, more: string, buttons: string) => bigCard('event', id, pick(D.names.events[id]), '', `${flav('event', id)}<p>${Texts.event(id, 19)}</p>${more}`, buttons);
+export const eventCard = (id: string, more: string, buttons: string) => bigCard('event', id, pick(D.names.events[id]), '', `${flav('event', id)}<p>${Texts.event(id, 16)}</p>${more}`, buttons);

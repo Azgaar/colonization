@@ -7,7 +7,7 @@ import { Places } from './places.ts';
 /** Card texts as printed, from the spreadsheet: `father.<id>`, `event.<id>`, `ruin.<id>`… */
 const PRINTED: Record<string, string> = texts;
 const TACTIC: Record<string, Pair> = table('tactic');
-const EMOJI: Record<string, string> = { '🟡': 'gold', '🔔': 'bells', '✝️': 'crosses', '🟥': 'king', '🟦': 'food', '🟫': 'timber', '🟩': 'crops', '🟧': 'goods', '⬜': 'silver', '🐟': 'food', '🪵': 'timber', '🌿': 'crops', '📦': 'goods', '🪙': 'silver', '🗡️': 'power', '💢': 'hostility', '📖': 'eduBasic', '🎓': 'eduHigher' };
+const EMOJI: Record<string, string> = { '🟡': 'gold', '🔔': 'bells', '✝️': 'crosses', '🟥': 'redcoat', '🟦': 'food', '🟫': 'timber', '🟩': 'crops', '🟧': 'goods', '⬜': 'silver', '🐟': 'food', '🪵': 'timber', '🌿': 'crops', '📦': 'goods', '🪙': 'silver', '🗡️': 'power', '💢': 'hostility', '📖': 'eduBasic', '🎓': 'eduHigher' };
 const draw = (s: string, size = 16) => Object.entries(EMOJI).reduce((x, [e, k]) => x.replaceAll(e, icon(k, size)), s.replace(/\{(\w+)\}/g, (_: string, k: string) => icon(k, size)).replace(/(\d) ПО(?![А-Яа-я])/g, (_: string, n: string) => `${n} ${icon('vp', size)}`).replace(/<\/?i>/g, '')).replace(/ ?\/ /g, '. ').replace(/\.\. /g, '. ').replace(/[🛖💨🎲💀👨🏻‍🌾🛠️]/gu, '').trim();
 /** A card's text: Russian as printed in the workbook, other languages from the locale files. */
 const text = (key: string, size: number) => draw(lang() === 'ru' && PRINTED[key] ? PRINTED[key] : t(key), size);

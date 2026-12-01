@@ -40,7 +40,7 @@
     },
     {
       "copies": 5,
-      "nickname": "blacksmith shop",
+      "nickname": "workshop",
       "name": "мастерская",
       "effect": "1 🌿→ 1 📦",
       "education": "📖",

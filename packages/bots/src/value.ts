@@ -101,7 +101,7 @@ export function read(v: View, w: Weights): Situation {
       const gain = Math.max(1, warPoints(x, { colony: 0.5 }) - here) * w.colony;
       x.res[cost.resource] = Math.max(x.res[cost.resource], w.food * Math.min(1.2, gain / (cost.value + 3)) * (sites.length ? 1 : 0.7));
     }
-    if (util.has(pl, 'blacksmith_shop') || util.has(pl, 'factory')) x.res.crops = Math.max(x.res.crops, w.crops, gold * s.price.goods * 0.35);
+    if (util.has(pl, 'workshop') || util.has(pl, 'factory')) x.res.crops = Math.max(x.res.crops, w.crops, gold * s.price.goods * 0.35);
     // Two spare resources keep a raid from taking a building.
     if (util.total(pl.wh) < set.raid.resources && x.raids > 0.2 && pl.buildings.length) for (const r of RESOURCES) x.res[r] = Math.max(x.res[r], x.raids * 1.1);
     // Goods buy gifts that calm a tribe about to raid us.
@@ -204,7 +204,7 @@ export function buildingValue(x: Situation, b: string): number {
   const extra: Record<string, () => number> = {
     warehouse: () => 0.1 * left,
     docks: () => (x.colonies < s.def.settings.colony.max ? 0.15 * left : 0.02 * left),
-    blacksmith_shop: () => workGain(x, 'blacksmith_shop'),
+    workshop: () => workGain(x, 'workshop'),
     town_hall: () => 0.9 * left * Math.max(0, x.bell) * 1.4,
     chapel: () => (s.def.settings.crosses.everyRound ? crossGain(x, 'chapel') : workGain(x, 'chapel')),
     school: () => schoolGain(x, 'school') * w.teach,
@@ -214,7 +214,7 @@ export function buildingValue(x: Situation, b: string): number {
     custom_house: () => (s.def.buildings.custom_house?.work?.kind === 'market' ? 3.5 / s.def.settings.score.goldPerPoint : 0.15) * left * w.trade,
     // About 0.6 damages a player a game (0.07 a round): a refuge by the colony saves the voyage home, and the repair actions when the shipyard repairs at once.
     shipyard: () => 0.07 * Math.max(0, left) * (s.def.settings.damage.shipyardRepairs ? 2.5 : 1) + (s.def.settings.damage.repairOnBuild ? x.s.players[x.me].damage * 0.8 : 0),
-    factory: () => Math.max(0, workGain(x, 'factory') - workGain(x, 'blacksmith_shop')),
+    factory: () => Math.max(0, workGain(x, 'factory') - workGain(x, 'workshop')),
     newspaper: () => {
       const higher = x.cards.filter((c) => s.def.agents[c].edu === 2).length;
       return higher * 2 * left * Math.max(0, x.bell) * Math.min(1, 5 / Math.max(5, x.cards.length));
@@ -311,10 +311,11 @@ export function agentValue(x: Situation, card: string): number {
   for (const m of a.mods) {
     if (m.mod === 'production') {
       const i = m.icons?.[0];
-      if (!i) per += m.add * 0.3;
+      // +1 on any production (the slave) lands on every play, as such an agent only produces: worth far more than +1 on one good.
+      if (!i) per += m.add * 0.9;
       else if (i === 'bells') per += m.add * Math.max(0, x.bell) * (util.has(pl, 'town_hall') ? 1 : 0.4);
       else if (i === 'crosses') per += m.add * (w.cross + 0.05) * (util.has(pl, 'chapel') ? 1 : 0.2);
-      else if (i === 'goods') per += m.add * x.gold * 3 * (util.has(pl, 'blacksmith_shop') ? 1 : 0.2);
+      else if (i === 'goods') per += m.add * x.gold * 3 * (util.has(pl, 'workshop') ? 1 : 0.2);
       else per += m.add * 0.25;
     } else if (m.mod === 'move') per += 0.1;
     else if (m.mod === 'sellPrice') per += 0.1 * w.trade;
@@ -349,7 +350,7 @@ export function fatherValue(x: Situation, f: string): number {
       const cheap = s.salon.filter((c) => c !== f).sort((a, b) => s.def.fathers[a].bells - s.def.fathers[b].bells).slice(0, k);
       return 0.5 + cheap.reduce((n, c) => n + Math.max(0, fatherValue(x, c) + s.def.fathers[c].bells * x.bell), 0);
     },
-    olaudah_equiano: () => x.cards.filter((c) => s.def.agents[c].base === 'slave').length * 0.6, thaddeus_kosciuszko: () => pat * own * x.strength * (util.has(pl, 'fort') ? 2 : util.has(pl, 'stockade') ? 1 : 0),
+    olaudah_equiano: () => x.cards.filter((c) => s.def.agents[c].base === 'slave').length * (0.6 + Math.max(0, x.bell) * s.def.fathers[f].onGain.reduce((n, o) => n + (o.n === 'replaceAgents' ? o.bells ?? 0 : 0), 0)), thaddeus_kosciuszko: () => pat * own * x.strength * (util.has(pl, 'fort') ? 2 : util.has(pl, 'stockade') ? 1 : 0),
     simon_bolivar: () => pat * own * 3 * 0.6, benedict_arnold: () => x.loyal * 3 * x.strength,
   };
   const set = s.def.settings, price = s.def.fathers[f].bells;
@@ -365,8 +366,8 @@ function fxValue(x: Situation, f: string): number {
     else if (n.n === 'freeBuilding') v += Math.max(0, ...n.options.filter((b) => !canOwnBuilding(s, me, b) && pl.buildings.length < s.def.settings.buildings.max).map((b) => buildingValue(x, b)));
     else v += nodesValue(x, [n]);
   }
-  // A production bonus needs something that makes that resource: ✝️ a chapel, 📦 a blacksmith's shop.
-  const makes = (i: string) => (i === 'crosses' ? util.has(pl, 'chapel') || util.has(pl, 'church') : i === 'goods' ? util.has(pl, 'blacksmith_shop') || util.has(pl, 'factory') : true);
+  // A production bonus needs something that makes that resource: ✝️ a chapel, 📦 a workshop.
+  const makes = (i: string) => (i === 'crosses' ? util.has(pl, 'chapel') || util.has(pl, 'church') : i === 'goods' ? util.has(pl, 'workshop') || util.has(pl, 'factory') : true);
   for (const m of def.mods) {
     if (m.mod === 'production') v += 0.1 * left * m.add * ((m.icons ?? []).every(makes) ? (m.icons?.includes('crosses') ? 15 * w.cross : 1) : 0);
     else if (m.mod === 'move') v += 0.05 * left * m.add;

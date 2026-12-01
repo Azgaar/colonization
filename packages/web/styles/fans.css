@@ -1,42 +1,328 @@
 /* Every choice off the map while an agent is lifted. */
 /* every choice off the map while an agent is lifted */
-.fan { position:fixed;bottom:18px;max-height:calc(100vh - 92px);overflow:auto;z-index:7;width:306px;background:#0f3436d9;border-radius:18px;padding:11px 13px 13px;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .22s,transform .26s }
-body.lift[data-view=map] .fan { opacity:1;transform:none;pointer-events:auto }
-.fan:empty { display:none }
-.fan.w { left:18px }
-.fan.e { right:18px }
-.fan h4 { font-size:17px;margin:8px 0 5px }
-.fan h4:first-child { margin-top:0 }
-.tls { display:grid;gap:4px }
-.lack { display:inline-flex;gap:2px;align-items:center;border:2px solid #ff8a73;border-radius:99px;padding:0 8px;font-weight:800;font-size:16px;line-height:24px;margin-left:4px }
-.land .c.here { align-content:end;padding-bottom:5px }
-.land .c.here .y { position:relative }
-.tl .lack img,.dk .lack img { width:30px!important;height:24px!important;min-height:0!important;max-height:none!important;border-radius:99px;margin:0 -7px }
-.tl .rs small.no { font-size:14px;max-width:104px;text-align:right }
-.tls.wide { margin-top:26px;max-width:320px }
-.tl { display:grid;grid-template-columns:46px 1fr auto;gap:9px;align-items:center;background:var(--bone);color:var(--ink);border-radius:10px;overflow:hidden;min-height:40px;padding-right:10px;line-height:1.1 }
-.tl>img,.tl .rot { width:46px;height:100%;min-height:40px;max-height:46px;object-fit:cover;display:block }
-.tls.small .tl img { min-height:38px;max-height:44px }
-.tls.small .tl { min-height:38px }
-.tl img.por { object-position:50% 8% }
-.tl .rot { display:grid;place-items:center;font-size:24px }
-.tl b { display:block;font:800 15.500px/1.05 var(--sc) }
-.tl small { display:block;font-size:13.500px;line-height:1.12;margin-top:1px }
-.tl .rs { font-size:17px;white-space:nowrap }
-.tl .pr { font-style:normal;font-weight:800;font-size:16px;white-space:nowrap }
-.tl.ok { cursor:copy;box-shadow:inset 0 0 0 2.500px #c9b84a }
-.tl.over.ok { background:var(--hot) }
-.tl.off { background:#f7f1e124;color:var(--bone) }
-.tl.off>img,.tl.off .rot { filter:saturate(.25) brightness(.82) }
-.tl.off .no { white-space:normal;font-size:14px }
-.chip { float:right;font:700 14px/1.2 var(--ui);background:#f7f1e11f;border-radius:8px;padding:3px 9px }
-.chip.ok { background:var(--bone);color:var(--ink);cursor:copy }
-.chip.over.ok { background:var(--hot) }
-.fd { margin-bottom:6px }
-.fd .rot { font-size:22px;color:#8d251b }
-.fan .hint,.peek .hint { font-size:14.500px;line-height:1.25;margin:5px 2px 8px;opacity:.92 }
-.kb .st { display:block;font-size:14.500px;margin-top:2px;font-weight:700 }
-.awl { display:block;font-weight:700 }
-.fan.e:has(.awl) { width:auto }
+.fan {
+  position: fixed;
+  bottom: 18px;
+  max-height: calc(100vh - 92px);
+  overflow: auto;
+  z-index: 7;
+  width: 306px;
+  background: #0f3436d9;
+  border-radius: 18px;
+  padding: 11px 13px 13px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.22s,
+    transform 0.26s;
+}
+body.lift[data-view="map"] .fan {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.fan:empty {
+  display: none;
+}
+.fan.w {
+  left: 18px;
+}
+.fan h4 {
+  font-size: 17px;
+  margin: 8px 0 5px;
+}
+.fan h4:first-child {
+  margin-top: 0;
+}
+.tls {
+  display: grid;
+  gap: 4px;
+}
+.lack {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  border: 1px solid #ff8a73;
+  border-radius: 99px;
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 24px;
+  width: 42px;
+  justify-content: center;
+}
+.land .c.here {
+  align-content: end;
+  padding-bottom: 5px;
+}
+.land .c.here .y {
+  position: relative;
+}
+.tl .lack img,
+.dk .lack img {
+  height: 24px !important;
+  border-radius: 99px;
+  width: 100%;
+}
+.tl .rs small.no {
+  font-size: 14px;
+  max-width: 104px;
+  text-align: right;
+}
+.tls.wide {
+  margin-top: 26px;
+  max-width: 320px;
+}
+.tl {
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  gap: 9px;
+  align-items: center;
+  background: var(--bone);
+  color: var(--ink);
+  border-radius: 10px;
+  overflow: hidden;
+  min-height: 40px;
+  padding-right: 10px;
+  line-height: 1.1;
+}
+.tl > img,
+.tl .rot {
+  width: 46px;
+  height: 100%;
+  min-height: 40px;
+  max-height: 46px;
+  object-fit: cover;
+  display: block;
+}
+.tl img.por {
+  object-position: 50% 8%;
+}
+.tl .rot {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+.tl b {
+  display: block;
+  font: 800 15.5px/1.05 var(--sc);
+}
+.tl small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  line-height: 1;
+  margin-top: 1px;
+}
+.tl .rs {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.tl .pr {
+  font-style: normal;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.tl.ok {
+  cursor: pointer;
+  box-shadow: inset 0 0 0 2px #c9b84a;
+}
+.tl.over.ok {
+  background: var(--hot);
+}
+.tl.picked {
+  background: var(--hot);
+  box-shadow: inset 0 0 0 2.5px #c9b84a;
+}
+.tl.off {
+  background: #f7f1e124;
+  color: var(--bone);
+}
+.tl.off > img,
+.tl.off .rot {
+  filter: saturate(0.25) brightness(0.82);
+}
+.tl.off .no {
+  white-space: normal;
+  font-size: 12px;
+}
+.chip {
+  float: right;
+  font: 700 14px/1.2 var(--ui);
+  background: #f7f1e11f;
+  border-radius: 8px;
+  padding: 3px 9px;
+}
+.chip.ok {
+  background: var(--bone);
+  color: var(--ink);
+  cursor: copy;
+}
+.chip.over.ok {
+  background: var(--hot);
+}
+.fd {
+  margin-bottom: 6px;
+}
+.fd .rot {
+  font-size: 22px;
+  color: #8d251b;
+}
+.fan .hint {
+  font-size: 14.5px;
+  line-height: 1.25;
+  margin: 5px 2px 8px;
+  opacity: 0.92;
+}
+.kb .st {
+  display: block;
+  font-size: 14.5px;
+  margin-top: 2px;
+  font-weight: 700;
+}
 /* What a building or a Father to gain gives at the end, after what it does. */
-.gain { display:inline-flex;align-items:center;gap:4px;white-space:nowrap;vertical-align:middle }
+.gain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+/* The panel's rows are one line each, two to a line where short; what a row does waits in its tip, beside the panel. */
+.fan {
+  width: 340px;
+  padding: 9px 10px 10px;
+}
+.fan h4 {
+  font-size: 13.5px;
+  margin: 6px 2px 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.9;
+}
+.fan .tls {
+  gap: 2px;
+}
+.fan .fd {
+  margin-bottom: 0;
+}
+.fan .tls.c2 {
+  grid-template-columns: 1fr 1fr;
+}
+.fan .tl {
+  grid-template-columns: 28px 1fr auto;
+  gap: 6px;
+  min-height: 28px;
+  padding-right: 7px;
+  border-radius: 7px;
+}
+.fan .tl.span {
+  grid-column: 1 / -1;
+}
+.fan .tl > img,
+.fan .tl .rot {
+  width: 28px;
+  min-height: 28px;
+  max-height: 28px;
+}
+.fan .tl .rot {
+  font-size: 18px;
+}
+.fan .tl b {
+  font: 400 13px/1.1 var(--sc);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fan .tl > span:nth-child(2) {
+  min-width: 0;
+}
+.fan .tl .rs,
+.fan .tl .pr {
+  font-size: 14px;
+}
+/* What a row gives or costs: numbers and signs centred on one line. */
+.fan .tl .rs,
+.fan .tl .rs > span,
+.fan .tl .pr {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.fan .tl .rs svg,
+.fan .tl .pr svg {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  vertical-align: 0;
+}
+.fan .tl .rs small.no {
+  display: block;
+  font-size: 12px;
+  max-width: 190px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fan .lack {
+  font-size: 13.5px;
+  line-height: 20px;
+  width: auto;
+  min-width: 34px;
+  padding: 0 4px;
+}
+.fan .tl .lack img {
+  height: 20px !important;
+}
+.fan .awl {
+  font-size: 13.5px;
+  margin: 0 2px;
+  opacity: 0.85;
+}
+.ftip {
+  position: fixed;
+  z-index: 9;
+  max-width: 280px;
+  padding: 7px 10px 8px;
+  border-radius: 10px;
+  background: var(--bone);
+  color: var(--ink);
+  box-shadow: 0 6px 18px #0008;
+  font-size: 14px;
+  line-height: 1.25;
+  pointer-events: none;
+}
+.ftip b {
+  display: block;
+  font: 800 15px/1.15 var(--sc);
+}
+.ftip span,
+.ftip .lore {
+  display: block;
+  margin-top: 3px;
+}
+/* The price's number and its sign a little apart. */
+.ftip .pr {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: bottom;
+}
+.ftip .pr {
+  font-style: normal;
+  font-weight: 800;
+}
+.ftip .pr svg {
+  vertical-align: -2px;
+}
+.ftip .no {
+  color: #8d251b;
+  font-weight: 700;
+}
+.ftip .lore {
+  font-size: 12.5px;
+  opacity: 0.75;
+}

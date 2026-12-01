@@ -18,16 +18,23 @@ const form = { nation: 'french', n: 4, rivals: [] as { nation: string; bot: Stra
 /** A nation's emblem in its colour, for a nation that may not be in the game yet. */
 export const crest = (nation: string, size = 40) => emblem(nation, size);
 const name = (k: string) => pick(D.names.nations[k] ?? [k, k]);
-/** The nations from the easiest to the hardest. */
-const byStars = () => [...NATIONS].sort((a, b) => (D.nations[a]?.stars ?? 0) - (D.nations[b]?.stars ?? 0));
 const stars = (n: number) => `<span class="stars" title="${t('newgame.difficulty')} ${n}/5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
 const hardness = (n: number) => pick(n <= 1 ? msg('newgame.regular_game') : n === 2 ? msg('newgame.little_harder') : n === 3 ? msg('newgame.hard2') : msg('newgame.experienced_governors'));
-/** Keep the rivals to the number of players, each with a nation of its own. */
+/** Two nations share each colour, and never play together (DD-124). */
+const colour = (k: string) => D.nations[k]?.color ?? k;
+/** Keep the rivals to the number of players, each in a colour of its own. */
 function fit() {
-  // Two nations share each colour, and never play together (DD-124).
-  const colour = (k: string) => D.nations[k]?.color ?? k, used = new Set([colour(form.nation)]);
+  const used = new Set([colour(form.nation)]);
   form.rivals = form.rivals.filter((r) => !used.has(colour(r.nation)) && used.add(colour(r.nation))).slice(0, form.n - 1);
   for (const k of NATIONS) { if (form.rivals.length >= form.n - 1) break; if (!used.has(colour(k))) { used.add(colour(k)); form.rivals.push({ nation: k, bot: 'random', who: 'normal' }); } }
+}
+/** Put a seat (-1 for the player) on a nation; a rival that held that nation's colour takes the nation the seat gives up. */
+function choose(seat: number, k: string) {
+  const old = seat < 0 ? form.nation : form.rivals[seat].nation;
+  const other = form.rivals.find((r, i) => i !== seat && colour(r.nation) === colour(k));
+  if (other) other.nation = old;
+  if (seat < 0) form.nation = k; else form.rivals[seat].nation = k;
+  fit();
 }
 /** Open the screen, starting from the last game's setup; the design bench passes the rules to play. */
 export function openNewGame(ruleset = 'board') {
@@ -46,15 +53,15 @@ const heroHtml = () => {
 <div class="deck"><h4>${t('newgame.starting_agents')}${deck.length < 5 ? `<small>${t('newgame.four_agents')}</small>` : ''}</h4><div class="ags">${agents}</div></div>`;
 };
 const rivalsHtml = () => {
-  const taken = new Set([form.nation, ...form.rivals.map((r) => r.nation)].map((n) => D.nations[n]?.color ?? n));
-  const rows = form.rivals.map((r, i) => `<div class="rv">${crest(r.nation, 34)}<select data-ng-rival="${i}">${byStars().filter((n) => n === r.nation || !taken.has(D.nations[n]?.color ?? n)).map((n) => `<option value="${n}"${n === r.nation ? ' selected' : ''}>${name(n)}</option>`).join('')}</select><select data-ng-who="${i}">${Object.entries(WHO).map(([k, n]) => `<option value="${k}"${k === r.who ? ' selected' : ''}>${pick(n)}</option>`).join('')}</select>${r.who === 'person' ? '<span></span>' : `<select data-ng-bot="${i}" title="${t(`bot.${r.bot}_about`)}">${PERSONALITY_NAMES.map((p) => `<option value="${p}"${p === r.bot ? ' selected' : ''}>${t(`bot.${p}`)}</option>`).join('')}</select>`}</div>`).join('');
+  const open = NATIONS.filter((n) => colour(n) !== colour(form.nation));
+  const rows = form.rivals.map((r, i) => `<div class="rv">${crest(r.nation, 34)}<select data-ng-rival="${i}">${open.map((n) => `<option value="${n}"${n === r.nation ? ' selected' : ''}>${name(n)}</option>`).join('')}</select><select data-ng-who="${i}">${Object.entries(WHO).map(([k, n]) => `<option value="${k}"${k === r.who ? ' selected' : ''}>${pick(n)}</option>`).join('')}</select>${r.who === 'person' ? '<span></span>' : `<select data-ng-bot="${i}" title="${t(`bot.${r.bot}_about`)}">${PERSONALITY_NAMES.map((p) => `<option value="${p}"${p === r.bot ? ' selected' : ''}>${t(`bot.${p}`)}</option>`).join('')}</select>`}</div>`).join('');
   return `<h4>${t('newgame.rivals')}</h4>${rows || `<p class="note">${t('newgame.no_rivals')}</p>`}`;
 };
-const playersNote = () => (form.n === 1 ? t('newgame.alone_against') : form.rivals.some((r) => r.who === 'person') ? t('newgame.several_people') : t('newgame.rivals_played'));
+const playersNote = () => (form.rivals.some((r) => r.who === 'person') ? t('newgame.several_people') : '');
 /** The whole screen, when it opens. */
 export function newGame(): string {
   const k = form.nation;
-  const tiles = byStars().map((n) => `<button class="nt${n === k ? ' on' : ''}" data-ng-nation="${n}" style="--c:${D.nations[n].color}"><span class="ph" style="background-image:url(${art.nation(n)})"></span>${crest(n, 38)}<b>${name(n)}</b>${stars(D.nations[n].stars)}</button>`).join('');
+  const tiles = NATIONS.map((n) => `<button class="nt${n === k ? ' on' : ''}" data-ng-nation="${n}" style="--c:${D.nations[n].color}"><span class="ph" style="background-image:url(${art.nation(n)})"></span>${crest(n, 38)}<b>${name(n)}</b>${stars(D.nations[n].stars)}</button>`).join('');
   return `<div class="ng" style="--c:${D.nations[k]?.color}">
 <header><button class="pback" data-t-page="main">← ${t('back')}</button><h2>${t('newgame.new_game')}</h2></header>
 <div class="ng-body"><section class="nations">${tiles}</section><section class="hero">${heroHtml()}</section></div>
@@ -80,7 +87,7 @@ document.addEventListener('click', (e) => {
   if (U.title !== 'new') return;
   const t = e.target as HTMLElement, q = (s: string) => t.closest<HTMLElement>(s);
   let x: HTMLElement | null;
-  if ((x = q('[data-ng-nation]'))) { if (form.nation !== x.dataset.ngNation) { form.nation = x.dataset.ngNation!; fit(); changed('nation'); } }
+  if ((x = q('[data-ng-nation]'))) { if (form.nation !== x.dataset.ngNation) { choose(-1, x.dataset.ngNation!); changed('nation'); } }
   else if ((x = q('[data-ng-n]'))) { form.n = +x.dataset.ngN!; fit(); changed('players'); }
   else if (q('[data-ng-dice]')) { form.seed = Math.random().toString(36).slice(2, 8); const i = box()?.querySelector<HTMLInputElement>('[data-ng-seed]'); if (i) i.value = form.seed; }
   else if (q('[data-ng-start]')) { coachFromStart(); startGame({ nations: [form.nation, ...form.rivals.map((r) => r.nation)], bots: form.rivals.map((r) => r.bot), ruleset: form.ruleset, seed: form.seed.trim() || `g${Date.now().toString(36)}`, humans: [0, ...form.rivals.flatMap((r, i) => (r.who === 'person' ? [i + 1] : []))], levels: form.rivals.map((r) => (r.who === 'person' ? 'normal' : r.who)) }); }
@@ -88,7 +95,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   if (U.title !== 'new') return;
   const t = e.target as HTMLSelectElement;
-  if (t.dataset.ngRival !== undefined) { form.rivals[+t.dataset.ngRival].nation = t.value; fit(); changed('rivals'); }
+  if (t.dataset.ngRival !== undefined) { choose(+t.dataset.ngRival, t.value); changed('rivals'); }
   else if (t.dataset.ngBot !== undefined) { form.rivals[+t.dataset.ngBot].bot = t.value as StrategyChoice; changed('rivals'); }
   else if (t.dataset.ngWho !== undefined) { form.rivals[+t.dataset.ngWho].who = t.value; changed('rivals'); }
 });

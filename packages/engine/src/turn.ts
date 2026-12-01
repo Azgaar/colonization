@@ -66,6 +66,8 @@ task('taxPhase', (s) => {
 export const taxRate = (s: State) => s.def.settings.tax.track[s.round - 1];
 task('tax', (s, t) => ask(s, { kind: 'tax', player: t.p }));
 decision('tax', {
+  // Asked even when only a refusal is possible: the player sees the King's demand and why it is refused (Pay greyed out).
+  always: true,
   options: (s, d) => [...(s.players[d.player].gold >= taxRate(s) ? [{ c: 'pay' }] : []), { c: 'refuse' }],
   resolve(s, d, c) {
     const set = s.def.settings.tax;
@@ -206,8 +208,6 @@ export function actionsFor(s: State, p: number, card: string): { action: string;
       Array.from({ length: Math.max(0, most - min + 1) }, (_, i) => ({ n: min + i })));
   }
   add('supply', noColony ?? (pl.wh.food < 1 ? 'needs 1 food' : pl.deck.length + pl.discard.length ? null : 'no card to draw'));
-  const others = uniq(pl.hand.filter((_, i) => i !== pl.hand.indexOf(card)));
-  add('exchange', null, others.map((other) => ({ other })));
 
   const near = nearSettlements(s, p);
   const natives = (f: (x: (typeof near)[number]) => boolean) => near.filter(f).map((x) => ({ settlement: x.n }));
@@ -313,14 +313,6 @@ const actions: Record<string, (s: State, p: number, c: any) => void> = {
     s.players[p].wh.food--;
     const x = drawCard(s, p);
     if (x) s.players[p].hand.push(x);
-  },
-  exchange(s, p, c) {
-    const pl = s.players[p];
-    removeOne(pl.hand, c.other);
-    pl.discard.push(c.other, pl.inPlay!);
-    pl.inPlay = null;
-    const x = drawCard(s, p);
-    if (x) pl.hand.push(x);
   },
   gift(s, p, c) {
     const x = s.settlements[c.settlement - 1], set = s.def.settings;
@@ -466,9 +458,10 @@ decision('recruit', {
 });
 
 /** Remove a card from anywhere in a player's collection, if the minimum allows. */
-export function removeAgent(s: State, p: number, card: string): boolean {
+/** `swap`: the card is replaced at once, so the collection minimum does not apply. */
+export function removeAgent(s: State, p: number, card: string, swap = false): boolean {
   const pl = s.players[p];
-  if (!canRemove(s, pl)) return false;
+  if (!swap && !canRemove(s, pl)) return false;
   for (const z of [pl.discard, pl.deck, pl.hand]) { const i = z.indexOf(card); if (i >= 0) { z.splice(i, 1); retire(s, card); log(s, { e: 'removed', p, card }); return true; } }
   return false;
 }

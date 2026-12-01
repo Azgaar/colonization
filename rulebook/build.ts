@@ -44,7 +44,7 @@ const EXTRA: Record<string, string> = {
 };
 const SHAPE = (k: string) => SHAPES[k] ?? EXTRA[k] ?? '';
 const EMOJI: [string, string][] = Object.entries({
-  '🟡': 'gold', '🔔': 'bells', '✝️': 'crosses', '✝': 'crosses', '🟥': 'king', '🟦': 'food', '🟫': 'timber', '🟩': 'crops', '🟧': 'goods', '⬜': 'silver',
+  '🟡': 'gold', '🔔': 'bells', '✝️': 'crosses', '✝': 'crosses', '🟥': 'redcoat', '🟦': 'food', '🟫': 'timber', '🟩': 'crops', '🟧': 'goods', '⬜': 'silver',
   '🐟': 'food', '🪵': 'timber', '🌿': 'crops', '📦': 'goods', '🪙': 'silver', '🗡️': 'power', '🗡': 'power', '💢': 'hostility', '📖': 'eduBasic', '🎓': 'eduHigher', '👒': 'eduNone',
   '💨': 'move', '🎲': 'die', '⛵': 'ship', '♟️': 'pawn', '👥': 'population', '💀': 'danger', '⬛': 'marker', '🛖': 'natives',
   '🛠️': 'repair', '🛠': 'repair', '🏅': 'vp',
@@ -127,7 +127,7 @@ type Card = { id: string; en: string; ru: string; flavor?: string };
 const img = (src: string, cls = 'face') => `<img class="${cls}" src="${src}" alt="">`;
 const agentArt = (base: string) => `${ART}/agent/${base}.webp`;
 const fatherArt = (id: string) => `${ART}/father/${id === 'benedict_arnold' ? 'edward_colston' : id}.webp`;
-const buildingArt = (id: string) => `${ART}/building/${id === 'blacksmith_shop' ? 'blacksmiths_shop' : id}.webp`;
+const buildingArt = (id: string) => `${ART}/building/${id === 'workshop' ? 'blacksmiths_shop' : id}.webp`;
 const entry = (pic: string, title: string, meta: string, body: string, cls = '') => `<div class="entry${cls ? ` ${cls}` : ''}">${pic}<div><h4><span>${title}</span>${meta ? `<small>${meta}</small>` : ''}</h4>${body}</div></div>`;
 const talent = (a: GameDef['agents'][string], l: Lang) => { const t = l === 'ru' ? cap(PRINTED[`agent.${a.base}`] ?? '') : D.talent(a.mods); return `<p>${t ? stop(t) : L(l, 'No talent.', 'Без свойства.')}</p>`; };
 /** A sentence closed with a full stop, unless it already ends in one. */
@@ -148,7 +148,7 @@ const cube = (id: string, l: Lang, word = true) => { const [c, e, r] = CUBE[id]!
 
 const TABLES: Record<string, (l: Lang) => string> = {
   resources: (l) => {
-    const from: Record<string, [string, string]> = { food: ['Ocean', 'Океан'], timber: ['Forest', 'Лес'], crops: ['Grassland; fur from a bonus, the trapper or the Cossack', 'Луг; мех — с бонуса, у трапера или казака'], goods: ['Crops in a blacksmith shop', 'Сырьё в мастерской'], silver: ['Mountains', 'Горы'] };
+    const from: Record<string, [string, string]> = { food: ['Ocean', 'Океан'], timber: ['Forest', 'Лес'], crops: ['Grassland; fur from a bonus, the trapper or the Cossack', 'Луг; мех — с бонуса, у трапера или казака'], goods: ['Crops in a workshop', 'Сырьё в мастерской'], silver: ['Mountains', 'Горы'] };
     return `<table class="res"><thead><tr><th>${L(l, 'Resource', 'Ресурс')}</th><th>${L(l, 'From', 'Откуда')}</th><th class="num">${L(l, 'Price', 'Цена')}</th></tr></thead><tbody>${Object.values(R.resources).map((r) => `<tr><td class="nw">${cube(r.id, l, false)}${RES[r.id]} <b>${name(r, l)}</b></td><td class="nw">${L(l, ...(from[r.id] ?? ['', '']))}</td><td class="num">${r.price} 🟡</td></tr>`).join('')}</tbody></table>`;
   },
   terrain: (l) => { const give: Record<string, string> = { food: '🟦', timber: '🟫', crops: '🟩', silver: '⬜' }; return `<table class="terrain"><thead><tr><th>${L(l, 'Terrain', 'Местность')}</th><th>${L(l, 'Gives', 'Даёт')}</th><th>${L(l, 'To enter', 'Вход')}</th><th>${L(l, 'Defence', 'Защита')}</th></tr></thead><tbody>${Object.values(R.terrain).map((t) => `<tr><td><b>${name(t, l)}</b></td><td>${t.yields.map((y) => give[y] ?? y).join(' ') || '—'}</td><td>${t.move === 'all' ? L(l, 'all 💨 left, at least 1', 'все оставшиеся 💨, не меньше 1') : `${t.move} 💨`}</td><td>${t.defence ? `+${t.defence} 🗡️` : '—'}</td></tr>`).join('')}</tbody></table>`; },
@@ -182,7 +182,7 @@ const TABLES: Record<string, (l: Lang) => string> = {
     for (let i = 0; i < t; i++) for (let j = 0; j < t; j++) { const x = e + o + i * 3 + 1.5, y = e + o + j * 3 + 1.5; arrows.push(`M${x} ${y - 0.95}l.7.8h-.42v.95h-.56v-.95h-.42Z`); }
     return `<figure class="map"><svg viewBox="-.1 -.1 ${n + 0.2} ${n + 0.2}">${c.join('')}<path class="grid" d="${g.join('')}"/><path class="north" d="${arrows.join('')}"/></svg><figcaption><span><i class="k eu"></i>${L(l, 'Europe', 'Европа')}</span><span><i class="k sea"></i>${L(l, 'open sea', 'открытое море')}</span><span><i class="k tile"></i>${L(l, `${t * t} tiles face down, arrows one way`, `${t * t} фрагментов рубашкой вверх, стрелки в одну сторону`)}</span></figcaption></figure>`;
   },
-  nations: (l) => `<div class="cards two">${Object.values(R.nations).sort((a, b) => a.stars - b.stars || a.en.localeCompare(b.en)).map((n) => {
+  nations: (l) => `<div class="cards two">${Object.values(R.nations).map((n) => {
     const own = n.deck.map((id) => R.agents[id]!).find((a) => a.unique);
     const deck = n.deck.map((id) => R.agents[id]!).filter((a) => !a.unique).map((a) => name(a, l)).join(', ');
     return `<div class="entry nation">${img(`${ART}/nation/${n.id}.webp`, 'art')}<div><h4><span>${emblem(n)} ${nation(n, l)}</span><small class="stars" title="${n.stars}">${'★'.repeat(n.stars)}<i>${'★'.repeat(5 - n.stars)}</i></small></h4><p><b>${L(l, 'Starting agents', 'Стартовые агенты')}:</b> ${own ? `${name(own, l)}, ` : ''}${deck}.</p>${own ? `<p class="own">${img(agentArt(own.base))}<span><b>${name(own, l)}</b> ${EDU[own.edu]}, ${L(l, 'the nation’s unique agent', 'уникальный агент нации')}: ${stop(l === 'ru' ? PRINTED[`agent.${own.base}`] ?? '' : D.talent(own.mods))}</span></p>` : ''}</div></div>`;
@@ -206,7 +206,7 @@ const TABLES: Record<string, (l: Lang) => string> = {
   tribes: (l) => `<div class="cards">${Object.values(R.tribes).sort((a, b) => a.terrain.localeCompare(b.terrain) || a.en.localeCompare(b.en)).map((t) => { const loot = t.loot as { gold?: number; res?: string; amount?: number }; return entry(img(`${ART}/tribe/${t.id}.webp`), name(t, l), name(R.terrain[t.terrain]!, l), `<p class="stats"><span>👥 ${t.population}</span><span>💢 ${t.hostility}</span><span>${L(l, 'loot', 'добыча')} ${loot.gold ? `${loot.gold} 🟡` : `${loot.amount} ${RES[loot.res!]}`}</span><span>${copies(t.copies, l)}</span></p>${ruling(`tribe.${t.id}`, l)}`); }).join('')}</div>`,
   tactics: (l) => `<div class="cards">${Object.values(R.tactics).map((t) => entry('', name(t, l), '', `<p>${l === 'ru' ? PRINTED[`tactic.${t.id}`] ?? '' : D.tactic(t)}</p>${ruling(`tactic.${t.id}`, l)}`, 'plain')).join('')}</div>`,
   symbols: (l) => { const rows: [string, string, string][] = [
-    ['🟡', 'gold', 'золото'], ['🔔', 'bells', 'колокола'], ['✝️', 'crosses', 'кресты'], ['🟥', 'the Royal Army', 'королевская армия'],
+    ['🟡', 'gold', 'золото'], ['🔔', 'bells', 'колокола'], ['✝️', 'crosses', 'кресты'], ['🟥', 'a redcoat of the Royal Army, a red cube', 'красный мундир королевской армии, красный кубик'],
     ['🟦', 'food: fish, a blue cube', 'еда: рыба, синий кубик'], ['🟫', 'timber: logs, a brown cube', 'древесина: брёвна, коричневый кубик'], ['🟩', 'crops: cash crops or fur, a green cube', 'сырьё: плантационные культуры или мех, зелёный кубик'], ['🟧', 'goods: a crate, an orange cube', 'товары: ящик, оранжевый кубик'], ['⬜', 'silver: an ingot, a light grey cube', 'серебро: слиток, светло-серый кубик'],
     ['🗡️', 'fighting strength', 'боевая сила'], ['💨', 'movement points', 'очки передвижения'], ['⛵', 'ship', 'корабль'], ['♟️', 'pawn', 'пешка'],
     ['🛖', 'native settlement', 'поселение индейцев'], ['👥', 'population', 'население'], ['💢', 'hostility', 'враждебность'], ['⬛', 'black cube', 'чёрный кубик'],

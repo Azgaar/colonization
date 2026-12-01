@@ -27,15 +27,15 @@
     },
     {
       "copies": 1,
-      "nickname": "Dutch",
-      "name": "Новые Нидерланды",
-      "starting units": "Негоциант\nКолонист\nМатрос\nСолдат\nРаб",
+      "nickname": "Portuguese",
+      "name": "Новая Португалия",
+      "starting units": "Навигатор\nРаб\nКолонист\nПроповедник\nСолдат",
       "difficulty": "★",
-      "default color": "#cc5805",
-      "image": "colony_Dutch.png,0,0,105",
-      "emblem": "Dutch.svg",
-      "emblem back": "Dutch.svg",
-      "ribbon style": "{background:#cc5805}"
+      "default color": "#306312",
+      "image": "colony_Portuguese.png,50,50,100",
+      "emblem": "Portuguese.svg",
+      "emblem back": "Portuguese.svg",
+      "ribbon style": "{background:#306312}"
     },
     {
       "copies": 1,
@@ -51,18 +51,6 @@
     },
     {
       "copies": 1,
-      "nickname": "Portuguese",
-      "name": "Новая Португалия",
-      "starting units": "Навигатор\nРаб\nКолонист\nПроповедник\nСолдат",
-      "difficulty": "★",
-      "default color": "#306312",
-      "image": "colony_Portuguese.png,50,50,100",
-      "emblem": "Portuguese.svg",
-      "emblem back": "Portuguese.svg",
-      "ribbon style": "{background:#306312}"
-    },
-    {
-      "copies": 1,
       "nickname": "Spanish",
       "name": "Новая Испания",
       "starting units": "Конкистадор\nРаб\nКолонист\nПроповедник\nМатрос",
@@ -72,6 +60,18 @@
       "emblem": "Spanish.svg",
       "emblem back": "Spanish.svg",
       "ribbon style": "{background:#623b72}"
+    },
+    {
+      "copies": 1,
+      "nickname": "Dutch",
+      "name": "Новые Нидерланды",
+      "starting units": "Негоциант\nКолонист\nМатрос\nСолдат\nРаб",
+      "difficulty": "★",
+      "default color": "#cc5805",
+      "image": "colony_Dutch.png,0,0,105",
+      "emblem": "Dutch.svg",
+      "emblem back": "Dutch.svg",
+      "ribbon style": "{background:#cc5805}"
     },
     {
       "copies": 1,
@@ -87,15 +87,15 @@
     },
     {
       "copies": 1,
-      "nickname": "Danish",
-      "name": "Новая Дания",
-      "starting units": "Плантатор\nРаб\nМатрос\nПроповедник\nПреступник",
-      "difficulty": "★ ★ ★ ★ ★",
-      "default color": "#cc5805",
-      "image": "colony_Danish.png,50,50,100",
-      "emblem": "Danish.svg",
-      "emblem back": "Danish.svg",
-      "ribbon style": "{background:#cc5805}"
+      "nickname": "Curonian",
+      "name": "Новая Курляндия",
+      "starting units": "Авантюрист\nПроповедник\nМатрос\nСолдат\nПреступник",
+      "difficulty": "★ ★ ★",
+      "default color": "#306312",
+      "image": "colony_Curonian.png,50,50,100",
+      "emblem": "Curonian.svg",
+      "emblem back": "Curonian.svg",
+      "ribbon style": "{background:#306312}"
     },
     {
       "copies": 1,
@@ -111,18 +111,6 @@
     },
     {
       "copies": 1,
-      "nickname": "Curonian",
-      "name": "Новая Курляндия",
-      "starting units": "Авантюрист\nПроповедник\nМатрос\nСолдат\nПреступник",
-      "difficulty": "★ ★ ★",
-      "default color": "#306312",
-      "image": "colony_Curonian.png,50,50,100",
-      "emblem": "Curonian.svg",
-      "emblem back": "Curonian.svg",
-      "ribbon style": "{background:#306312}"
-    },
-    {
-      "copies": 1,
       "nickname": "Scottish",
       "name": "Новая Шотландия",
       "starting units": "Горец\nКолонист\nПроповедник\nМатрос\nПреступник",
@@ -132,6 +120,18 @@
       "emblem": "Scottish.svg",
       "emblem back": "Scottish.svg",
       "ribbon style": "{background:#623b72}"
+    },
+    {
+      "copies": 1,
+      "nickname": "Danish",
+      "name": "Новая Дания",
+      "starting units": "Плантатор\nРаб\nМатрос\nПроповедник\nПреступник",
+      "difficulty": "★ ★ ★ ★ ★",
+      "default color": "#cc5805",
+      "image": "colony_Danish.png,50,50,100",
+      "emblem": "Danish.svg",
+      "emblem back": "Danish.svg",
+      "ribbon style": "{background:#cc5805}"
     }
   ]
 }

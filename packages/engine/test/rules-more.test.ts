@@ -234,6 +234,20 @@ describe('Colony actions', () => {
     P(t).inf = at(6, 6);
     expect(workableCells(t, 0).length).toBe(9);
   });
+  it('[R-1] no work on unexplored cells', () => {
+    const s = farm({ [at(4, 4)]: 'forest', [at(5, 4)]: 'forest' });
+    build(s, 0, 'docks');
+    const shut = [s.map.frag[at(4, 5)]!, s.map.frag[at(5, 4)]!];
+    for (const f of shut) s.revealed[f] = false;
+    const closed = workableCells(s, 0).filter((c) => !map.isOpen(s, c));
+    expect(closed).toEqual([]);
+    expect(workableCells(s, 0)).not.toContain(at(4, 5));
+    turn(s, 0, 'colonist');
+    const cells = legal(s).filter((o) => o.a === 'produce' || o.a === 'docks').map((o) => o.cell as number);
+    expect(cells.length).toBeGreaterThan(0);
+    expect(cells.every((c) => map.isOpen(s, c))).toBe(true);
+    expect(cells.some((c) => shut.includes(s.map.frag[c]!))).toBe(false);
+  });
   it('[R-2] terrain yields', () => {
     const s = farm({ [at(5, 6)]: 'forest', [at(6, 5)]: 'mountains', [at(6, 6)]: 'desert', [at(4, 4)]: 'tundra' });
     const y = (cell: number) => cellYields(s, 0, 'colonist').filter((x) => x.cell === cell).map((x) => `${x.icon}${x.total}`);
@@ -298,10 +312,10 @@ describe('Colony actions', () => {
   });
   it('[R-8] workshop and factory', () => {
     const s = farm();
-    build(s, 0, 'blacksmith_shop', 'factory');
+    build(s, 0, 'workshop', 'factory');
     P(s).wh = stock({ crops: 2 });
     turn(s, 0, 'craftsman', 'craftsman', 'craftsman', 'craftsman');
-    play(s, 'craftsman', 'work', { building: 'blacksmith_shop' });
+    play(s, 'craftsman', 'work', { building: 'workshop' });
     expect([P(s).wh.goods, P(s).wh.crops]).toEqual([2, 1]);
     play(s, 'craftsman', 'work', { building: 'factory' });
     expect([P(s).wh.goods, P(s).wh.crops]).toEqual([5, 0]);
@@ -365,14 +379,6 @@ describe('Colony actions', () => {
     turn(s, 0, 'colonist', 'sailor');
     play(s, 'colonist', 'supply');
     expect([P(s).hand, P(s).wh.food]).toEqual([['sailor', 'miner'], 0]);
-  });
-  it('[R-13] exchange', () => {
-    const s = game(1);
-    P(s).deck = ['miner'];
-    turn(s, 0, 'colonist', 'sailor', 'farmer');
-    play(s, 'colonist', 'exchange', { other: 'sailor' });
-    expect(P(s).hand).toEqual(['farmer', 'miner']);
-    expect(P(s).discard).toEqual(expect.arrayContaining(['colonist', 'sailor']));
   });
   it('[R-14] smuggling', () => {
     const s = farm();
@@ -627,16 +633,20 @@ describe('Founding Father rules', () => {
     onGain(s, 'juan_de_sepulveda');
     expect(P(s).discard.filter((c) => c === 'slave').length).toBe(2);
   });
-  it('[B-3] Equiano replaces slaves, down to the minimum collection', () => {
+  it('[B-3] Equiano replaces every slave, +1 🔔 each, while the agent deck lasts', () => {
     const s = game(1);
+    P(s).bells = 0;
     Object.assign(P(s), { hand: ['slave'], deck: ['slave'], discard: ['colonist', 'colonist', 'colonist'] });
     s.agentDeck = ['miner', 'farmer'];
     onGain(s, 'olaudah_equiano');
     expect([...P(s).hand, ...P(s).deck, ...P(s).discard].sort()).toEqual(['colonist', 'colonist', 'colonist', 'farmer', 'miner']);
     expect(s.agentDiscard).toContain('slave');
-    Object.assign(P(s), { hand: ['slave'], deck: [], discard: ['colonist', 'colonist', 'colonist'] });
+    expect(P(s).bells).toBe(2);
+    Object.assign(P(s), { hand: ['slave', 'slave'], deck: [], discard: ['colonist', 'colonist'] });
+    s.agentDeck = ['farmer'];
+    s.agentDiscard = [];
     onGain(s, 'olaudah_equiano');
-    expect(P(s).hand).toEqual(['slave']);
+    expect([...P(s).hand, ...P(s).discard].sort()).toEqual(['colonist', 'colonist', 'farmer', 'slave']);
   });
   it('[B-4] Las Casas: free preaching, no attacks on natives', () => {
     const s = game(1);
@@ -935,27 +945,23 @@ describe('War', () => {
     run(u);
     expect(u.war).not.toBe(null);
   });
-  it('[W-2] the loyalist', () => {
+  it('[W-2] the loyalist: the fewest bells', () => {
     const s = eve(3);
     expect(findLoyalist(s)).toBe(2);
-    P(s, 0).bells = 8;
-    P(s, 0).crosses = 1;
-    expect(findLoyalist(s)).toBe(2);
-    P(s, 2).crosses = 2;
-    expect(findLoyalist(s)).toBe(0);
-    P(s, 2).crosses = 1;
-    P(s, 2).gold = 1;
+    P(s, 0).bells = 7;
     expect(findLoyalist(s)).toBe(0);
     for (const p of s.players) p.bells = s.def.settings.war.bells;
     expect(findLoyalist(s)).toBe(null);
     expect(findLoyalist(eve(1))).toBe(null);
   });
-  it('[W-2] no loyalist when the fewest bells, crosses and gold all tie (DD-150)', () => {
+  it('[W-2] no loyalist when the fewest bells tie, whatever the crosses and gold (DD-179)', () => {
     const s = eve(3);
     P(s, 2).bells = P(s, 1).bells;
     expect(findLoyalist(s)).toBe(null);
     P(s, 1).gold = 1;
-    expect(findLoyalist(s)).toBe(2);
+    P(s, 1).crosses = 2;
+    expect(findLoyalist(s)).toBe(null);
+    P(s, 1).crosses = 0;
     s.def = { ...s.def, settings: { ...s.def.settings, war: { ...s.def.settings.war, noLoyalistOnTie: false } } };
     P(s, 1).gold = 0;
     expect(findLoyalist(s)).toBe(2);

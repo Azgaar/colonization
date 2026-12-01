@@ -78,7 +78,6 @@ function describe(a: Advice): string {
       case 'customs': return `${t('advisor.sell_custom')} ${signs(c)}`;
       case 'smuggle': return `${t('advisor.smuggle')} ${signs(c)}`;
       case 'supply': return `${t('advisor.supply')} ${signs(c)}`;
-      case 'exchange': return `${t('advisor.exchange')} ${agent(c.other)} ${t('advisor.new_agent')}`;
       case 'gift': return `${t('advisor.give_gift')} ${tribe(c.settlement)} ${signs(c)}`;
       case 'preach': return `${t('advisor.preach')} ${tribe(c.settlement)}, ${t('advisor.native_agent')}`;
       case 'alliance': return `${t('advisor.make_alliance')} ${tribe(c.settlement)}`;

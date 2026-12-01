@@ -103,7 +103,7 @@ describe('lab', () => {
     expect(leaderWins(r, 99)).toBe(null);
   });
   it('changes apply to one experiment only', () => {
-    const spec = { seed: 'chg', nations: all.slice(0, 3), bots: Array(3).fill({ kind: 'goal', name: 'g' }) };
+    const spec = { seed: 'a', nations: all.slice(0, 3), bots: Array(3).fill({ kind: 'goal', name: 'g' }) };
     const a = runGame(spec), b = runGame({ ...spec, changes: { 'settings.tax.refuseRef': 0 } }), c = runGame(spec);
     expect(b.pool).toBeLessThan(a.pool);
     expect(c.scores).toEqual(a.scores);

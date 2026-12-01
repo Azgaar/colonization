@@ -9,8 +9,8 @@ export const S: { card: string | null; drag: string | null; over: string | null;
 /** Pages of the title screen; `null` while playing. */
 export type TitlePage = 'main' | 'new' | 'load' | 'options' | 'about' | 'bench';
 /** Boxes that are open: the King's army, a governor's victory points, the Governors sheet and the page of its Chronicle (null: the latest), the options menu, the glimpse behind a door, the sandbox panel; the title screen page. `last` keeps the order of goods in the heaps. */
-export const U: { king: boolean; vp: number | null; sheet: boolean; page: string | null; menu: boolean; peek: 'west' | 'east' | null; title: TitlePage | null; last: { wh: string[]; hold: string[] }; sandbox: boolean; deck: boolean; fold: 'w' | 'e' | null } =
-  { fold: null, king: false, vp: null, sheet: false, page: null, menu: false, peek: null, title: 'main', last: { wh: [], hold: [] }, sandbox: false, deck: false };
+export const U: { king: boolean; vp: number | null; sheet: boolean; page: string | null; menu: boolean; title: TitlePage | null; last: { wh: string[]; hold: string[] }; sandbox: boolean; deck: boolean; fold: 'w' | null } =
+  { fold: null, king: false, vp: null, sheet: false, page: null, menu: false, title: 'main', last: { wh: [], hold: [] }, sandbox: false, deck: false };
 
 /** A report waiting to be read: a large card, or a short one in a panel. `after` runs once it is closed. */
 export interface Report { html: string; big?: boolean; after?: (() => void) | null }

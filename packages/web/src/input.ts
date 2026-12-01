@@ -5,12 +5,12 @@ import { act, cargo, commit, focus, go, read, settle } from './flow.ts';
 import { Board, PICK } from './map/board.ts';
 import { paint } from './paint.ts';
 import { Places } from './places.ts';
-import { Sim } from './sim.ts';
+import { Sim, type Opt } from './sim.ts';
 import { keepSound, Sound } from './sound.ts';
 import { keepOptions, Options } from './options.ts';
 import { S, U, X } from './state.ts';
 import { deciding, paintStep, pickedCards } from './ui/decisions.ts';
-import { peek } from './ui/fans.ts';
+import { fanTip } from './ui/fans.ts';
 import { setTutorial } from './ui/tutorial.ts';
 import { reveal, showFront } from './ui/war.ts';
 /* ---- lifting, hovering, dropping ---- */
@@ -20,7 +20,7 @@ const find = (x: number, y: number): string | null => { for (const e of document
 export const bub = () => { let b = document.querySelector<HTMLElement>('.kb'); if (!b) { b = document.createElement('div'); b.className = 'kb'; document.body.append(b); } return b; };
 function hover(x: number, y: number) {
   const id = find(x, y);
-  if (id !== S.over) { document.querySelectorAll('.over').forEach((e) => e.classList.remove('over')); S.over = id; if (id && !id.startsWith('cell:')) document.querySelector(`[data-space="${id}"]`)?.classList.add('over'); Board.draw(); }
+  if (id !== S.over) { document.querySelectorAll('.over').forEach((e) => e.classList.remove('over')); S.over = id; if (id && !id.startsWith('cell:')) document.querySelector(`[data-space="${id}"]`)?.classList.add('over'); fanTip(id ? document.querySelector(`.fan [data-space="${id}"]`) : null); Board.draw(); }
   const b = bub(), s = id && S.card ? Places.spaces(S.card)[id] : null, show = () => { b.hidden = false; b.style.left = `${Math.min(innerWidth - 120, Math.max(120, x))}px`; b.style.top = `${Math.max(b.offsetHeight + 6, y - 46)}px`; };
   // In a move, the bubble says what the cell would do and the points it costs of those left.
   const tip = id?.startsWith('cell:') && !S.card && Sim.kind() === 'move' && !Sim.busy && !X.reports.length ? Board.tip(+id.slice(5)) : null;
@@ -33,8 +33,13 @@ function drop(x: number, y: number) {
   const id = find(x, y), s = id ? Places.spaces(S.card)[id] : null;
   bub().hidden = true;
   if (!id || !s?.options?.length) return false;
-  if (s.options.length === 1) { commit(s.options[0], id === 'found' ? `cell:${s.cell}` : id); return true; }
+  if (s.options.length === 1) { choose(s.options[0], s.cell === undefined ? id : `cell:${s.cell}`); return true; }
   S.pickAt = { x, y, id }; picker(); return true;
+}
+/** A choice on the map or in a panel. Picking the ship or the pawn only marks it, to show its ways (a second pick puts it down): the agent is played when it moves. */
+function choose(o: Opt, space: string) {
+  if (o.c !== 'actor') { void commit(o, space); return; }
+  S.actor = S.actor === o.actor ? null : (o.actor as 'ship' | 'infantry'); S.pickAt = S.over = null; bub().hidden = true; paint();
 }
 export function picker() {
   let p = document.querySelector<HTMLElement>('.kp'); if (!p) { p = document.createElement('div'); p.className = 'kp'; p.dataset.solid = ''; document.body.append(p); }
@@ -62,9 +67,6 @@ addEventListener('pointerup', (e: PointerEvent) => {
   if (p.on) { put(); if (!drop(e.clientX, e.clientY)) S.card = null; S.over = null; if (!Sim.busy) paint(); }
   else { S.card = S.card === p.card ? null : p.card; S.pickAt = null; S.look = null; bub().hidden = true; paint(); }
 });
-/* A glimpse behind the doors on hover. */
-let peekT: ReturnType<typeof setTimeout> | undefined;
-addEventListener('pointerover', (e: PointerEvent) => { if (e.pointerType === 'touch') return; const el = e.target as Element, w = el.closest('#side,#de,#peekE') ? 'east' : el.closest('#heaps,#dw,#peekW') ? 'west' : null; clearTimeout(peekT); if (w === U.peek || S.card) return; peekT = setTimeout(() => { U.peek = w; peek(); }, w ? 260 : 380); });
 /* ---- touch ---- */
 /** Whether the last press was a finger: a tap on the map then shows first what a second tap would do. */
 let touch = false;
@@ -117,9 +119,9 @@ export function onCell(c: number | null, x: number, y: number) {
 }
 document.addEventListener('click', async (e: MouseEvent) => {
   const el = e.target as Element, q = (s: string) => el.closest<HTMLElement>(s); let x: HTMLElement | null;
-  if ((x = q('[data-opt]'))) { const at = S.pickAt, o = at && Places.spaces(S.card)[at.id]?.options?.[+x.dataset.opt!]; if (at && o) commit(o, at.id); return; }
+  if ((x = q('[data-opt]'))) { const at = S.pickAt, o = at && Places.spaces(S.card)[at.id]?.options?.[+x.dataset.opt!]; if (at && o) { const c = Places.spaces(S.card)[at.id]?.cell; choose(o, c === undefined ? at.id : `cell:${c}`); } return; }
   if (q('[data-agent]')) return;
-  if ((x = q('[data-fold]'))) { const k = x.dataset.fold as 'w' | 'e'; U.fold = U.fold === k ? null : k; paint(); return; }
+  if ((x = q('[data-fold]'))) { const k = x.dataset.fold as 'w'; U.fold = U.fold === k ? null : k; paint(); return; }
   if (S.card && !q('button:not([data-space])')) { const id = find(e.clientX, e.clientY); if (id?.startsWith('cell:') && Places.spaces(S.card)[id]?.options?.length && preview(id, e.clientX, e.clientY)) return; if (id && drop(e.clientX, e.clientY)) return; if (S.pickAt && !q('.kp')) { S.pickAt = null; paint(); return; } }
   if (Sim.busy && !q('[data-menu],[data-fast],[data-mute],[data-sheet],[data-page],[data-king],[data-vp],[data-deck]')) return;
   if (q('[data-ok]')) read();
@@ -153,7 +155,7 @@ document.addEventListener('click', async (e: MouseEvent) => {
   else if ((x = q('[data-page]'))) { U.page = x.dataset.page || null; paint(); }
   else if (q('[data-deck]')) { U.deck = !U.deck; U.king = U.sheet = U.menu = false; U.vp = null; paint(); }
   else if (q('[data-close]')) { S.view = 'map'; paint(); }
-  else if ((x = q('[data-go]'))) { const g = x.dataset.go; if (!deciding() && (g === 'colony' || g === 'europe')) { S.view = S.view === g ? 'map' : g; U.peek = null; paint(); } }
+  else if ((x = q('[data-go]'))) { const g = x.dataset.go; if (!deciding() && (g === 'colony' || g === 'europe')) { S.view = S.view === g ? 'map' : g; paint(); } }
   else if (document.contains(el) && ((U.menu && !q('.menu')) || ((U.king || U.vp !== null) && !q('.kingbox')))) { U.menu = U.king = false; U.vp = null; paint(); }
 });
 // The map sliders of the game menu: seen at once while dragged, kept when let go; a new tilt grows the trees differently, so the land is painted again.
@@ -163,8 +165,8 @@ document.addEventListener('change', (e) => { const el = e.target as HTMLInputEle
 addEventListener('keydown', (e: KeyboardEvent) => {
   const field = e.target instanceof HTMLInputElement && e.target.dataset.rename !== undefined ? e.target : null;
   if (field) { if (e.key === 'Enter') field.blur(); if (e.key !== 'Escape') return; }
-  // Esc puts down or closes what is open, one thing at a time; with nothing left open on the map, it opens the options menu.
-  if (e.key === 'Escape' && !U.title) { put(); if (S.pickAt) S.pickAt = null; else if (S.card) S.card = null; else if (S.war >= 0) S.war = -1; else if (U.vp !== null) U.vp = null; else if (U.menu || U.king || U.sheet || U.deck) U.menu = U.king = U.sheet = U.deck = false; else if (S.view !== 'map') S.view = 'map'; else U.menu = true; bub().hidden = true; paint(); }
+  // Esc puts down or closes what is open, one thing at a time; with nothing left open on the map, it opens the options menu, but not in the middle of a move (its bar ends it).
+  if (e.key === 'Escape' && !U.title) { put(); if (S.pickAt) S.pickAt = null; else if (S.card && S.actor) S.actor = null; else if (S.card) S.card = null; else if (S.war >= 0) S.war = -1; else if (U.vp !== null) U.vp = null; else if (U.menu || U.king || U.sheet || U.deck) U.menu = U.king = U.sheet = U.deck = false; else if (S.view !== 'map') S.view = 'map'; else if (!(Sim.mine() && Sim.kind() === 'move')) U.menu = true; bub().hidden = true; paint(); }
   if (e.key === 'Enter' && X.reports.length && !Sim.busy) { e.preventDefault(); read(); }
   if (/^[1-9]$/.test(e.key) && Sim.kind() === 'turn' && !Sim.busy && P.hand[+e.key - 1]) { S.card = P.hand[+e.key - 1]; S.pickAt = null; paint(); }
 });

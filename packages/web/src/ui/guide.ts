@@ -18,6 +18,8 @@ function sections(): Section[] {
       msg('guide.govern_colony', { firstYear: s.rounds.firstYear, v: s.rounds.firstYear + (s.rounds.max - 1) * s.rounds.yearStep, max: s.colony.max }),
       msg('guide.game_ends', { bells: s.war.bells, bells2: ic('bells'), max: s.rounds.max }),
       msg('guide.win_hold', { vp: ic('vp') }),
+      ...(s.score.destroyedScoresZero ? [msg('guide.destroyed_zero', { vp: ic('vp') })] : []),
+      msg('guide.war_prepare', { bells: ic('bells'), mercenaryGold: s.war.mercenaryGold, gold: ic('gold') }),
     ] },
     { id: 'round', title: msg('guide.round'), items: [
       msg('guide.draw_up', { size: s.hand.size }),
@@ -34,6 +36,7 @@ function sections(): Section[] {
     ] },
     { id: 'move', title: msg('guide.moving_exploring'), items: [
       msg('guide.one_action', { ship: ic('ship'), pawn: ic('pawn'), points: s.move.points }),
+      msg('guide.pick_first'),
       msg('guide.moving_clouds', { explore: s.move.explore }),
       msg('guide.infantry_rides'),
       msg('guide.hold_places', { size: s.hold.size, cargo: s.move.cargo }),
@@ -51,6 +54,7 @@ function sections(): Section[] {
       msg('guide.trade_sell', { maxPrice: s.market.maxPrice }),
       msg('guide.hire_buy', { max: s.hire.max }),
       msg('guide.propaganda_take', { maxFathers: s.propaganda.maxFathers, max: s.fathers.max }),
+      ...(s.propaganda.anywhere ? [msg('guide.propaganda_anywhere')] : []),
       msg('guide.repair_remove'),
     ] },
     { id: 'natives', title: msg('guide.natives'), items: [

@@ -1,4 +1,4 @@
-/* The tutorial (FR-U-20): part of every new game until the player turns it off (in Options, or by ending it). A coach gives one step at a time to seat 0,
+/* The tutorial (FR-U-20): part of every new game until the player turns it off in Options; ending it closes it in that game only. A coach gives one step at a time to seat 0,
  * points at what to use, and moves on by itself once the game shows the step done. Every step can be skipped; the game itself is an ordinary one. */
 import type { State } from '@col/engine';
 import { refuseCubes } from '@col/engine';
@@ -30,7 +30,7 @@ function steps(): Step[] {
     { title: msg('tutorial.natives'), text: msg('tutorial.native_villages', { crosses: ic('crosses'), anger: ic('hostility'), maxHostility: s.natives.maxHostility }) },
     { title: msg('tutorial.end_round'), text: msg('tutorial.done_want', { size: s.hand.size }), done: (x) => x.round >= 2, hi: '.acts .pass' },
     { title: msg('tutorial.king_s'), text: msg('tutorial.tax', { gold: ic('gold'), pay: s.tax.payBells ? t('tutorial.tax_pay', { n: s.tax.payBells, bells: ic('bells') }) : '', bells: s.tax.refuseBells ? t('tutorial.tax_bells', { n: s.tax.refuseBells, bells: ic('bells') }) : '', n: rr, king: ic('king') }), done: (x) => mine(x, 'tax'), hi: '.king' },
-    { title: msg('guide.war_independence'), text: msg('tutorial.war', { who: t(solo ? 'tutorial.you_reach' : 'tutorial.someone_reaches'), n: s.war.bells, bells: ic('bells'), max: s.rounds.max, loyalist: solo || s.war.loyalistFrom > Sim.s.players.length ? '' : t('tutorial.loyalist'), king: ic('king'), whose: t(solo ? 'tutorial.your_colonies' : 'tutorial.their_colonies'), power: ic('power') }), hi: '.king' },
+    { title: msg('guide.war_independence'), text: msg('tutorial.war', { who: t(solo ? 'tutorial.you_reach' : 'tutorial.someone_reaches'), n: s.war.bells, bells: ic('bells'), max: s.rounds.max, loyalist: solo || s.war.loyalistFrom > Sim.s.players.length ? '' : t('tutorial.loyalist'), king: ic('king'), whose: t(solo ? 'tutorial.your_colonies' : 'tutorial.their_colonies'), power: ic('power'), gold: `${s.war.mercenaryGold} ${ic('gold')}` }), hi: '.king' },
     { title: msg('tutorial.win'), text: msg('tutorial.score', { rule: t(solo ? 'tutorial.rule_solo' : 'tutorial.rule'), vp: ic('vp'), colony: sc.patriotColony, bell: sc.perBell, bpp: sc.bellsPerPoint, bells: ic('bells'), building: sc.building, father: sc.father, per: sc.goldPerPoint, gold: ic('gold'), cpp: sc.crossesPerPoint, crosses: ic('crosses'), agents: sc.agentsPerPoint, ally: solo || s.war.loyalistFrom > Sim.s.players.length ? '' : t('tutorial.ally', { n: sc.loyalistColony }) }), hi: '#court' },
     { title: msg('tutorial.over'), text: msg('tutorial.know_enough') },
   ];
@@ -42,7 +42,7 @@ const go = (n: number) => localStorage.setItem(KEY, String(n));
 /** Shown to seat 0 only: in a hot-seat game the others see the table without it. */
 const on = () => tutorialOn() && !Sim.replay && !Sim.demo && !U.title && me === 0 && at() < steps().length;
 
-/** Whether the tutorial is on: until the player turns it off. Turned on again, it starts over in the game being played. */
+/** Whether the tutorial is on (by default): every new game starts with it until the player turns it off in Options. Turned on again, it starts over in the game being played. */
 export const tutorialOn = () => Options.tutorial;
 export function setTutorial(x: boolean) { Options.tutorial = x; keepOptions(); if (x) go(0); }
 /** A new game: the tutorial from its first step. */
@@ -85,7 +85,7 @@ for (const ev of ['pointerup', 'wheel']) addEventListener(ev, () => { clearTimeo
 document.addEventListener('click', (e) => {
   const x = (e.target as HTMLElement).closest<HTMLElement>('[data-coach]');
   if (!x) return;
-  // Ending the tutorial, or reading its last step, turns it off for the games to come as well.
-  if (x.dataset.coach === 'end' || at() >= steps().length - 1) setTutorial(false); else go(at() + 1);
+  // Ending the tutorial, or reading its last step, ends it in this game only: every new game starts with it again until it is turned off in Options.
+  go(x.dataset.coach === 'end' ? steps().length : at() + 1);
   paint();
 });

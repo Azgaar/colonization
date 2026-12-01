@@ -21,7 +21,7 @@ let held = false;
 const all = () => [...list.children].filter((x) => x instanceof HTMLElement), live = () => all().filter((x) => !x.dataset.gone);
 function run(el: HTMLElement) { const c = clocks.get(el); if (!c || c.t) return; c.since = performance.now(); c.t = setTimeout(() => close(el), c.left); }
 function stop(el: HTMLElement) { const c = clocks.get(el); if (!c?.t) return; clearTimeout(c.t); c.t = null; c.left = Math.max(AFTER, c.left - (performance.now() - c.since)); }
-function close(el: HTMLElement) { if (el.dataset.gone) return; el.dataset.gone = '1'; stop(el); el.classList.remove('on'); el.style.marginTop = `${-el.offsetHeight - 8}px`; setTimeout(() => { el.remove(); edges(); }, 320); }
+function close(el: HTMLElement) { if (el.dataset.gone) return; el.dataset.gone = '1'; stop(el); el.classList.remove('on'); el.style.marginTop = `${-el.offsetHeight - 6}px`; setTimeout(() => { el.remove(); edges(); }, 320); }
 /** The arrows show how many notices are out of sight above and below; the list fades where it is cut. */
 function edges() {
   const top = list.scrollTop, bottom = top + list.clientHeight, shown = live();
@@ -34,12 +34,12 @@ list.onscroll = edges;
 box.addEventListener('pointerover', () => { if (held) return; held = true; live().forEach(stop); });
 box.addEventListener('pointerout', (e) => { if (box.contains(e.relatedTarget as Node | null)) return; held = false; live().forEach(run); });
 
-/** A notice: `pic` is a picture, `tone` colours the edge. The players it names carry their emblems in the text. */
-export interface Notice { html: string; pic?: string; ms?: number; tone?: string }
+/** A notice: `pic` is a picture, else `mark` a sign drawn in its place (a nation's emblem, the round's dial); `tone` colours the edge; `slim` is one line high. The players it names carry their emblems in the text. */
+export interface Notice { html: string; pic?: string; mark?: string; ms?: number; tone?: string; slim?: boolean }
 /** What a notice says and shows, also for the Chronicle. */
-export const face = ({ html, pic = '' }: Notice) => `${pic ? `<span class="pc"><img src="${pic}" alt=""></span>` : ''}<span class="tt">${html}</span>`;
+export const face = ({ html, pic = '', mark = '' }: Notice) => `${pic ? `<span class="pc"><img src="${pic}" alt=""></span>` : mark ? `<span class="pc mk">${mark}</span>` : ''}<span class="tt">${html}</span>`;
 function add(n: Notice) {
-  const { ms = 8000, tone = '' } = n, el = document.createElement('button'); el.className = `toast ${tone}`;
+  const { ms = 8000, tone = '' } = n, el = document.createElement('button'); el.className = `toast ${tone}${n.slim ? ' slim' : ''}`;
   el.innerHTML = face(n); el.onclick = () => close(el);
   clocks.set(el, { left: ms, since: 0, t: null });
   list.append(el); while (live().length > MAX) close(live()[0]);

@@ -4,6 +4,7 @@ import { map } from '@col/engine';
 import { ACT, art, D, me, P, pick, why as reason, RES, t, W } from './data.ts';
 import { icon } from './icons.ts';
 import { Sim, type Opt } from './sim.ts';
+import { S } from './state.ts';
 import type { Snapshot } from './view.ts';
 import { playerEmblem } from './emblem.ts';
 
@@ -100,19 +101,39 @@ function work(card: string): Spaces {
       const o = has('produce').find((q) => q.icon === y.icon && n(q) === y.n);
       if (o && o.cell !== y.cell && !by.get(y.cell)?.some((q) => q.icon === y.icon)) by.set(y.cell, [...(by.get(y.cell) ?? []), { ...o, n: y.n }]);
     }
-    for (const [c, l] of by) { l.sort((a, b) => b.n - a.n); cell(c, { options: l, gather: l }); }
+    for (const [c, l] of by) { l.sort((a, b) => b.n - a.n); if (!S.actor) cell(c, { options: l, gather: l }); }
+    // The panel's Gather rows: each good once, where it gives the most.
+    const best = new Map<string, Opt>();
+    for (const l of by.values()) for (const o of l) { const b = best.get(o.icon); if (!b || o.n > b.n) best.set(o.icon, o); }
+    for (const [i, o] of best) out[`gather:${i}`] = { options: [o] };
   }
   // A gift of any resource gives the one held most of, one gift a village; when the gift calms by its price (DD-101), the player picks the resource.
   const held = (o: Opt) => (o.r ? P.wh[o.r as Resource] : 0);
   const most = (l: Opt[]) => l.filter((o) => l.find((b) => b.settlement === o.settlement && held(b) === Math.max(...l.filter((c) => c.settlement === o.settlement).map(held))) === o);
-  for (const a of ['gift', 'preach', 'alliance']) for (const o of a === 'gift' && !D.settings.natives.giftByPrice ? most(has(a)) : has(a)) { const x = D.settlements[o.settlement - 1]; cell(x.cell, { village: x, options: [o] }); }
-  for (const o of has('attack')) cell(o.cell, { attack: true, options: [o] });
-  if (has('found').length && typeof P.inf === 'number') cell(P.inf, { found: true, options: has('found') });
+  // A piece picked to move: the map shows only where it goes (and the piece, to put it down).
+  if (!S.actor) {
+    for (const a of ['gift', 'preach', 'alliance']) for (const o of a === 'gift' && !D.settings.natives.giftByPrice ? most(has(a)) : has(a)) { const x = D.settlements[o.settlement - 1]; cell(x.cell, { village: x, options: [o] }); }
+    for (const o of has('attack')) cell(o.cell, { attack: true, options: [o] });
+    if (has('found').length && typeof P.inf === 'number') cell(P.inf, { found: true, options: has('found') });
+  }
+  // The Tokens rows: each settlement to deal with and each attack, one row each, played on its cell.
+  for (const a of ['gift', 'preach', 'alliance']) for (const o of a === 'gift' && !D.settings.natives.giftByPrice ? most(has(a)) : has(a)) { const x = D.settlements[o.settlement - 1], id = `tk:${a}:${o.settlement}`; out[id] = { options: [...(out[id]?.options ?? []), o], cell: x.cell }; }
+  for (const o of has('attack')) { const id = `tk:attack:${o.cell}`; out[id] = { options: [...(out[id]?.options ?? []), o], cell: o.cell }; }
   out.found = has('found').length && typeof P.inf === 'number' ? { options: has('found'), cell: P.inf } : { why: only ? gathers : why('found', t('why')) };
-  if (has('moveShip').length) { for (const [c, n] of ways('ship', points(card))) cell(c, { options: [play('moveShip', { cell: c, path: n.path, foot: n.foot })], sea: !n.foot, foot: n.foot, site: n.foot && !map.colonyProblem(Sim.s, c) }); if (P.ship >= 0) cell(P.ship, { own: 'ship', options: [play('moveShip', { cell: P.ship, path: [] })] }); }
-  if (has('moveInfantry').length && typeof P.inf === 'number') { for (const [c, n] of ways('infantry', points(card))) cell(c, { options: [play('moveInfantry', { cell: c, path: n.path, foot: true })], foot: true, site: !map.colonyProblem(Sim.s, c) }); cell(P.inf, { own: 'infantry', options: [play('moveInfantry', { cell: P.inf, path: [] })] }); }
+  // Moving: the ship or the pawn is picked first (on the map or in the Tokens rows), and only then are its ways offered; picking binds nothing.
+  // A click on the picked piece puts it down again; starting the move where the piece stands (to load, unload or explore) is in the Tokens rows.
+  const pickIt = (k: 'ship' | 'infantry'): Opt => ({ c: 'actor', card, a: 'select', actor: k });
+  if (has('moveShip').length) {
+    if (S.actor === 'ship') for (const [c, n] of ways('ship', points(card))) cell(c, { options: [play('moveShip', { cell: c, path: n.path, foot: n.foot })], sea: !n.foot, foot: n.foot, site: n.foot && !map.colonyProblem(Sim.s, c) });
+    if (P.ship >= 0) { cell(P.ship, { own: 'ship', options: [pickIt('ship')] }); out['mv:ship'] = { options: [pickIt('ship')] }; }
+    if (S.actor === 'ship' && P.ship >= 0) out['mv:here'] = { options: [play('moveShip', { cell: P.ship, path: [] })] };
+  } else out['mv:ship'] = { why: only ? gathers : why('moveShip', t('why')) };
+  if (has('moveInfantry').length && typeof P.inf === 'number') {
+    if (S.actor === 'infantry') for (const [c, n] of ways('infantry', points(card))) cell(c, { options: [play('moveInfantry', { cell: c, path: n.path, foot: true })], foot: true, site: !map.colonyProblem(Sim.s, c) });
+    cell(P.inf, { own: 'infantry', options: [pickIt('infantry')] }); out['mv:infantry'] = { options: [pickIt('infantry')] };
+    if (S.actor === 'infantry') out['mv:here'] = { options: [play('moveInfantry', { cell: P.inf, path: [] })] };
+  } else out['mv:infantry'] = { why: only ? gathers : P.inf === 'ship' ? t('places.pawn_aboard') : why('moveInfantry', t('why')) };
   // The hand and the piles.
-  for (const q of has('exchange')) out[`who:${q.other}`] = { options: [q] };
   out.deck = has('supply').length ? { options: has('supply') } : { why: only ? gathers : why('supply', t('places.needs_1')), need: !only && P.wh.food < 1 ? [[1, 'food']] : null };
   if (has('smuggle').length) out.smuggle = { options: has('smuggle') };
   return out;
@@ -133,7 +154,6 @@ function effect(o: Opt): string[] {
   if (o.a === 'customs') return o.r ? [plus(-1, o.r), plus(D.sell[o.card][o.r], 'gold')] : [t('texts.sells_any')];
   if (o.a === 'smuggle') return [plus(-1, o.r), `+ ${icon('gold', 18)}`];
   if (o.a === 'supply') return [plus(-1, 'food'), t('places.draw_1')];
-  if (o.a === 'exchange') return [t('places.draw_1')];
   if (o.a === 'gift') { const n = D.settings.natives; return [plus(-1, o.r ?? 'goods'), `${icon('hostility', 17)} −${n.giftByPrice ? D.price[(o.r ?? 'goods') as Resource] : `${n.giftBase}${n.giftDice ? `–${n.giftBase + n.giftDice}` : ''}`}`]; }
   if (o.a === 'preach') return [t('places.native_agent')];
   if (o.a === 'recruit') return [plus(-o.n, 'crosses')];
@@ -142,7 +162,7 @@ function effect(o: Opt): string[] {
   if (o.path) return [];
   return [];
 }
-const verb = (o: Opt): string => (o.a === 'hire' ? (o.refresh ? t('places.new_agents') : pick(D.agents[o.agent])) : o.a === 'propaganda' ? pick(D.fathers[o.father]) : o.a === 'build' || o.a === 'work' ? pick(D.buildings[o.building]) : o.a === 'teach' ? pick(D.agents[o.target]) : o.a === 'recruit' ? t('places.look', { n: o.n }) : o.a === 'customs' || o.a === 'smuggle' ? pick(D.names.resources[o.r]) : o.a === 'trade' && o.all ? t('places.sell_everything') : o.path && !o.path.length ? (o.a === 'moveShip' ? t('places.load_unload') : t('places.explore_go')) : o.foot && o.a === 'moveShip' ? t('places.land_infantry') : pick(ACT[o.a] || [o.a, o.a]));
+const verb = (o: Opt): string => (o.c === 'actor' ? t(S.actor === o.actor ? 'places.put_down' : o.actor === 'ship' ? 'places.pick_ship' : 'places.pick_pawn') : o.a === 'hire' ? (o.refresh ? t('places.new_agents') : pick(D.agents[o.agent])) : o.a === 'propaganda' ? pick(D.fathers[o.father]) : o.a === 'build' || o.a === 'work' ? pick(D.buildings[o.building]) : o.a === 'teach' ? pick(D.agents[o.target]) : o.a === 'recruit' ? t('places.look', { n: o.n }) : o.a === 'customs' || o.a === 'smuggle' ? pick(D.names.resources[o.r]) : o.a === 'trade' && o.all ? t('places.sell_everything') : o.path && !o.path.length ? (o.a === 'moveShip' ? t('places.load_unload') : t('places.explore_go')) : o.foot && o.a === 'moveShip' ? t('places.land_infantry') : pick(ACT[o.a] || [o.a, o.a]));
 const face = (o: Opt): string | null => (o.a === 'hire' && o.agent ? art.agent(o.agent) : o.a === 'teach' && o.target ? art.agent(o.target) : o.father ? art.father(o.father) : o.building ? art.building(o.building) : o.a === 'docks' ? art.building('docks') : o.target ? art.agent(o.target) : null);
 const lack = (s: Space | undefined) => (s?.need ? s.need.map(([n, i]) => `<span class="lack" title="${s.why}">${n}${icon(i, 17)}</span>`).join('') : '');
 function label(s: Space | undefined): string {
@@ -166,4 +186,4 @@ const em = playerEmblem;
 const plain = (p: number) => pick(D.names.nations[D.players[p].nation]);
 /** A nation's name as shown everywhere in the page: its emblem, sized to the text, then the name. */
 const name = (p: number) => `<span class="nat">${em(p, 24)}${plain(p)}</span>`;
-export const Places = { spaces, forget, ways, wayOf, effect, verb, face, label, lack, army, tokens, em, name, plain, homes, inEurope, worth, price, sum, ico, AWAY, plus, gain };
+export const Places = { points, spaces, forget, ways, wayOf, effect, verb, face, label, lack, army, tokens, em, name, plain, homes, inEurope, worth, price, sum, ico, AWAY, plus, gain };

@@ -90,9 +90,11 @@ describe('Round', () => {
     expect(P(s).hand).toEqual(['colonist', 'soldier']);
     expect(P(s).discard).toContain('sailor');
     expect(s.pending).toMatchObject({ kind: 'turn', player: 1 });
-    play(s, 'colonist', 'exchange');
+    play(s, 'colonist', 'hire');
+    act(s, { c: 'refresh' });
     expect(s.pending!.player).toBe(2);
-    play(s, 'colonist', 'exchange');
+    play(s, 'colonist', 'hire');
+    act(s, { c: 'refresh' });
     expect(s.pending!.player).toBe(1); // player 0 has passed
   });
   it('[T-3] a player without cards can only pass', () => {
@@ -125,11 +127,15 @@ describe('Round', () => {
     expect(s.pending).toMatchObject({ kind: 'tax', player: 0 });
     act(s, { c: 'pay' });
     expect(P(s, 0).gold).toBe(4);
-    // Player 1 cannot pay and refuses automatically: 2 cubes in a 2-player game (DD-148).
+    // Player 1 cannot pay: still asked, with refusing the only choice; 2 cubes in a 2-player game (DD-148).
+    expect(s.pending).toMatchObject({ kind: 'tax', player: 1 });
+    expect(legal(s)).toEqual([{ c: 'refuse' }]);
+    act(s, { c: 'refuse' });
     expect([P(s, 1).gold, P(s, 1).bells, s.ref]).toEqual([5, 0, 2]);
     const solo = game(1);
     solo.round = 2;
     runTasks(solo, { t: 'taxPhase' });
+    act(solo, { c: 'refuse' });
     expect([solo.ref, P(solo).bells]).toEqual([3, 0]);
     const first = game(2);
     runTasks(first, { t: 'taxPhase' });
