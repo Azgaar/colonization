@@ -123,15 +123,23 @@ function work(card: string): Spaces {
   // Moving: the ship or the pawn is picked first (on the map or in the Tokens rows), and only then are its ways offered; picking binds nothing.
   // A click on the picked piece puts it down again; starting the move where the piece stands (to load, unload or explore) is in the Tokens rows.
   const pickIt = (k: 'ship' | 'infantry'): Opt => ({ c: 'actor', card, a: 'select', actor: k });
+  // The clouds the picked piece can reach: a click on them moves it to the cell beside them that leaves the most points, and explores them.
+  const clouds = (a: string, token: 'ship' | 'infantry', from: number) => {
+    const k = D.settings.move.explore, best = new Map<number, { cell: number; path: number[]; left: number }>();
+    const near = (c: number, path: number[], left: number) => { if (left >= k) for (const f of map.explorable(Sim.s, c)) { const b = best.get(f); if (!b || left > b.left) best.set(f, { cell: c, path, left }); } };
+    near(from, [], points(card));
+    for (const [c, n] of ways(token, points(card))) if (token === 'infantry' || !n.foot) near(c, n.path, n.left);
+    for (const [f, b] of best) D.frag.forEach((x, c) => { if (x === f && !D.open[c]) cell(c, { options: [play(a, { cell: b.cell, path: b.path, frag: f })] }); });
+  };
   if (has('moveShip').length) {
     if (S.actor === 'ship') for (const [c, n] of ways('ship', points(card))) cell(c, { options: [play('moveShip', { cell: c, path: n.path, foot: n.foot })], sea: !n.foot, foot: n.foot, site: n.foot && !map.colonyProblem(Sim.s, c) });
     if (P.ship >= 0) { cell(P.ship, { own: 'ship', options: [pickIt('ship')] }); out['mv:ship'] = { options: [pickIt('ship')] }; }
-    if (S.actor === 'ship' && P.ship >= 0) out['mv:here'] = { options: [play('moveShip', { cell: P.ship, path: [] })] };
+    if (S.actor === 'ship' && P.ship >= 0) { out['mv:here'] = { options: [play('moveShip', { cell: P.ship, path: [] })] }; clouds('moveShip', 'ship', P.ship); }
   } else out['mv:ship'] = { why: only ? gathers : why('moveShip', t('why')) };
   if (has('moveInfantry').length && typeof P.inf === 'number') {
     if (S.actor === 'infantry') for (const [c, n] of ways('infantry', points(card))) cell(c, { options: [play('moveInfantry', { cell: c, path: n.path, foot: true })], foot: true, site: !map.colonyProblem(Sim.s, c) });
     cell(P.inf, { own: 'infantry', options: [pickIt('infantry')] }); out['mv:infantry'] = { options: [pickIt('infantry')] };
-    if (S.actor === 'infantry') out['mv:here'] = { options: [play('moveInfantry', { cell: P.inf, path: [] })] };
+    if (S.actor === 'infantry') { out['mv:here'] = { options: [play('moveInfantry', { cell: P.inf, path: [] })] }; clouds('moveInfantry', 'infantry', P.inf); }
   } else out['mv:infantry'] = { why: only ? gathers : P.inf === 'ship' ? t('places.pawn_aboard') : why('moveInfantry', t('why')) };
   // The hand and the piles.
   out.deck = has('supply').length ? { options: has('supply') } : { why: only ? gathers : why('supply', t('places.needs_1')), need: !only && P.wh.food < 1 ? [[1, 'food']] : null };
@@ -162,7 +170,7 @@ function effect(o: Opt): string[] {
   if (o.path) return [];
   return [];
 }
-const verb = (o: Opt): string => (o.c === 'actor' ? t(S.actor === o.actor ? 'places.put_down' : o.actor === 'ship' ? 'places.pick_ship' : 'places.pick_pawn') : o.a === 'hire' ? (o.refresh ? t('places.new_agents') : pick(D.agents[o.agent])) : o.a === 'propaganda' ? pick(D.fathers[o.father]) : o.a === 'build' || o.a === 'work' ? pick(D.buildings[o.building]) : o.a === 'teach' ? pick(D.agents[o.target]) : o.a === 'recruit' ? t('places.look', { n: o.n }) : o.a === 'customs' || o.a === 'smuggle' ? pick(D.names.resources[o.r]) : o.a === 'trade' && o.all ? t('places.sell_everything') : o.path && !o.path.length ? (o.a === 'moveShip' ? t('places.load_unload') : t('places.explore_go')) : o.foot && o.a === 'moveShip' ? t('places.land_infantry') : pick(ACT[o.a] || [o.a, o.a]));
+const verb = (o: Opt): string => (o.c === 'actor' ? t(S.actor === o.actor ? 'places.put_down' : o.actor === 'ship' ? 'places.pick_ship' : 'places.pick_pawn') : o.a === 'hire' ? (o.refresh ? t('places.new_agents') : pick(D.agents[o.agent])) : o.a === 'propaganda' ? pick(D.fathers[o.father]) : o.a === 'build' || o.a === 'work' ? pick(D.buildings[o.building]) : o.a === 'teach' ? pick(D.agents[o.target]) : o.a === 'recruit' ? t('places.look', { n: o.n }) : o.a === 'customs' || o.a === 'smuggle' ? pick(D.names.resources[o.r]) : o.a === 'trade' && o.all ? t('places.sell_everything') : o.frag !== undefined ? t('board.explore') : o.path && !o.path.length ? (o.a === 'moveShip' ? t('places.load_unload') : t('places.explore_go')) : o.foot && o.a === 'moveShip' ? t('places.land_infantry') : pick(ACT[o.a] || [o.a, o.a]));
 const face = (o: Opt): string | null => (o.a === 'hire' && o.agent ? art.agent(o.agent) : o.a === 'teach' && o.target ? art.agent(o.target) : o.father ? art.father(o.father) : o.building ? art.building(o.building) : o.a === 'docks' ? art.building('docks') : o.target ? art.agent(o.target) : null);
 const lack = (s: Space | undefined) => (s?.need ? s.need.map(([n, i]) => `<span class="lack" title="${s.why}">${n}${icon(i, 17)}</span>`).join('') : '');
 function label(s: Space | undefined): string {

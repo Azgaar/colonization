@@ -13,8 +13,8 @@ const building = (b: string) => cap(pick(D.buildings[b]));
 const agent = (id: string) => pick(D.agents[id]);
 /** Gold that a sale brought. */
 const SALE = ['trade', 'customs', 'smuggle'];
-/** Gold, bells and crosses that came with the action itself (not from tax, events or a sale, which is said apart). */
-const income = (p: number, l: Entry[]) => { const sum: Record<string, number> = {}; for (const x of l) if (x.p === p && ['gold', 'bells', 'crosses'].includes(x.e) && !['tax', 'event', ...SALE].includes(x.why)) sum[x.e] = (sum[x.e] || 0) + x.n; return Object.entries(sum).filter(([, n]) => n).map(([k, n]) => plus(n, k)); };
+/** Gold, bells and crosses that came with the action itself (not from tax, events or a sale, which is said apart; nor bells and crosses made in a building, already said as made). */
+const income = (p: number, l: Entry[]) => { const sum: Record<string, number> = {}; for (const x of l) if (x.p === p && ['gold', 'bells', 'crosses'].includes(x.e) && !['tax', 'event', 'production', ...SALE].includes(x.why)) sum[x.e] = (sum[x.e] || 0) + x.n; return Object.entries(sum).filter(([, n]) => n).map(([k, n]) => plus(n, k)); };
 /** What was gathered or made. */
 const made = (p: number, l: Entry[]) => l.filter((x) => x.p === p && x.e === 'produce' && x.n).map((x) => plus(x.n, x.icon));
 /** "for 5 [gold]": what a sale brought. */

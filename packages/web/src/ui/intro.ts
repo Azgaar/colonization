@@ -109,7 +109,7 @@ const image = (src: string) => new Promise<HTMLImageElement | null>((ok) => { co
 /** Play the opening film for the player's nation; `done` runs when it ends or is skipped. */
 export function playIntro(nation: string, done: () => void) {
   const el = $('intro');
-  finish_ = done; card = false; at = 0; slow = 16; lastFrame = 0; idle.length = 0; vsync = 16.7;
+  ahead = false; finish_ = done; card = false; at = 0; slow = 16; lastFrame = 0; idle.length = 0; vsync = 16.7;
   const hex = D.players[0]?.color ?? '#3366aa';
   color = lin(hex); others = [1, 2].map((i) => lin(D.players[i]?.color ?? ['#8a2a2a', '#2a6a4a'][i - 1]));
   // The film fills the screen (cut at the edges rather than framed in black); the bars, words and the last card sit on the screen itself.
@@ -142,7 +142,10 @@ export function playIntro(nation: string, done: () => void) {
   });
   raf = requestAnimationFrame(frame);
 }
-export const introPlaying = () => finish_ !== null;
+/** A new game's film is on its way: its map is being painted first. */
+let ahead = false;
+export const introAhead = () => { ahead = true; };
+export const introPlaying = () => ahead || finish_ !== null;
 
 // While the film plays, these keys end it and do nothing else.
 document.addEventListener('keydown', (e) => {

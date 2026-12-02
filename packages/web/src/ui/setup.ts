@@ -6,7 +6,7 @@ import { paint } from '../paint.ts';
 import { Sim, type Replay, type Setup } from '../sim.ts';
 import { S, U } from '../state.ts';
 import { clearNews } from './reports.ts';
-import { playIntro } from './intro.ts';
+import { introAhead, playIntro } from './intro.ts';
 
 const option = (v: string, label: string, on: boolean) => `<option value="${v}"${on ? ' selected' : ''}>${label}</option>`;
 
@@ -34,7 +34,7 @@ const seek = (at: number) => { Sim.seek(at); if (Sim.replay && Sim.replay.at >= 
 export function enterGame() { U.title = null; U.menu = false; after(); if (!Sim.replay) void settle(); }
 /** A new game from a setup: the opening scene first, then the map. */
 export function startGame(x: Setup) {
-  stop(); Sim.start(x); Sim.keep(); showSeat(0); U.title = null; U.menu = false; Board.home();
+  stop(); Sim.start(x); Sim.keep(); showSeat(0); if (!Board.phone()) introAhead(); U.title = null; U.menu = false; Board.home();
   // The new map is painted first, under the loading screen, so that the film then plays without a stop. A phone goes straight to the map: the film is too heavy for it (FR-U-22).
   void after().then(() => (Board.phone() ? void settle() : playIntro(x.nations[0], () => void settle())));
 }

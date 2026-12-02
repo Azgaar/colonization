@@ -22,7 +22,7 @@ export function traits(id: string) {
     if (m.mod === 'combat' && m.terrain && !m.vs) out.push(`${n(m.add)} ${icon('power', 14)}${icon(m.terrain, 15)}`);
     if (m.mod === 'combat') sword[m.token] += m.vs || m.terrain ? 0 : m.add;
     if (m.mod === 'cost') out.push(`${m.add} ${m.of === 'hire' ? icon('gold', 15) : icon('timber', 15)}`);
-    if (m.mod === 'sellPrice') out.push(`${n(m.add)} ${icon('gold', 15)}`);
+    if (m.mod === 'sellPrice') out.push(`${n(m.add)} ${icon('gold', 15)} ${t('texts.per_good')}`);
     if (m.mod === 'bombard') out.push(t('texts.bombards'));
   }
   // Gathering only: said once, after the gathering bonus if there is one.

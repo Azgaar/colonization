@@ -44,3 +44,5 @@
 body:has(.step .siege) .toasts { visibility:hidden }
 /* An agent in hand opens the Europe panel in the notices' corner: they wait until it is put down. */
 body.lift .toasts { visibility:hidden }
+/* The Colony and Europe screens have their cards in the notices' corner: the notices wait for the map, as on a phone. */
+body:not([data-view="map"]) .toasts { visibility:hidden }

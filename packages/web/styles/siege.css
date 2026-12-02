@@ -79,6 +79,8 @@ img.screst { object-fit:cover }
 
 /* The front lines, as on the table: each player's board with a slot for each colony; on a slot the redcoats and attackers above, the strengths between, the defenders below. */
 .siege.front { width:min(1240px,96vw) }
+/* On a short screen the lanes scroll: End turn stays in sight at the bottom. */
+.siege.front > .bts { position:sticky;bottom:-18px;margin:14px -22px -18px;padding:10px 22px 14px;background:#0c2c31;box-shadow:0 -10px 16px -8px #0c2c31;z-index:2 }
 .sboards { display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:8px }
 .sboard { display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--c) 16%,#0c2c31);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 60%,transparent) }
 .sboard header { display:flex;align-items:center;gap:7px;padding:5px 10px 5px 6px;background:color-mix(in srgb,var(--c) 62%,#0c2c31) }

@@ -67,10 +67,10 @@ Full reasoning is in [decisions.md](decisions.md).
 
 One master holds the rules: `rules/` (decided 2026-11-27). It is the board game's spreadsheet as data, with each card's effect, and settings. The game data is compiled from it, the Google Sheet that Dextrous prints from is published from it, and the rulebook takes its values from it. In the game it is the ruleset `board`.
 
-| Ruleset | Content | Role |
-| --- | --- | --- |
-| `board` | The rules (`rules/`) with nothing on top | Reference for play, balance and printing. Changes only by explicit decision |
-| `proposed`, `alternatives`, the designer's own | Changes on top of `board` | Where ideas are tried and played (sandboxes) |
+| Ruleset                                        | Content                                  | Role                                                                        |
+| ---------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| `board`                                        | The rules (`rules/`) with nothing on top | Reference for play, balance and printing. Changes only by explicit decision |
+| `proposed`, `alternatives`, the designer's own | Changes on top of `board`                | Where ideas are tried and played (sandboxes)                                |
 
 A change that works is either **applied**, written into `rules/` and logged in `docs/decisions.md`, or **dropped**. A change to a card's effect leaves a note (`$todo`) until its printed text is updated.
 
@@ -133,30 +133,30 @@ Priority: **M** must (v1), **S** should (v1 if cheap), **C** could (later). Mile
 
 ### 7.3 Rulesets and tweaking
 
-| ID     | Requirement                                                                                                            | P   | Milestone |
-| ------ | ---------------------------------------------------------------------------------------------------------------------- | --- | --------- |
-| FR-R-1 | A ruleset is base data plus an ordered list of small named overrides                                                   | M   | M1        |
-| FR-R-2 | Overrides can change numbers, costs, copies, starting decks, prices, tax track, effects' values, and any named setting | M   | M1        |
-| FR-R-3 | Overrides can disable or add cards built from existing effect blocks, with no code                                     | S   | M4        |
-| FR-R-4 | Editor panel with search, default vs current value, validation and reset                                               | M   | M4        |
-| FR-R-5 | Export the change list in terms of sheet, row and column so it can be applied to the workbook                          | M   | M4        |
-| FR-R-6 | Changing a ruleset mid-game is allowed only in sandbox mode                                                            | S   | M4        |
-| FR-R-7 | Every override carries a conversion label and its table wording; unlabelled or non-convertible overrides run only in sandbox mode | M | M1 |
-| FR-R-8 | Conversion report: what a ruleset changes against the rules, with label, components needed and where each value is printed | M | M4 |
-| FR-R-9 | Apply a change to the rules or drop it, recorded in the decision log | S | M4 |
+| ID     | Requirement                                                                                                                       | P   | Milestone |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------- | --- | --------- |
+| FR-R-1 | A ruleset is base data plus an ordered list of small named overrides                                                              | M   | M1        |
+| FR-R-2 | Overrides can change numbers, costs, copies, starting decks, prices, tax track, effects' values, and any named setting            | M   | M1        |
+| FR-R-3 | Overrides can disable or add cards built from existing effect blocks, with no code                                                | S   | M4        |
+| FR-R-4 | Editor panel with search, default vs current value, validation and reset                                                          | M   | M4        |
+| FR-R-5 | Export the change list in terms of sheet, row and column so it can be applied to the workbook                                     | M   | M4        |
+| FR-R-6 | Changing a ruleset mid-game is allowed only in sandbox mode                                                                       | S   | M4        |
+| FR-R-7 | Every override carries a conversion label and its table wording; unlabelled or non-convertible overrides run only in sandbox mode | M   | M1        |
+| FR-R-8 | Conversion report: what a ruleset changes against the rules, with label, components needed and where each value is printed        | M   | M4        |
+| FR-R-9 | Apply a change to the rules or drop it, recorded in the decision log                                                              | S   | M4        |
 
 ### 7.4 AI players
 
-| ID     | Requirement                                                                                | P   | Milestone |
-| ------ | ------------------------------------------------------------------------------------------ | --- | --------- |
-| FR-A-1 | Random legal bot, used to fuzz the engine                                                  | M   | M1        |
-| FR-A-2 | Goal-driven bot with configurable personality weights                                      | M   | M2        |
+| ID     | Requirement                                                                                                  | P   | Milestone |
+| ------ | ------------------------------------------------------------------------------------------------------------ | --- | --------- |
+| FR-A-1 | Random legal bot, used to fuzz the engine                                                                    | M   | M1        |
+| FR-A-2 | Goal-driven bot with configurable personality weights                                                        | M   | M2        |
 | FR-A-3 | A personality per win strategy (DD-175): balanced and eleven strategies, drawn by nation when left to chance | M   | M2        |
-| FR-A-4 | Automatic tuning of weights by self-play, checked on held-out seeds                        | M   | M2        |
-| FR-A-5 | Search-based bot (information-set MCTS) with a time or iteration budget                    | M   | M4        |
-| FR-A-6 | Difficulty levels that change thinking quality, not rules or resources                     | M   | M4        |
-| FR-A-7 | Every bot can report why it chose an action                                                | M   | M2        |
-| FR-A-8 | Advisor: show a human player the bot's top suggestions                                     | S   | M4        |
+| FR-A-4 | Automatic tuning of weights by self-play, checked on held-out seeds                                          | M   | M2        |
+| FR-A-5 | Search-based bot (information-set MCTS) with a time or iteration budget                                      | M   | M4        |
+| FR-A-6 | Difficulty levels that change thinking quality, not rules or resources                                       | M   | M4        |
+| FR-A-7 | Every bot can report why it chose an action                                                                  | M   | M2        |
+| FR-A-8 | Advisor: show a human player the bot's top suggestions                                                       | S   | M4        |
 
 ### 7.5 Test lab
 
@@ -174,29 +174,29 @@ Priority: **M** must (v1), **S** should (v1 if cheap), **C** could (later). Mile
 
 ### 7.6 Game interface
 
-| ID      | Requirement                                                                                                         | P   | Milestone |
-| ------- | ------------------------------------------------------------------------------------------------------------------- | --- | --------- |
-| FR-U-1  | New game: players, nations, human or AI, difficulty, ruleset, seed                                                  | M   | M3        |
-| FR-U-2  | Map: pan, zoom, fog, terrain, bonuses, tokens, colonies, settlements with hostility, points of interest, Europe     | M   | M3        |
-| FR-U-3  | Hand of agents; selecting a card highlights every legal action and target, with the reason an option is unavailable | M   | M3        |
-| FR-U-4  | Movement with path preview and cost, exploration, loading and unloading                                             | M   | M3        |
-| FR-U-5  | Colony screen: workable cells, yields, buildings, warehouse, defence breakdown                                      | M   | M3        |
-| FR-U-6  | Europe screen: market with demand, agents on the pier, Fathers' salon, building projects, shipyard, REF size        | M   | M3        |
-| FR-U-7  | Native settlement panel: population, hostility, alliance, available actions with odds                               | M   | M3        |
-| FR-U-8  | Combat: card commitment, strength breakdown, success odds, dice result                                              | M   | M3        |
-| FR-U-9  | Event, ruin and wreck cards with choices and consequences                                                           | M   | M3        |
-| FR-U-10 | War of Independence as a distinct, guided sequence                                                                  | M   | M3        |
-| FR-U-11 | Final scoring broken down by source                                                                                 | M   | M3        |
-| FR-U-12 | Undo until hidden information or dice are revealed; unrestricted undo in sandbox mode                               | M   | M3        |
-| FR-U-13 | Readable log of every action with links to the map                                                                  | M   | M3        |
-| FR-U-14 | AI turns: adjustable speed, skip, summary of what happened                                                          | M   | M3        |
-| FR-U-15 | Standing forecasts: score estimate, likely loyalist, siege odds per colony                                          | S   | M4        |
-| FR-U-16 | Hot-seat for several humans with hand hiding                                                                        | S   | M4        |
-| FR-U-17 | Replay viewer with step, jump and per-seat view                                                                     | M   | M3        |
-| FR-U-18 | Russian and English interface, switchable in game                                                                   | M   | M3        |
-| FR-U-19 | Sandbox: edit the state, force cards and dice, play any seat                                                        | S   | M4        |
-| FR-U-20 | Tutorial and in-game rules reference                                                                                | C   | M5        |
-| FR-U-21 | Sound and music                                                                                                     | C   | M5        |
+| ID      | Requirement                                                                                                                                      | P   | Milestone |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --- | --------- |
+| FR-U-1  | New game: players, nations, human or AI, difficulty, ruleset, seed                                                                               | M   | M3        |
+| FR-U-2  | Map: pan, zoom, fog, terrain, bonuses, tokens, colonies, settlements with hostility, points of interest, Europe                                  | M   | M3        |
+| FR-U-3  | Hand of agents; selecting a card highlights every legal action and target, with the reason an option is unavailable                              | M   | M3        |
+| FR-U-4  | Movement with path preview and cost, exploration, loading and unloading                                                                          | M   | M3        |
+| FR-U-5  | Colony screen: workable cells, yields, buildings, warehouse, defence breakdown                                                                   | M   | M3        |
+| FR-U-6  | Europe screen: market with demand, agents on the pier, Fathers' salon, building projects, shipyard, REF size                                     | M   | M3        |
+| FR-U-7  | Native settlement panel: population, hostility, alliance, available actions with odds                                                            | M   | M3        |
+| FR-U-8  | Combat: card commitment, strength breakdown, success odds, dice result                                                                           | M   | M3        |
+| FR-U-9  | Event, ruin and wreck cards with choices and consequences                                                                                        | M   | M3        |
+| FR-U-10 | War of Independence as a distinct, guided sequence                                                                                               | M   | M3        |
+| FR-U-11 | Final scoring broken down by source                                                                                                              | M   | M3        |
+| FR-U-12 | Undo until hidden information or dice are revealed; unrestricted undo in sandbox mode                                                            | M   | M3        |
+| FR-U-13 | Readable log of every action with links to the map                                                                                               | M   | M3        |
+| FR-U-14 | AI turns: adjustable speed, skip, summary of what happened                                                                                       | M   | M3        |
+| FR-U-15 | Standing forecasts: score estimate, likely loyalist, siege odds per colony                                                                       | S   | M4        |
+| FR-U-16 | Hot-seat for several humans with hand hiding                                                                                                     | S   | M4        |
+| FR-U-17 | Replay viewer with step, jump and per-seat view                                                                                                  | M   | M3        |
+| FR-U-18 | Russian and English interface, switchable in game                                                                                                | M   | M3        |
+| FR-U-19 | Sandbox: edit the state, force cards and dice, play any seat                                                                                     | S   | M4        |
+| FR-U-20 | Tutorial and in-game rules reference                                                                                                             | C   | M5        |
+| FR-U-21 | Sound and music                                                                                                                                  | C   | M5        |
 | FR-U-22 | Phones and tablets as a web app: touch (tap, long press, pinch, Back), a compact layout down to the iPhone SE (375×667), upright and on its side | M   | M5        |
 
 ## 8. User stories
@@ -311,7 +311,8 @@ M4 status (2026-11-26): built.
 - Open: the second exit criterion, a tweak-test-export cycle by the designer unaided, needs the designer.
 
 M5 status (2026-11-26): scope agreed with the designer: the tutorial and the rules reference first.
-- Built (FR-U-20): the tutorial is part of every new game until the player turns it off in Options or ends it (no separate tutorial game); a coach gives one step at a time, points at what to use and moves on when the game shows the step done; Rules on the title screen; the rules reference in both languages (F1, or Rules in the game menu), with the numbers of the rules being played.
+
+- Built (FR-U-20): the tutorial is part of every new game until the player turns it off in Options or ends it (no separate tutorial game); a coach gives one step at a time, points at what to use and moves on when the game shows the step done; Rules on the title screen; the rules reference in both languages (F1, or Rules in the game menu).
 - Rule changes proposed from lab evidence (2026-11-26): candidates in `rulesets/proposed.json`, tracked in [decisions.md](decisions.md#open); nothing applied until the designer chooses.
 - Sound (FR-U-21): effects for what happens in the game, music by the game's stage (title, exploring, colonies, tension, war) with crossfades, Music, Effects and Sound on/off in both Options screens. Effects from Kenney's CC0 packs; music from real baroque recordings under free licences (Wikimedia Commons), credited on the About page; see [audio.md](audio.md).
 - Applying changes from dev mode (FR-R-9): Design bench → Export → Into the rules writes a change into `rules/` or drops it, through the local server (`pnpm web`), as `pnpm rules apply | drop` does on the command line; each decision is logged in decisions.md, and printed texts still to update are listed.

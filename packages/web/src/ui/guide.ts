@@ -44,21 +44,21 @@ function sections(): Section[] {
     ] },
     { id: 'colony', title: msg('guide.colonies'), items: [
       msg('guide.infantry_founds', { edge: s.colony.onEdge ? '' : t('guide.not_edge'), value: s.colony.foundCost.value, v: ic(s.colony.foundCost.resource) }),
-      msg('guide.produce', { forest: t(fur ? 'guide.forest_fur' : 'guide.forest', { timber: ic('timber') }), food: ic('food'), silver: ic('silver') }),
+      msg('guide.produce', { forest: t(fur ? 'guide.forest_fur' : 'guide.forest', { timber: ic('timber') }), crops: ic('crops'), food: ic('food'), silver: ic('silver') }),
       msg('guide.build_timber', { max: s.buildings.max }),
       msg('guide.warehouse_resources', { base: s.warehouse.base }),
-      msg('guide.supply_1'),
+      msg('guide.supply_1', { food: ic('food') }),
     ] },
     { id: 'europe', title: msg('word.europe'), items: [
       msg('guide.ship_map'),
-      msg('guide.trade_sell', { maxPrice: s.market.maxPrice }),
+      msg('guide.trade_sell', { maxPrice: s.market.maxPrice, gold: ic('gold') }),
       msg('guide.hire_buy', { max: s.hire.max }),
       msg('guide.propaganda_take', { maxFathers: s.propaganda.maxFathers, max: s.fathers.max }),
       ...(s.propaganda.anywhere ? [msg('guide.propaganda_anywhere')] : []),
       msg('guide.repair_remove'),
     ] },
     { id: 'natives', title: msg('guide.natives'), items: [
-      msg('guide.villages_appear', { anger: ic('hostility'), maxHostility: s.natives.maxHostility }),
+      msg('guide.villages_appear', { hostility: ic('hostility'), maxHostility: s.natives.maxHostility }),
       msg('guide.next_village'),
       msg('guide.events_activate'),
     ] },
@@ -86,7 +86,7 @@ function sections(): Section[] {
     ] },
     { id: 'icons', title: msg('guide.icons'), items: [
       msg('guide.food_timber', { food: ic('food'), timber: ic('timber'), crops: ic('crops'), goods: ic('goods'), silver: ic('silver') }),
-      msg('guide.gold_bells', { gold: ic('gold'), bells: ic('bells'), crosses: ic('crosses'), king: ic('king'), vp: ic('vp') }),
+      msg('guide.gold_bells', { gold: ic('gold'), bells: ic('bells'), crosses: ic('crosses'), redcoat: ic('king'), vp: ic('vp') }),
       msg('guide.ship_infantry', { ship: ic('ship'), pawn: ic('pawn'), hostility: ic('hostility') }),
     ] },
   ];

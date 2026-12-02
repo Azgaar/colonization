@@ -1,7 +1,7 @@
 /* The full Colony and Europe screens. Agents, Fathers and buildings all appear as cards in the proportions of printed ones. */
 import type { Snapshot } from '../view.ts';
 import { $, ACT, art, cap, colonyName, D, me, P, pick, RES, t, W } from '../data.ts';
-import { icon } from '../icons.ts';
+import { eduIcon, icon } from '../icons.ts';
 import { Board } from '../map/board.ts';
 import { Sprite } from '../map/sprites.ts';
 import { Places, type Spaces } from '../places.ts';
@@ -33,7 +33,8 @@ function defence(h: { defence: number; parts: { label: string; value: number }[]
 }
 /** A building, built or not. One not built is a project: dim, with its cost and what it still needs. */
 function building(b: string, sp: Spaces) {
-  const def = D.buildings[b], name = cap(pick(def));
+  // The education its workers need, marked before its name as before an agent's.
+  const def = D.buildings[b], name = `${def.edu ? `<span class="edu">${eduIcon(def.edu)}</span>` : ''}${cap(pick(def))}`;
   if (P.buildings.includes(b)) return deck({ id: `lot:${b}`, pic: art.building(b), name, does: (S.card && Places.label(sp[`lot:${b}`])) || work(b), cls: `bl built${def.improvement ? ' up' : ''}` });
   const s = sp[`build:${b}`], gone = D.left[b] <= 0, base = def.requires && !P.buildings.includes(def.requires);
   const note = gone ? t('scenes.none_left') : base ? `${t('scenes.needs')} ${cap(pick(D.buildings[def.requires!]))}` : '';

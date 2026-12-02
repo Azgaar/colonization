@@ -11,14 +11,17 @@ import { goods, heap } from './goods.ts';
 const UNDO = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>';
 const STAR = '<svg viewBox="-12 -12 24 24" width="17" height="17" aria-hidden="true"><path d="M0-11 2.500-2.500 11 0 2.500 2.500 0 11-2.500 2.500-11 0-2.500-2.500Z" fill="#edb443"/></svg>';
 function fit(el: HTMLElement, least = el.classList.contains('nm') ? 9.5 : 10.5) {
-  el.style.fontSize = ''; el.classList.remove('two');
+  el.style.fontSize = ''; el.style.width = ''; el.classList.remove('two');
   // Not laid out (the table is covered): nothing to measure, so the name keeps its size until the next drawing.
   if (!el.clientWidth) return;
   // The width of the text itself, not of its box: a line that fills its box exactly reports the box's width, and would shrink for nothing.
   // Measured on the screen, where the card may be turned a little, then scaled back to the box.
   const need = () => { const r = document.createRange(); r.selectNodeContents(el); const a = r.getBoundingClientRect().width, b = el.getBoundingClientRect().width; return b ? (a / b) * el.offsetWidth : 0; };
   // A pixel to spare: widths are rounded, and a clipped name shows an ellipsis.
-  const room = el.clientWidth - 1;
+  // In the hand the next card lies over this one's right side: a talent fits the part still seen.
+  const next = el.classList.contains('tr') ? el.closest('.card')?.nextElementSibling : null, box = el.getBoundingClientRect();
+  const seen = next?.classList.contains('card') && box.width ? ((next.getBoundingClientRect().left - box.left) / box.width) * el.offsetWidth - 4 : Infinity;
+  const room = Math.min(el.clientWidth - 1, seen);
   // Icons keep their size, so a second or third try may be needed.
   for (let i = 0; i < 3 && need() > room; i++) {
     const size = parseFloat(getComputedStyle(el).fontSize);
@@ -26,7 +29,7 @@ function fit(el: HTMLElement, least = el.classList.contains('nm') ? 9.5 : 10.5) 
     el.style.fontSize = `${Math.max(least, Math.floor(size * (room / need()) * 10) / 10)}px`;
   }
   // A talent that still does not fit takes two lines.
-  if (need() > room && el.classList.contains('tr')) { el.classList.add('two'); el.style.fontSize = '12px'; }
+  if (need() > room && el.classList.contains('tr')) { el.classList.add('two'); el.style.fontSize = '12px'; if (seen < el.clientWidth) el.style.width = `${Math.floor(seen)}px`; }
 }
 export function hand(sp: Spaces) {
   $('dw').style.backgroundImage = `url(${art.nation(P.nation)})`; $('dw').innerHTML = `<b>${t('colony')}</b>`;

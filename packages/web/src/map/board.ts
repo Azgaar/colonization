@@ -1,6 +1,6 @@
 /* The map: a tilted plane of fixed pictures, with everything that stands on it as separate upright elements. */
 import { map, type Move } from '@col/engine';
-import { $, ACT, art, at, colonyAt, colonyName, column, D, lang, me, P, pick, RES, settlementAt, SIZE, syncWidth, t, tokenAt, W } from '../data.ts';
+import { $, ACT, art, at, CELL, colonyAt, colonyName, column, D, lang, me, P, pick, RES, settlementAt, SIZE, syncWidth, t, tokenAt, W } from '../data.ts';
 import { DEFS, roundel, SHAPES } from '../icons.ts';
 import { Bonus } from './bonus.ts';
 import { stage, type Pitch, type Stage } from './camera.ts';
@@ -282,7 +282,7 @@ function reach() {
   const sea = new Set<number>(), foot = new Set<number>(), closed = new Set<number>();
   if (pick) for (const c of pick) sea.add(c);
   else if (mv) { for (const [c, n] of mv.ways) (n.foot ? foot : sea).add(c); for (const f of mv.frags) D.frag.forEach((x, c) => { if (x === f) closed.add(c); }); }
-  else for (const [id, s] of Object.entries(sp)) if (id.startsWith('cell:')) { if (s.foot) foot.add(+id.slice(5)); else if (s.sea) sea.add(+id.slice(5)); }
+  else for (const [id, s] of Object.entries(sp)) if (id.startsWith('cell:')) { if (s.foot) foot.add(+id.slice(5)); else if (s.sea) sea.add(+id.slice(5)); if (s.options?.some((q) => q.frag !== undefined)) closed.add(+id.slice(5)); }
   const area = (set: Set<number>, cls: string) => { if (!set.size) return ''; let d = ''; const line = (a: number, b: number, c: number, e: number) => `M${pt(a, b)}L${pt(c, e)}`; for (const c of set) { const [x, y] = at(c); if (!set.has(c - W)) d += line(x, y, x + 64, y); if (!set.has(c + W)) d += line(x, y + 64, x + 64, y + 64); if (c % W === 0 || !set.has(c - 1)) d += line(x, y, x, y + 64); if (c % W === W - 1 || !set.has(c + 1)) d += line(x + 64, y, x + 64, y + 64); } return `<path class="${cls} area" d="${[...set].map((c) => quad(c)).join('')}"/><path class="${cls} rim" d="${d}"/>`; };
   // The cell under the pointer: the way there, or the closed land it would explore.
   const over = S.over ?? '', h = over.startsWith('cell:') ? +over.slice(5) : null, way = h === null ? undefined : mv?.ways.get(h);
@@ -291,10 +291,10 @@ function reach() {
   const sites = mv ? [...mv.ways].filter(([c, n]) => n.foot && !map.colonyProblem(Sim.s, c)).map(([c]) => c) : Object.entries(sp).filter(([id, s]) => id.startsWith('cell:') && s.site).map(([id]) => +id.slice(5)), flag = (c: number) => { const [x, y] = at(c), [a, b2] = B.stage.point(x + 50, y + 16); return siteFlag(a, b2); };
   // The closed land to explore is marked over the clouds, a tile at a time, each with a spyglass; the tile under the pointer is lit whole.
   const tile = h !== null && closed.has(h) ? D.frag[h] : null, hit = o?.length && h !== null && tile === null && !sp[over]?.own ? `<path class="aim" d="${quad(h, 4)}"/>` : '', up = h !== null && !D.open[h];
-  const tiles = (mv?.frags ?? []).map((f) => { const cells = new Set<number>(); D.frag.forEach((x, c) => { if (x === f) cells.add(c); }); return { f, cells }; });
+  const tiles = (mv?.frags ?? [...new Set([...closed].map((c) => D.frag[c]))]).map((f) => { const cells = new Set<number>(); D.frag.forEach((x, c) => { if (x === f) cells.add(c); }); return { f, cells }; });
   const glass = ({ f, cells }: { f: number; cells: Set<number> }) => { let sx = 0, sy = 0; for (const c of cells) { const [x, y] = at(c); sx += x + 32; sy += y + 32; } const [a, b] = B.stage.point(sx / cells.size, sy / cells.size), on = f === tile, r = on ? 17 : 14, k = D.settings.move.explore;
     // The tile under the pointer: what exploring it costs on the spyglass, and what it does under it.
-    return `<g class="glass${on ? ' on' : ''}" transform="translate(${a.toFixed(1)} ${b.toFixed(1)})"><circle r="${r}"/><svg x="${-r * 0.6}" y="${-r * 0.6}" width="${r * 1.2}" height="${r * 1.2}" viewBox="0 0 24 24">${SHAPES.explore}</svg>${on && mv ? `<g class="due" transform="translate(${r * 0.78} ${-r * 0.78})"><circle r="8.500"/><text y="3.800">${k}</text></g>${tag(t('board.explore'), r + 13)}` : ''}</g>`; };
+    return `<g class="glass${on ? ' on' : ''}" transform="translate(${a.toFixed(1)} ${b.toFixed(1)})"><circle r="${r}"/><svg x="${-r * 0.6}" y="${-r * 0.6}" width="${r * 1.2}" height="${r * 1.2}" viewBox="0 0 24 24">${SHAPES.explore}</svg>${on ? `<g class="due" transform="translate(${r * 0.78} ${-r * 0.78})"><circle r="8.500"/><text y="3.800">${k}</text></g>${tag(t('board.explore'), r + 13)}` : ''}</g>`; };
   above.innerHTML = tiles.map(({ f, cells }) => area(cells, f === tile ? 'closed on' : 'closed')).join('') + tiles.map(glass).join('') + (up ? hit : '');
   // The way: a line from the piece to the cell, with each step's points on the cells it passes; on the cell it ends, what it costs in all and the points left after.
   const w = mv ? way : go ? Places.wayOf(go as Opt) : undefined, line = go?.path ? [from, ...go.path].map((c: number) => { const [x, y] = at(c); return pt(x + 32, y + 32); }) : null;
@@ -453,6 +453,16 @@ const B = {
   /** Whether this piece may be picked to move now: the engine's token always, the other when it may take over the points. */
   canPick(k: 'ship' | 'infantry') { return D.move?.token === k || (k === 'infantry' ? typeof P.inf === 'number' : true) && Sim.legal().some((c) => c.c === 'switch'); },
   fit() { resize(); const a = view.auto ? 0 : view.tilt, S = SIZE(); B.stage.frame(0, 0, S, S, [ui(70) - a, 0, ui(150) - a * 3, 0]); },
+  /** Brings a cell into the open part of the screen when the list of a picked agent's actions (left), the tutorial's tips (right) or the hand (bottom) hides it. */
+  show(c: number) {
+    const [mx, my] = at(c), fw = $('fw'), coach = $('coach'), top = ui(70), bottom = innerHeight - ui(150);
+    const left = fw.innerHTML ? fw.getBoundingClientRect().right : 0, right = !coach.hidden && coach.classList.contains('east') ? coach.getBoundingClientRect().left : innerWidth;
+    const where = () => B.stage.point(mx + CELL / 2, my + CELL / 2);
+    let [px, py] = where();
+    if (px > left + 40 && px < right - 40 && py > top && py < bottom) return;
+    // The tilt bends the screen, so the map is moved a few times, each nearer.
+    for (let k = 0; k < 4; k++) { const [x, y, z] = B.stage.get(); B.stage.set([x + (left + right) / 2 - px, y + (top + bottom) / 2 - py, z]); [px, py] = where(); }
+  },
   /** The whole inner map between the top line and the hand. */
   /** A phone's screen (FR-U-22): the layout of phone.css. */
   phone: () => PHONE.matches,

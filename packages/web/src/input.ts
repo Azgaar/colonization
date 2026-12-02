@@ -39,8 +39,10 @@ function drop(x: number, y: number) {
 /** A choice on the map or in a panel. Picking the ship or the pawn only marks it, to show its ways (a second pick puts it down): the agent is played when it moves. */
 function choose(o: Opt, space: string) {
   if (o.c !== 'actor') { void commit(o, space); return; }
-  S.actor = S.actor === o.actor ? null : (o.actor as 'ship' | 'infantry'); S.pickAt = S.over = null; bub().hidden = true; paint();
+  S.actor = S.actor === o.actor ? null : (o.actor as 'ship' | 'infantry'); S.pickAt = S.over = null; bub().hidden = true; paint(); bring();
 }
+/** The piece picked comes into view, out from under the list of actions and the hand, so the cells it can reach are seen. */
+function bring() { const c = S.actor === 'ship' ? P.ship : S.actor === 'infantry' ? P.inf : null; if (typeof c === 'number' && c >= 0) Board.show(c); }
 export function picker() {
   let p = document.querySelector<HTMLElement>('.kp'); if (!p) { p = document.createElement('div'); p.className = 'kp'; p.dataset.solid = ''; document.body.append(p); }
   const at = S.pickAt, s = at && S.card ? Places.spaces(S.card)[at.id] : null; if (!at || !s?.options?.length) { p.hidden = true; S.pickAt = null; return; }
@@ -101,7 +103,7 @@ function nearest(x: number, y: number) {
 }
 /* ---- clicks ---- */
 /** Picks the piece to move: only a choice on the screen until it moves. */
-function pickActor(k: 'ship' | 'infantry') { S.actor = k; S.over = null; bub().hidden = true; paint(); }
+function pickActor(k: 'ship' | 'infantry') { S.actor = k; S.over = null; bub().hidden = true; paint(); bring(); }
 export function onCell(c: number | null, x: number, y: number) {
   if (Sim.busy || S.card) return;
   const k = Sim.kind(), picking = k === 'startCell' || k === 'freeColony' || k === 'colonyWater' || k === 'refuge';

@@ -128,6 +128,12 @@ export const militiaCost = (s: State, p: number, n: number) => Math.ceil(Math.ma
 export function militiaMax(s: State, p: number): number {
   return Math.min(s.war!.supply.militia, civilians(s, p).length, freeSwaps(s, p) + s.players[p].bells * perBell(s, p));
 }
+/** Before the war: the militia a player could call if it began now, from their agents without 🗡️ and their bells (the box's own limit counted, not what others take from it). */
+export function militiaNow(s: State, p: number): number {
+  if (s.war) return militiaMax(s, p);
+  const civil = collection(s.players[p]).filter((c) => !isWarCard(c) && !isMilitary(s, c)).length;
+  return Math.min(s.def.settings.war.militiaCards, civil, freeSwaps(s, p) + s.players[p].bells * perBell(s, p));
+}
 task('askMilitia', (s, t) => { if (militiaMax(s, t.p as number) > 0) ask(s, { kind: 'militia', player: t.p as number }); });
 decision('militia', {
   options: (s, d) => Array.from({ length: militiaMax(s, d.player) + 1 }, (_, n) => ({ c: 'militia', n, bells: militiaCost(s, d.player, n) })),

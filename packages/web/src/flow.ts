@@ -22,6 +22,8 @@ export async function commit(o: Opt, space: string) {
   if (o.a === 'hire') Sim.apply(o.refresh ? { c: 'refresh' } : { c: 'buy', agent: o.agent });
   if (o.a === 'propaganda' && o.father) Sim.apply({ c: 'take', father: o.father });
   if (o.a === 'trade' && o.all) sellAll();
+  // Clouds clicked: the piece goes beside them, then explores them.
+  if (o.frag !== undefined) { await go(o.path ?? []); if (Sim.kind() === 'move' && Sim.legal().some((c) => c.c === 'explore' && c.frag === o.frag)) return act({ c: 'explore', frag: o.frag }); return; }
   if (o.path) return go(o.path, true);
   return settle();
 }
