@@ -9,7 +9,7 @@ import { Sim, type Opt } from './sim.ts';
 import { keepSound, Sound } from './sound.ts';
 import { keepOptions, Options } from './options.ts';
 import { S, U, X } from './state.ts';
-import { deciding, paintStep, pickedCards } from './ui/decisions.ts';
+import { cancelable, deciding, paintStep, pickedCards } from './ui/decisions.ts';
 import { fanTip } from './ui/fans.ts';
 import { setTutorial } from './ui/tutorial.ts';
 import { reveal, showFront } from './ui/war.ts';
@@ -21,14 +21,14 @@ export const bub = () => { let b = document.querySelector<HTMLElement>('.kb'); i
 function hover(x: number, y: number) {
   // Choosing a cell (where the ship starts): the pointer near one lights the cell a click there would take.
   let id = find(x, y);
-  if (PICK.has(Sim.kind() ?? '') && !S.card && (id === null || id.startsWith('cell:')) && !Sim.legal().some((o) => `cell:${o.cell}` === id)) { const o = nearest(x, y); id = o ? `cell:${o.cell}` : null; }
+  if (PICK.has(Sim.kind() ?? '') && !S.card) { const o = pickAt(x, y); id = o ? `cell:${o.cell}` : null; }
   if (id !== S.over) { document.querySelectorAll('.over').forEach((e) => e.classList.remove('over')); S.over = id; if (id && !id.startsWith('cell:')) document.querySelector(`[data-space="${id}"]`)?.classList.add('over'); fanTip(id ? document.querySelector(`.fan [data-space="${id}"]`) : null); Board.draw(); }
   const b = bub(), s = id && S.card ? Places.spaces(S.card)[id] : null, show = () => { b.hidden = false; b.style.left = `${Math.min(innerWidth - 120, Math.max(120, x))}px`; b.style.top = `${Math.max(b.offsetHeight + 6, y - 46)}px`; };
   // In a move, the bubble says what the cell would do and the points it costs of those left.
   const tip = id?.startsWith('cell:') && !S.card && Sim.kind() === 'move' && !Sim.busy && !X.reports.length ? Board.tip(+id.slice(5)) : null;
   // A plain move with an agent in hand says nothing by the pointer: its points are on the cell.
   const plain = s?.options?.length === 1 && !!s.options[0].path?.length && !(s.options[0].foot && s.options[0].a === 'moveShip') && !s.site;
-  if (id?.startsWith('cell:') && s?.options?.length && !plain) { const o = s.options, v = settlementAt(+id.slice(5)); b.classList.toggle('ch', !!v); const say = (o.length === 1 ? `<b>${Places.verb(o[0])}</b> ${Places.effect(o[0]).join(' ')}` : `<b>${[...new Set(o.map(Places.verb))].join(t('input.or'))}</b>`) + (s.site ? `<small class="st">⚑ ${t('input.colony_founded')}</small>` : ''); b.innerHTML = (v ? `<img src="${art.tribe(v.tribe)}" alt=""><i>${pick(D.names.tribes[v.tribe])}</i><span>${say}</span>` : say); show(); }
+  if (id?.startsWith('cell:') && s?.options?.length && !plain) { const o = s.options, v = settlementAt(+id.slice(5)); b.classList.toggle('ch', !!v); const say = (o.length === 1 ? `<b>${Places.verb(o[0])}</b> ${Places.effect(o[0]).join(' ')}` : `<b>${[...new Set(o.map(Places.verb))].join(t('input.or'))}</b>`) + (s.site ? `<small class="st">⚑ ${t('input.colony_founded')}</small>${Board.siteYields(+id.slice(5))}` : ''); b.innerHTML = (v ? `<img src="${art.tribe(v.tribe)}" alt=""><i>${pick(D.names.tribes[v.tribe])}</i><span>${say}</span>` : say); show(); }
   else if (tip) { b.classList.remove('ch'); b.innerHTML = tip; show(); } else b.hidden = true;
 }
 function drop(x: number, y: number) {
@@ -61,9 +61,9 @@ addEventListener('pointermove', (e: PointerEvent) => {
   // The cell under the pointer shows the plates of what stands there.
   const c = e.target instanceof Element && e.target.closest('.map-stage') ? Board.stage.cell(e.clientX, e.clientY) : null;
   if (c !== S.hov) { S.hov = c; Board.draw(); }
-  // The clicked cell's note closes a second after the pointer leaves the cell and the note.
+  // The clicked cell's note closes soon after the pointer leaves the cell and the note: long enough to cross the gap between them.
   const stay = S.look === null || c === S.look || (e.target instanceof Element && !!e.target.closest('#look'));
-  if (stay) { clearTimeout(lookT); lookT = undefined; } else if (lookT === undefined) { const was = S.look; lookT = setTimeout(() => { lookT = undefined; if (S.look === was) { S.look = null; paint(); } }, 1000); }
+  if (stay) { clearTimeout(lookT); lookT = undefined; } else if (lookT === undefined) { const was = S.look; lookT = setTimeout(() => { lookT = undefined; if (S.look === was) { S.look = null; paint(); } }, 400); }
 });
 let lookT: ReturnType<typeof setTimeout> | undefined;
 addEventListener('pointerup', (e: PointerEvent) => {
@@ -103,6 +103,14 @@ function nearest(x: number, y: number) {
   for (const o of Sim.legal()) { if (typeof o.cell !== 'number') continue; const [a, b] = at(o.cell), [px, py, k] = Board.stage.point(a + CELL / 2, b + CELL / 2), d = Math.hypot(px - x, py - y); if (d < Math.max(28, k * CELL * 1.6) && (!best || d < best.d)) best = { o, d }; }
   return best?.o;
 }
+/** Choosing a cell: what a click at this point takes, which the pointer lights first. The cell under it or the nearest the engine takes, also through the bars over the map's edge (the date, the purse);
+ * nothing over a box or a control, which take the click themselves. */
+const OWN = '[data-solid],.toasts,button,a,input,select';
+function pickAt(x: number, y: number) {
+  if (document.elementFromPoint(x, y)?.closest(OWN)) return undefined;
+  const c = Board.stage.cell(x, y);
+  return Sim.legal().find((o) => c !== null && o.cell === c) ?? nearest(x, y);
+}
 /* ---- clicks ---- */
 /** Picks the piece to move: only a choice on the screen until it moves. */
 function pickActor(k: 'ship' | 'infantry') { S.actor = k; S.over = null; bub().hidden = true; paint(); bring(); }
@@ -127,10 +135,13 @@ document.addEventListener('click', async (e: MouseEvent) => {
   // An agent is lifted by the pointer (above); from the keyboard or a screen reader, a click picks it or puts it down.
   if ((x = q('[data-agent]'))) { if (e.detail === 0 && Sim.kind() === 'turn' && !Sim.busy && !X.reports.length) { S.card = S.card === x.dataset.agent ? null : x.dataset.agent!; S.pickAt = null; S.look = null; bub().hidden = true; paint(); } return; }
   if ((x = q('[data-fold]'))) { const k = x.dataset.fold as 'w'; U.fold = U.fold === k ? null : k; paint(); return; }
+  // Choosing a cell: a click on the bars over the map's edge takes the cell lit under the pointer, as a click on the map does (the map's own clicks go to onCell).
+  if (PICK.has(Sim.kind() ?? '') && !S.card && !Sim.busy && e.detail > 0 && !q(`.map-stage,${OWN}`)) { const o = pickAt(e.clientX, e.clientY); if (o) { act(o); return; } }
   // A click from the keyboard or a screen reader has no pointer: it lands in the middle of the place it was given to.
   let cx = e.clientX, cy = e.clientY; const by = e.detail === 0 ? q('[data-space]') : null; if (by) { const r = by.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
-  if (S.card && !q('button:not([data-space])')) { const id = find(cx, cy); if (id?.startsWith('cell:') && Places.spaces(S.card)[id]?.options?.length && preview(id, cx, cy)) return; if (id && drop(cx, cy)) return; if (S.pickAt && !q('.kp')) { S.pickAt = null; paint(); return; } }
-  if (Sim.busy && !q('[data-menu],[data-fast],[data-mute],[data-sheet],[data-page],[data-king],[data-vp],[data-deck]')) return;
+  if (S.card && !q('button:not([data-space])')) { const id = find(cx, cy); if (id?.startsWith('cell:') && Places.spaces(S.card)[id]?.options?.length && preview(id, cx, cy)) return; if (id && drop(cx, cy)) return; if (id && !id.startsWith('cell:') && nudge(id)) return; if (S.pickAt && !q('.kp')) { S.pickAt = null; paint(); return; } }
+  // While the others play, a click elsewhere still closes the King's panel and the points' panel.
+  if (Sim.busy && !q('[data-menu],[data-fast],[data-mute],[data-sheet],[data-page],[data-king],[data-vp],[data-deck]')) { if (document.contains(el) && (U.king || U.vp !== null) && !q('.kingbox')) { U.king = false; U.vp = null; paint(); } return; }
   if (q('[data-ok]')) read();
   else if ((x = q('[data-do]'))) act(JSON.parse(x.dataset.do!));
   else if ((x = q('[data-cargo]'))) cargo(x.dataset.cargo!, x.dataset.r ?? '');
@@ -139,7 +150,7 @@ document.addEventListener('click', async (e: MouseEvent) => {
   else if ((x = q('[data-sel]'))) { const v = x.dataset.sel!; if (v === 'ok' || v === 'top') { const k = Sim.kind(), cards = pickedCards(); Sim.mark(); for (const card of cards) if (Sim.kind() === k) Sim.apply({ c: k === 'commit' ? 'add' : 'discard', card }); if (Sim.kind() === k && D.pending?.player === me) Sim.apply({ c: k === 'commit' ? (v === 'top' ? 'top' : 'done') : 'keep' }); X.sel = []; settle(); } else { const i = +v; X.sel = X.sel.includes(i) ? X.sel.filter((n) => n !== i) : [...X.sel, i]; paintStep(); } }
   else if ((x = q('[data-deploy]'))) { X.deploy = x.dataset.deploy!; paintStep(); }
   else if ((x = q('[data-muster]'))) { X.muster += +x.dataset.muster!; paintStep(); }
-  else if (q('[data-undo]')) { Sim.undo(); clearNews(); S.card = null; S.war = -1; paint(); Board.land(); }
+  else if (q('[data-undo]')) undo();
   else if (q('[data-pass]')) { Sim.mark(); S.card = null; Sim.apply({ c: 'pass' }); settle(); }
   else if (q('[data-recruit]')) { Sim.mark(); S.card = null; Sim.apply({ c: 'recruit' }); settle(); }
   else if (q('[data-peace]')) { S.war = -1; paint(); }
@@ -150,6 +161,8 @@ document.addEventListener('click', async (e: MouseEvent) => {
   else if ((x = q('[data-grid]'))) { Board.grid = !!x.dataset.grid; paint(); }
   else if ((x = q('[data-follow]'))) { Board.view.auto = x.dataset.follow ? 1 : 0; keepOptions(); Board.look(); Board.land(); paint(); }
   else if ((x = q('[data-tutorial]'))) { setTutorial(!!x.dataset.tutorial); paint(); }
+  // The tutorial again, from its first step not yet done in this game: the menu closes so it is seen.
+  else if (q('[data-tutorial-again]')) { setTutorial(true); U.menu = false; paint(); }
   else if ((x = q('[data-fast]'))) { Sim.fast = !!x.dataset.fast; paint(); }
   else if ((x = q('[data-mute]'))) { Sound.mute = !!x.dataset.mute; keepSound(); paint(); }
   else if (q('[data-reset]')) { Object.assign(Board.view, Board.VIEW); keepOptions(); Board.look(); Board.land(); paint(); }
@@ -169,10 +182,16 @@ document.addEventListener('click', async (e: MouseEvent) => {
 document.addEventListener('input', (e) => { const el = e.target as HTMLInputElement, k = el.dataset.viewSet as keyof typeof Board.view | undefined; if (!k) return; Board.view[k] = +el.value; el.nextElementSibling!.textContent = `${Board.view[k]}${el.dataset.unit}`; Board.look(); });
 document.addEventListener('change', (e) => { const k = (e.target as HTMLElement).dataset.viewSet; if (!k) return; keepOptions(); if (['tilt', 'most'].includes(k)) void Board.land(); });
 document.addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.dataset.rename === undefined) return; Sim.rename(+el.dataset.rename, el.value); paint(); });
+/** A row that can't be played, clicked: its tip opens and says why (on a touch screen there is no hover to show it). */
+function nudge(id: string) { const el = document.querySelector(`.fan [data-space="${id}"]`); if (!el || Places.spaces(S.card)[id]?.options?.length) return false; fanTip(el, true); return true; }
+/** Take back the last choice: the agent goes back to the hand, the cards picked in a battle too. */
+function undo() { Sim.undo(); clearNews(); S.card = null; S.war = -1; X.sel = []; paint(); void Board.land(); }
 addEventListener('keydown', (e: KeyboardEvent) => {
   const field = e.target instanceof HTMLInputElement && e.target.dataset.rename !== undefined ? e.target : null;
   if (field) { if (e.key === 'Enter') field.blur(); if (e.key !== 'Escape') return; }
   // Esc puts down or closes what is open, one thing at a time; with nothing left open on the map, it opens the options menu, but not in the middle of a move (its bar ends it).
+  // In your own attack, before your cards go in, Esc takes the attack back like its Cancel.
+  if (e.key === 'Escape' && !U.title && cancelable()) { undo(); return; }
   if (e.key === 'Escape' && !U.title) { put(); if (S.pickAt) S.pickAt = null; else if (S.card && S.actor) S.actor = null; else if (S.card) S.card = null; else if (S.war >= 0) S.war = -1; else if (U.vp !== null) U.vp = null; else if (U.menu || U.king || U.sheet || U.deck) U.menu = U.king = U.sheet = U.deck = false; else if (S.view !== 'map') S.view = 'map'; else if (!(Sim.mine() && Sim.kind() === 'move')) U.menu = true; bub().hidden = true; paint(); }
   if (e.key === 'Enter' && X.reports.length && !Sim.busy) { e.preventDefault(); read(); }
   if (/^[1-9]$/.test(e.key) && Sim.kind() === 'turn' && !Sim.busy && P.hand[+e.key - 1]) { S.card = P.hand[+e.key - 1]; S.pickAt = null; paint(); }

@@ -2,33 +2,36 @@
 import texts from '../../data/generated/texts.json' with { type: 'json' };
 import { D, lang, pick, t, table } from './data.ts';
 import type { Pair } from './view.ts';
-import { eduIcon, icon } from './icons.ts';
+import { eduIcon, icon, iconize } from './icons.ts';
 import { Places } from './places.ts';
 /** Card texts as printed, from the spreadsheet: `father.<id>`, `event.<id>`, `ruin.<id>`… */
 const PRINTED: Record<string, string> = texts;
 const TACTIC: Record<string, Pair> = table('tactic');
-const EMOJI: Record<string, string> = { '🟡': 'gold', '🔔': 'bells', '✝️': 'crosses', '🟥': 'redcoat', '🟦': 'food', '🟫': 'timber', '🟩': 'crops', '🟧': 'goods', '⬜': 'silver', '🐟': 'food', '🪵': 'timber', '🌿': 'crops', '📦': 'goods', '🪙': 'silver', '🗡️': 'power', '💢': 'hostility', '📖': 'eduBasic', '🎓': 'eduHigher' };
-const draw = (s: string, size = 16) => Object.entries(EMOJI).reduce((x, [e, k]) => x.replaceAll(e, icon(k, size)), s.replace(/\{(\w+)\}/g, (_: string, k: string) => icon(k, size)).replace(/(\d) ПО(?![А-Яа-я])/g, (_: string, n: string) => `${n} ${icon('vp', size)}`).replace(/<\/?i>/g, '')).replace(/ ?\/ /g, '. ').replace(/\.\. /g, '. ').replace(/[🛖💨🎲💀👨🏻‍🌾🛠️]/gu, '').trim();
+const draw = (s: string, size = 16) => iconize(s.replace(/\{(\w+)\}/g, (_: string, k: string) => icon(k, size)).replace(/(\d) ПО(?![А-Яа-я])/g, (_: string, n: string) => `${n} ${icon('vp', size)}`).replace(/<\/?i>/g, ''), (k) => icon(k, size)).replace(/ ?\/ /g, '. ').replace(/\.\. /g, '. ').replace(/👨🏻‍🌾|\uFE0F/gu, '').trim();
 /** A card's text: Russian as printed in the workbook, other languages from the locale files. */
-const text = (key: string, size: number) => draw(lang() === 'ru' && PRINTED[key] ? PRINTED[key] : t(key), size);
-export const Texts = { father: (id: string, n: number) => text(`father.${id}`, n), event: (id: string, n: number) => text(`event.${id}`, n), tactic: (id: string) => pick(TACTIC[id] || ['', '']) };
-/* What an agent is good at, from its modifiers. */
+const raw = (key: string) => (lang() === 'ru' && PRINTED[key] ? PRINTED[key] : t(key));
+const text = (key: string, size: number) => draw(raw(key), size);
+/** Which settlement the natives stir in (`{natives} 1`, printed `🛖 1`): named by its tribe when the game knows it. */
+const stir = (s: string, tribe?: (n: number) => string | undefined) => (tribe ? s.replace(/(\{natives\}|🛖) (\d)/gu, (m: string, k: string, n: string) => { const x = tribe(+n); return x ? `${k} <b>${x}</b>` : m; }) : s);
+export const Texts = { father: (id: string, n: number) => text(`father.${id}`, n), event: (id: string, n: number, tribe?: (n: number) => string | undefined) => draw(stir(raw(`event.${id}`), tribe), n), tactic: (id: string) => pick(TACTIC[id] || ['', '']) };
+/* What an agent is good at, from its modifiers: each talent in signs, with its meaning in words as its tooltip (the signs alone name only the icons). */
 export function traits(id: string) {
-  const out: string[] = [], n = (x: number) => (x > 0 ? `+${x}` : `${x}`);
+  const out: [string, string][] = [], n = (x: number) => (x > 0 ? `+${x}` : `${x}`), name = (k: string) => t(`icon.${k}`), or = (l: string[]) => l.join(t('input.or'));
   const sword = { infantry: 0, ship: 0 };
   for (const m of D.agents[id].mods) {
-    if (m.mod === 'production') out.push(`${n(m.add)} ${m.icons ? m.icons.map((i) => icon(Places.ico(i), 15)).join('') : icon('anyResource', 15)}${m.terrain ? icon(m.terrain, 15) : ''}`);
-    if (m.mod === 'move') out.push(`${n(m.add)} ${icon('move', 15)}`);
-    if (m.mod === 'combat' && m.terrain && !m.vs) out.push(`${n(m.add)} ${icon('power', 14)}${icon(m.terrain, 15)}`);
+    if (m.mod === 'production') out.push([`${n(m.add)} ${m.icons ? m.icons.map((i) => icon(Places.ico(i), 15)).join('') : icon('anyResource', 15)}${m.terrain ? icon(m.terrain, 15) : ''}`, t('texts.tip_gather', { n: n(m.add), what: m.icons ? or([...new Set(m.icons.map((i) => name(Places.ico(i))))]) : name('anyResource'), where: m.terrain ? t('texts.tip_on', { x: name(m.terrain) }) : '' })]);
+    if (m.mod === 'move') out.push([`${n(m.add)} ${icon('move', 15)}`, `${n(m.add)} ${name('move')}`]);
+    if (m.mod === 'combat' && m.terrain && !m.vs) out.push([`${n(m.add)} ${icon('power', 14)}${icon(m.terrain, 15)}`, `${n(m.add)} ${name('power')}${t('texts.tip_on', { x: name(m.terrain) })}`]);
     if (m.mod === 'combat') sword[m.token] += m.vs || m.terrain ? 0 : m.add;
-    if (m.mod === 'cost') out.push(`${m.add} ${m.of === 'hire' ? icon('gold', 15) : icon('timber', 15)}`);
-    if (m.mod === 'sellPrice') out.push(`${n(m.add)} ${icon('gold', 15)} ${t('texts.per_good')}`);
-    if (m.mod === 'bombard') out.push(t('texts.bombards'));
+    if (m.mod === 'cost') out.push([`${m.add} ${m.of === 'hire' ? icon('gold', 15) : icon('timber', 15)}`, t(m.of === 'hire' ? 'texts.tip_hire' : 'texts.tip_build', { n: m.add })]);
+    if (m.mod === 'sellPrice') out.push([`${n(m.add)} ${icon('gold', 15)} ${t('texts.per_good')}`, `${n(m.add)} ${name('gold')} ${t('texts.per_good')}`]);
+    if (m.mod === 'bombard') out.push([t('texts.bombards'), t('texts.bombards')]);
   }
   // Gathering only: said once, after the gathering bonus if there is one.
-  if (D.agents[id].mods.some((m) => m.mod === 'onlyProduce')) { const i = out.findIndex((x) => x.includes('ic-anyResource')); if (i >= 0) out[i] += ` ${t('texts.only')}`; else out.push(`${icon('anyResource', 15)} ${t('texts.only')}`); }
-  if (sword.infantry) out.unshift(`+${sword.infantry} ${icon('power', 14)}`); else if (sword.ship) out.unshift(`+${sword.ship} ${icon('power', 14)}${icon('ship', 15)}`);
-  return out;
+  if (D.agents[id].mods.some((m) => m.mod === 'onlyProduce')) { const i = out.findIndex(([x]) => x.includes('ic-anyResource')); if (i >= 0) out[i] = [`${out[i][0]} ${t('texts.only')}`, `${out[i][1]}; ${t('texts.tip_only')}`]; else out.push([`${icon('anyResource', 15)} ${t('texts.only')}`, t('texts.tip_only')]); }
+  if (sword.infantry) out.unshift([`+${sword.infantry} ${icon('power', 14)}`, t('texts.tip_power', { n: sword.infantry })]); else if (sword.ship) out.unshift([`+${sword.ship} ${icon('power', 14)}${icon('ship', 15)}`, t('texts.tip_power_ship', { n: sword.ship })]);
+  const q = (x: string) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return out.map(([html, tip]) => `<span class="trt" title="${q(tip)}">${html}</span>`);
 }
 export const trait = (c: string) => `${eduIcon(D.agents[c].edu)} ${traits(c).join(' ')}`;
 /** What a building does, in signs: schools show who may enter ▸ what they become (DD-75). */

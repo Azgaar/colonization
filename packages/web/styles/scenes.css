@@ -2,8 +2,10 @@
 .scene { position:fixed;inset:0;z-index:8;display:none;background-size:cover;background-position:50%;overflow:auto }
 body[data-view=colony] .s-col,body[data-view=europe] .s-eu { display:block }
 .scene::before { content:"";position:fixed;inset:0;background:linear-gradient(90deg,#0b2b33ec 0 24%,#0b2b33a3 62%,#0b2b3338) }
-.scene>.in { position:relative;padding:24px 36px calc(var(--ch)*.7 + 12px);max-width:1560px;margin:0 auto }
+.scene>.in { position:relative;padding:24px 36px calc(var(--ch)*.7 + 12px);max-width:1680px;margin:0 auto }
 .scene h2 { font:800 42px/1 var(--sc);margin-bottom:18px }
+.scene h2 .wallet { display:inline-flex;gap:22px;margin-left:30px;vertical-align:middle;font:800 24px var(--ui);text-shadow:var(--shade) }
+.scene h2 .wallet span { display:flex;gap:6px;align-items:center }
 .scene h4 { font-size:21px;margin-bottom:9px;display:flex;gap:14px;align-items:baseline }
 .scene h4 .yes,.scene h4 .no { font:800 18px var(--ui) }
 .scene h4 .no { font-weight:500 }
@@ -12,7 +14,7 @@ body[data-view=colony] .s-col,body[data-view=europe] .s-eu { display:block }
 body:not([data-view=map]) .hand .card { transform:translateY(calc(var(--k2)*5px + var(--ch)*.4)) rotate(calc(var(--k)*3.500deg)) }
 body:not([data-view=map]) .hand .card:hover,body:not([data-view=map]) .hand .card.sel { transform:translateY(calc(var(--k2)*5px)) rotate(calc(var(--k)*3.500deg)) scale(1.12) }
 body:not([data-view=map]) .door,body:not([data-view=map]) #heaps,body:not([data-view=map]) .side,body:not([data-view=map]) .acts,body:not([data-view=map]) .top .purse .king { visibility:hidden }
-.two { display:grid;grid-template-columns:minmax(320px,430px) minmax(0,1fr);gap:42px }
+.two { display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:32px }
 .land { position:relative;width:100%;aspect-ratio:1;border-radius:20px;overflow:hidden;box-shadow:0 8px 28px #0009 }
 .land canvas { width:100%;height:100%;display:block }
 /* A colony's name over its land: it reads as a heading and is typed into to rename the colony. */
@@ -39,7 +41,7 @@ body:not([data-view=map]) .door,body:not([data-view=map]) #heaps,body:not([data-
 .mk .dm i { width:13px;height:13px;border-radius:50%;background:#ffffff2e }
 .mk .dm i.on { background:var(--bone) }
 .hold { display:flex;gap:16px;align-items:center;margin-top:20px;font-size:19px }
-.hold b { font:800 25px var(--sc) }
+.hold b { font:800 25px var(--sc);white-space:nowrap }
 .hold .hull { flex:none }
 .scene h4 { margin-top:18px }
 .scene h4 small { font:500 16px var(--ui);opacity:.8 }
@@ -49,12 +51,11 @@ body:not([data-view=map]) .door,body:not([data-view=map]) #heaps,body:not([data-
 .lands { display:grid;gap:12px }
 .lands.n2,.lands.n3 { grid-template-columns:1fr 1fr }
 .stores { display:grid;grid-template-columns:1fr auto;gap:22px }
-.two.eu { grid-template-columns:minmax(330px,420px) minmax(0,1fr) }
 .note { font-size:15.500px;opacity:.85;margin:9px 0 0 }
 /* Cards in the proportions of printed ones: agents on the pier, Fathers, buildings. */
-.row-dk { align-items:stretch;display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:12px;max-width:calc(6*172px);margin-bottom:22px }
-.tree { align-items:stretch;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px 10px;max-width:calc(7*150px);margin-bottom:22px }
-.s-col .row-dk { grid-template-columns:repeat(7,minmax(0,1fr));gap:14px 10px;max-width:calc(7*150px) }
+.row-dk { align-items:stretch;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;max-width:calc(6*220px);margin-bottom:22px }
+.tree { align-items:stretch;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px 10px;max-width:calc(7*190px);margin-bottom:22px }
+.s-col .row-dk { grid-template-columns:repeat(7,minmax(0,1fr));gap:14px 10px;max-width:calc(7*190px) }
 /* 5:7 at least (the text part makes up the height with container units); a card with more text grows taller, and its row with it. */
 .dk { position:relative;display:flex;flex-direction:column;container-type:inline-size;min-width:0;border-radius:11px;overflow:visible;background:var(--bone);color:var(--ink);box-shadow:0 5px 16px #0008 }
 .dk .pic { flex:none;display:block;width:100%;aspect-ratio:1.08;height:auto;border-radius:11px 11px 0 0;object-fit:cover;object-position:50% 10% }
@@ -109,3 +110,6 @@ button.dk.rec:disabled { cursor:default }
 /* One colony's land fits the screen's height too, above the sunk hand, so the screen does not scroll. */
 .s-col .lands.n1 { max-width:max(240px,calc(100vh - 280px - var(--ch)*.7)) }
 .defs { margin:10px 0 0;font-size:15px;opacity:.9;line-height:1.5 }
+/* Under the warehouse: who may raid it, and no food in it. */
+.perils { margin:10px 0 0;display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:700;color:#ffb49c }
+.perils span { display:flex;align-items:center;gap:6px }

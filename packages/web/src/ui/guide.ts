@@ -7,7 +7,7 @@ import printedTexts from '../../../data/generated/texts.json' with { type: 'json
 import rulingsJson from '../../../../rulebook/rulings.json' with { type: 'json' };
 import { describe } from '../../../../rulebook/describe.ts';
 import { $, art, cap, D, lang, pick, t } from '../data.ts';
-import { eduIcon, icon, SHAPES } from '../icons.ts';
+import { eduIcon, icon, iconize as emoji, ICONS } from '../icons.ts';
 import { Sim } from '../sim.ts';
 import { Texts, trait, work } from '../texts.ts';
 import { all, costs, table } from './cards.ts';
@@ -30,20 +30,14 @@ const RULINGS = rulingsJson as Record<string, { en: string; ru: string }>;
 type Book = { chapters: { title: string; lead: string; img: string; part: string; html: string }[]; glossary: [string, string][]; refs: Record<string, { lead?: string; head?: string }> };
 const BOOK = book as unknown as Record<'en' | 'ru', Book>;
 /** The emoji of the rulebook and the printed cards, drawn as the game's icons. */
-const EMOJI = new Map(Object.entries({
-  '🟡': 'gold', '🔔': 'bells', '✝️': 'crosses', '✝': 'crosses', '🟥': 'redcoat', '🟦': 'food', '🟫': 'timber', '🟩': 'crops', '🟧': 'goods', '⬜': 'silver',
-  '🐟': 'food', '🪵': 'timber', '🌿': 'crops', '📦': 'goods', '🪙': 'silver', '🗡️': 'power', '🗡': 'power', '💢': 'hostility', '📖': 'eduBasic', '🎓': 'eduHigher', '👒': 'eduNone',
-  '💨': 'move', '🎲': 'die', '⛵': 'ship', '♟️': 'pawn', '♟': 'pawn', '👥': 'population', '🏅': 'vp',
-}));
-const EMOJI_RE = new RegExp([...EMOJI.keys()].sort((a, b) => b.length - a.length).join('|'), 'gu');
-const iconize = (s: string, size = 17) => s
+const iconize = (s: string, size = 17) => emoji(s
   .replace(/(\d) ПО(?![А-Яа-я])/g, '$1 🏅')
-  .replace(/\{(\w+)\}/g, (m, k: string) => (SHAPES[k] ? icon(k, size) : m))
-  .replace(EMOJI_RE, (e) => icon(EMOJI.get(e)!, size))
+  .replace(/\{(\w+)\}/g, (m, k: string) => (ICONS[k] ? icon(k, size) : m)), (k) => icon(k, size))
   .replace(/\uFE0F/g, '');
 /** A sentence closed with a full stop. */
 const stop = (s: string) => (!s.trim() || /[.!?…:]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
-const plain = (html: string) => html.replace(/<\/(p|li|h\d|td|th|dd|dt|div)>|<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+/** The words of a page for the search: no markup, and no icons (their tooltip and their unseen label are for hover and screen readers). */
+const plain = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<\/(p|li|h\d|td|th|dd|dt|div)>|<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 /** For the search: lower case, no accents, ё as е (the length stays, so a found place can be shown). */
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ё/g, 'е');
 const link = (id: string, label: string) => `<button class="lk" data-guide-at="${id}">${label}</button>`;

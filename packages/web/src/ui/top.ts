@@ -2,7 +2,7 @@
 import { hasLoyalist, warForces } from '@col/engine';
 import { $, cap, D, me, P, t } from '../data.ts';
 import type { Entry } from '../sim.ts';
-import { icon } from '../icons.ts';
+import { icon, mark } from '../icons.ts';
 import { Places } from '../places.ts';
 import { Dev, Sim } from '../sim.ts';
 import { outlook } from '../forecast.ts';
@@ -12,6 +12,7 @@ import { named } from './score.ts';
 import { dial } from './kit.ts';
 import { face } from './toasts.ts';
 import { settings } from './settings.ts';
+import { scoresTold } from './war.ts';
 /** The King's panel, short: the Royal Army (the barracks and the hostile natives), then you against the King in all, as the war would come now.
  *  What your side is made of is one quiet line under it; what limits militia and mercenaries is in its tooltip. The loyalist, whom the King does not attack, sees the army only. */
 function army() {
@@ -27,22 +28,31 @@ function army() {
     `<dd class="mnote" title="${why}">${parts.filter(([n]) => n).map(([n, k]) => `${t(k)} ${n}`).join(' + ') || t('top.part_none')}</dd>`);
   return out.join('');
 }
+/** Who stands nearest the King by bells: the loyalist's and the next player's, or that the fewest are tied, and so nobody is the loyalist (it can change until the war). */
+function fewest(loyal: number | null) {
+  if (!hasLoyalist(Sim.s)) return '';
+  const lo = D.players.map((p) => p.bells).sort((a, b) => a - b), bells = icon('bells', 15);
+  if (loyal !== null) return `: ${t('top.loyalist_next', { n: D.players[loyal].bells, m: lo[1], bells })}`;
+  return lo[0] === lo[1] && lo[0] < D.settings.war.bells ? ` (${t('top.loyalist_tie', { n: lo[0], bells })})` : '';
+}
 export function top() {
   const A = Places.army(), who = D.over ? null : Sim.busy ? D.turnOf : D.pending ? me : D.turnOf;
   $('date').innerHTML = `${dial(D.round)}<div><b>${D.year}</b></div><button class="king" data-king title="${t('ref')}">${icon('king', 30)}<span class="rl"><span>${t('top.tax_line')} <b>${D.tax}</b>${icon('gold', 17)}</span><span>${t('top.army_line')} <b>${A.ref}</b>${icon('redcoat', 22)}</span></span></button>`;
   $('purse').innerHTML = (['gold', 'bells', 'crosses'] as const).map((k) => `<span title="${t(k)}">${icon(k, 26)}${P[k]}</span>`).join('');
-  $('court').innerHTML = D.players.map((p, i) => `<button class="${i === me ? 'me' : ''}${i === who ? ' now' : ''}" data-sheet title="${Places.plain(i)}. ${t('vp')}: ${p.score}${i === A.loyal ? `. ${t('top.likely_loyalist')}` : ''}" aria-label="${Places.plain(i)}. ${t('vp')}: ${p.score}${i === A.loyal ? `. ${t('top.likely_loyalist')}` : ''}">${Places.em(i, 38)}${i === A.loyal ? `<span class="loy">${icon('king', 11)}</span>` : ''}<b data-vp="${i}">${icon('vp', 17)}${p.score}</b></button>`).join('') + `<button class="gear book" data-guide title="${t('guide.almanac')} (F1)" aria-label="${t('guide.almanac')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500Z"/><path d="M12 6.500v13"/></svg></button><button class="gear" data-menu title="${t('title.options')}" aria-label="${t('title.options')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button>`;
-  $('king').hidden = !U.king || S.war >= 0 || !!S.card; $('king').innerHTML = `<h3>${t('top.estimate')}</h3><dl>${army()}</dl><p>${t('loyalist')}: <b>${A.loyal === null ? t('none') : Places.name(A.loyal)}</b>${A.loyal === me ? ` (${t('you')})` : ''}. ${t('top.player_fewest', { bells: icon('bells', 15) })}</p>${hasLoyalist(Sim.s) ? `<p class="loyx">${t('top.loyalist_means', { loyal: D.settings.score.loyalistColony, patriot: D.settings.score.patriotColony, vp: icon('vp', 15), bells: icon('bells', 15) })}</p>` : ''}`;
-  $('vpbox').hidden = U.vp === null || S.war >= 0 || !!S.card; $('vpbox').classList.toggle('by-sheet', U.sheet); if (U.vp !== null) $('vpbox').innerHTML = points(U.vp);
+  // The final scores wait until the war has been told siege by siege.
+  const told = scoresTold(), vp = (i: number) => (told ? D.players[i]!.score : '?');
+  $('court').innerHTML = D.players.map((_, i) => `<button class="${i === me ? 'me' : ''}${i === who ? ' now' : ''}" data-sheet title="${Places.plain(i)}. ${t('vp')}: ${vp(i)}${i === A.loyal ? `. ${t('top.likely_loyalist')}` : ''}" aria-label="${Places.plain(i)}. ${t('vp')}: ${vp(i)}${i === A.loyal ? `. ${t('top.likely_loyalist')}` : ''}">${Places.em(i, 38)}${i === A.loyal ? `<span class="loy">${icon('king', 11)}</span>` : ''}<b data-vp="${i}">${icon('vp', 17)}${vp(i)}</b></button>`).join('') + `<button class="gear book" data-guide title="${t('guide.almanac')} (F1)" aria-label="${t('guide.almanac')}">${mark('almanac', 22)}</button><button class="gear" data-menu title="${t('title.options')}" aria-label="${t('title.options')}">${mark('options', 22)}</button>`;
+  $('king').hidden = !U.king || S.war >= 0 || !!S.card; $('king').innerHTML = `<h3>${t('top.estimate')}</h3><dl>${army()}</dl><p>${t('loyalist')}: <b>${A.loyal === null ? t('none') : Places.name(A.loyal)}</b>${A.loyal === me ? ` (${t('you')})` : ''}${fewest(A.loyal)}.</p>${hasLoyalist(Sim.s) ? `<p class="loyx">${t('top.loyalist_means', { loyal: D.settings.score.loyalistColony, patriot: D.settings.score.patriotColony, vp: icon('vp', 15), bells: icon('bells', 15) })}</p>` : ''}`;
+  $('vpbox').hidden = U.vp === null || S.war >= 0 || !!S.card || !told; $('vpbox').classList.toggle('by-sheet', U.sheet); if (U.vp !== null) $('vpbox').innerHTML = points(U.vp);
   $('sheet').className = `sheet${U.sheet ? ' on' : ''}`;
-  $('sheet').innerHTML = `<button class="x" data-sheet>${t('close')}</button><h2>${t('rivals')}</h2>${D.players.map((p, i) => `<div class="riv${i === me ? ' me' : ''}"><span>${Places.name(i)}${i === me ? ` <small>(${t('you')})</small>` : ''}<small class="two-l"><span title="${t('top.agents')}">${icon('population', 15)}${p.agents}</span> <span title="${t('gold')}">${icon('gold', 15)}${p.gold}</span> <span title="${t('buildings')}">${icon('colony', 15)}${p.buildings.length}</span> <span title="${t('fathers')}">${icon('fathers', 15)}${p.fathers.length}</span> <span title="${t('bells')}">${icon('bells', 15)}${p.bells}</span> <span title="${t('crosses')}">${icon('crosses', 15)}${p.crosses}</span></small></span><button class="v" data-vp="${i}" title="${t('vp')}">${icon('vp', 26)}${p.score}</button></div>`).join('')}${U.sheet && Dev.forecast ? foresight() : ''}${U.sheet ? chronicle() : ''}`;
+  $('sheet').innerHTML = `<button class="x" data-sheet>${t('close')}</button><h2>${t('rivals')}</h2>${D.players.map((p, i) => `<div class="riv${i === me ? ' me' : ''}"><span>${Places.name(i)}${i === me ? ` <small>(${t('you')})</small>` : ''}<small class="two-l"><span title="${t('top.agents')}">${icon('population', 15)}${p.agents}</span> <span title="${t('gold')}">${icon('gold', 15)}${p.gold}</span> <span title="${t('buildings')}">${icon('colony', 15)}${p.buildings.length}</span> <span title="${t('fathers')}">${icon('fathers', 15)}${p.fathers.length}</span> <span title="${t('bells')}">${icon('bells', 15)}${p.bells}</span> <span title="${t('crosses')}">${icon('crosses', 15)}${p.crosses}</span></small></span><button class="v" data-vp="${i}" title="${t('vp')}">${icon('vp', 26)}${vp(i)}</button></div>`).join('')}${U.sheet && Dev.forecast ? foresight() : ''}${U.sheet ? chronicle() : ''}`;
 }
 /** The Chronicle: the notices of the game, a page per round, the latest first shown. */
 function chronicle() {
   const all = pages(Sim.s.log as Entry[], live()).filter((p, i, l) => p.notes.some((n) => n.only !== 'toast') || i === l.length - 1);
   const i = Math.max(0, U.page === null ? all.length - 1 : all.findIndex((p) => p.id === U.page)), pg = all[i];
   if (!pg) return '';
-  const go = (k: number, back: boolean) => `<button data-page="${k === all.length - 1 ? '' : all[k]?.id ?? ''}"${all[k] ? '' : ' disabled'} aria-label="${back ? t('top.earlier') : t('top.later')}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${back ? 'M15 5 8 12l7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
+  const go = (k: number, back: boolean) => `<button data-page="${k === all.length - 1 ? '' : all[k]?.id ?? ''}"${all[k] ? '' : ' disabled'} aria-label="${back ? t('top.earlier') : t('top.later')}">${mark(back ? 'earlier' : 'later', 18)}</button>`;
   const notes = pg.notes.filter((n) => n.only !== 'toast').map((n) => `<li class="toast on ${n.tone ?? ''}${n.slim ? ' slim' : ''}${n.cell === undefined ? '' : ' at'}"${n.cell === undefined ? '' : ` data-look="${n.cell}" title="${t('top.show_map')}"`}>${face(n)}</li>`).join('');
   return `<div class="chron"><h2>${t('log')}</h2><span class="pg">${go(i - 1, true)}<b>${pg.war ? t('war') : `${t('round')} ${pg.round}`}${pg.war ? '' : ` <small>${year(pg.round)}</small>`}</b>${go(i + 1, false)}</span></div><ul class="news">${notes || `<li class="none">${t('top.nothing_yet')}</li>`}</ul>`;
 }

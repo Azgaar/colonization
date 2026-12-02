@@ -241,6 +241,12 @@ Questions Q1–Q21 are answered in DD-11 to DD-67.
 | DD-181 | Olaudah Equiano (1 🔔): every slave in your pool is replaced, with no stop at the 4-agent minimum (a swap never shrinks the pool; with no agent left to draw, the rest stay), and each replaced slave gives +1 🔔. He was a near-even trade: a slave (3 🟡, +1 production) for a random agent. By the designer. Not tested. Conversion: direct (`fathers.json` Olaudah Equiano effect). Table wording: «Удали всех агентов <i>раб</i> из своей колоды; за каждого возьми нового агента с верха колоды в свой сброс и +1 🔔» |
 | DD-182 | Explore goes by cells, not fragments (M-5; replaces DD-164): a token reveals a closed fragment only when its own cell touches it, by a side or a corner. Exploring from anywhere in the neighbouring fragment read oddly, more so on screen, where the fragments of open land are not marked. `explore.diagonal` now says whether a corner counts; «Copy the charts» (`revealAdjacent`) still reveals the fragments around its own. By the designer. Not tested. Conversion: direct (rulebook, Explore). Table wording: «За 1 💨 откройте закрытый фрагмент, которого касается клетка вашей фишки — стороной или углом» / “For 1 💨, turn face up a face-down tile that your token’s cell touches, by a side or a corner.” |
 
+## Decided by the designer (2026-12-02)
+
+| # | Decision |
+|---|---|
+| DD-183 | Applied `tax-linear-2`: The tax equals the round number. Pay it and gain 2 🔔, or refuse. The tax track and tax marker leave the game |
+
 ## Source edits still to make
 
 The spreadsheet is published from `rules/`; what is left is the document, which the new rulebook replaces.

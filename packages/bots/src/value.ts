@@ -119,12 +119,12 @@ export function read(v: View, w: Weights): Situation {
 const RAID_ODDS = 6 / 22;
 /** Chance a given settlement acts in a round: 6 of 22 events, plus a die of 6 when the natives stir every round. */
 const raidOdds = (s: State) => RAID_ODDS + (s.def.settings.activation.everyRound ? 1 / 6 : 0);
-/** Points one raid takes: two of our cheapest resources, or our cheapest building that nothing needs, whichever we give up. */
+/** Points one raid takes: two of our cheapest resources, or our cheapest building, whichever we give up. */
 export function raidLoss(x: Situation): number {
   const { s, me } = x, pl = s.players[me], n = s.def.settings.raid.resources;
   const vals = RESOURCES.flatMap((r) => Array<number>(pl.wh[r]).fill((x.res[r] ?? 0) + 0.05)).sort((a, b) => a - b);
   const kept = s.def.settings.raid.keptBy, safe = !!kept && pl.buildings.includes(kept);
-  const blds = safe ? [] : pl.buildings.filter((b) => !pl.buildings.some((o) => s.def.buildings[o].requires === b)).map((b) => x.w.building + s.def.buildings[b].timber * 0.3);
+  const blds = safe ? [] : pl.buildings.map((b) => x.w.building + s.def.buildings[b].timber * 0.3);
   const res = vals.length >= n ? vals.slice(0, n).reduce((a, b) => a + b, 0) : blds.length ? Infinity : vals.reduce((a, b) => a + b, 0);
   return Math.min(res, blds.length ? Math.min(...blds) + 0.2 : Infinity);
 }

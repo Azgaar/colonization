@@ -146,8 +146,7 @@
               Europe cells.
             </li>
             <li>
-              <b>Europe.</b> Place the Europe board. Put the round marker on <rv p="year.first"></rv>, the tax marker on
-              the first space, and a cube of each resource on its start price.
+              <b>Europe.</b> Place the Europe board. Put the round marker on <rv p="year.first"></rv> and a cube of each resource on its start price.
             </li>
             <li>
               <b>The agent deck.</b> Each player chooses a nation (see Players below) and takes from the common agents
@@ -239,8 +238,7 @@
 
           <h3>4. Tax</h3>
           <p>
-            From round <rv p="tax.first"></rv>, the King demands a tax. It rises round by round along the track:
-            <rv p="tax.track"></rv> 🟡. Each player either pays it and gains <rv p="settings.tax.payBells"></rv> 🔔, or
+            Every round the King demands a tax: as many 🟡 as the round number. Each player either pays it and gains <rv p="settings.tax.payBells"></rv> 🔔, or
             <b>refuses</b>. A refusal adds <rv p="settings.tax.refuseRef"></rv> 🟥 to the barracks
             (<rv p="settings.tax.refuseRefSolo"></rv> 🟥 in a solo game, <rv p="settings.tax.refuseRefTwo"></rv> 🟥 in a
             2-player game, which have no loyalist). If you cannot pay, you must refuse.
@@ -248,8 +246,8 @@
           <div class="example" data-title="Example">
             <p>
               In round 4 the tax is <rv p="tax.round4"></rv> 🟡. Anna has 9 🟡, pays and gains
-              <rv p="settings.tax.payBells"></rv> 🔔. Boris has 4 🟡, so he must refuse, and one more 🟥 joins the
-              barracks. Today Boris only misses the bell, but every cube in the barracks will attack a patriot’s colony
+              <rv p="settings.tax.payBells"></rv> 🔔. Boris has 3 🟡, so he must refuse, and one more 🟥 joins the
+              barracks. Today Boris only misses the bells, but every cube in the barracks will attack a patriot’s colony
               in the war.
             </p>
           </div>
@@ -558,9 +556,8 @@
               <b>A colony:</b> the defender adds +<rv p="settings.combat.colonyDefence"></rv>, the terrain, and a
               stockade (+<rv p="buildings.stockade.defence"></rv>) and a fort (+<rv p="buildings.fort.defence"></rv>),
               which add up. Each success takes 1 resource of the attacker’s choice into their warehouse, or destroys one
-              of the cheapest buildings. A building that an improvement stands on cannot be destroyed while the
-              improvement stands. Then the attacking pawn moves to its owner’s nearest colony, or aboard its ship if
-              they have none; a bombarding ship stays where it is.
+              of the cheapest buildings. Then the attacking pawn moves to its owner’s nearest colony, or aboard its
+              ship if they have none; a bombarding ship stays where it is.
             </li>
           </ul>
         </div>

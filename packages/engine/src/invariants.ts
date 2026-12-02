@@ -35,7 +35,7 @@ export function problems(s: State): string[] {
     if (p.crosses > set.crosses.max) bad(`player ${i} crosses ${p.crosses}`);
     if (p.damage > set.hold.maxDamage) bad(`player ${i} damage ${p.damage}`);
     if (p.buildings.length > set.buildings.max || new Set(p.buildings).size !== p.buildings.length) bad(`player ${i} buildings ${p.buildings}`);
-    for (const b of p.buildings) { const q = s.def.buildings[b].requires; if (q && !p.buildings.includes(q)) bad(`player ${i} has ${b} without ${q}`); }
+    // An improvement may outlive its basic building: an attack can destroy the basic one.
     if (p.fathers.length > fatherLimit(s, i)) bad(`player ${i} fathers ${p.fathers.length}`);
     if (coloniesOf(s, i).length > set.colony.max) bad(`player ${i} colonies`);
     if (collection(p).length + (s.combat ? (s.combat.attacker === i ? s.combat.a.length : s.combat.defender === i ? s.combat.d.length + (s.combat.top ? 1 : 0) : 0) : 0) < Math.min(set.collection.min, s.def.nations[p.nation].deck.length)) bad(`player ${i} has too few agents`);

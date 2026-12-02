@@ -50,4 +50,6 @@ export const poiCard = (e: Entry, body: string, buttons = '') => bigCard(e.deck,
 export const sinceEvent = (): Entry[] => { const l = Sim.s.log, i = l.findLastIndex((x) => x.e === 'event'); return i < 0 ? [] : l.slice(i + 1); };
 /** A card's story line: printed in Russian on the card (the rules), English from the locale. */
 const flav = (k: keyof typeof D.flavor, id: string) => { const s = lang() === 'ru' ? D.flavor[k][id] : D.flavor[k][id] && t(`flavor.${k}.${id}`); return s ? `<p class="flav">${s}</p>` : ''; };
-export const eventCard = (id: string, more: string, buttons: string) => bigCard('event', id, pick(D.names.events[id]), '', `${flav('event', id)}<p>${Texts.event(id, 16)}</p>${more}`, buttons);
+/** The tribe of the settlement numbered `n` in this game (numbered as they are found). */
+export const tribeAt = (n: number) => { const x = Sim.s.settlements[n - 1]; return x ? pick(D.names.tribes[x.tribe]) : t('cards.no_settlement', { n }); };
+export const eventCard = (id: string, more: string, buttons: string) => bigCard('event', id, pick(D.names.events[id]), '', `${flav('event', id)}<p>${Texts.event(id, 16, tribeAt)}</p>${more}`, buttons);

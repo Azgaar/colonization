@@ -1,7 +1,8 @@
 /* The map: a tilted plane of fixed pictures, with everything that stands on it as separate upright elements. */
 import { map, type Move } from '@col/engine';
 import { $, ACT, art, at, cap, CELL, colonyAt, colonyName, column, D, lang, me, P, pick, RES, settlementAt, SIZE, syncWidth, t, tokenAt, W } from '../data.ts';
-import { DEFS, roundel, SHAPES } from '../icons.ts';
+import { DEFS, roundel } from '../emblem.ts';
+import { icon, shape } from '../icons.ts';
 import { Bonus } from './bonus.ts';
 import { stage, type Pitch, type Stage } from './camera.ts';
 import { Sprite } from './sprites.ts';
@@ -62,11 +63,11 @@ function warPlate(c: Colony, x: number, y: number) {
     + (v.fell === undefined ? '' : v.fell ? '<path d="M96 7l8 8m0-8l-8 8" stroke="#ff8f78" stroke-width="3" stroke-linecap="round"/>' : '<path d="M95 11l4 4 7-8" stroke="#8fe09a" stroke-width="3" fill="none" stroke-linecap="round"/>');
   // While its cards are turning, the plate keeps what was known, then shows what they showed.
   const body = k.before ? `<g class="sold" style="--late:${k.late}">${says(k.before)}</g><g class="wmk" style="--late:${k.late}">${says(k)}</g>` : says(k);
-  return `<g transform="translate(${x + 32 - w / 2} ${y + 54})" data-war="${i}" style="cursor:pointer">${i === S.war ? `<rect x="-4" y="-4" width="${w + 8}" height="30" rx="15" fill="#fff08a"/>` : ''}<rect width="${w}" height="22" rx="11" fill="#0f3436f2"/>${roundel(-6, -3, q.owner, 28)}<svg x="50" y="4" width="14" height="14" viewBox="0 0 24 24" color="#f7f1e1" opacity=".7">${SHAPES.power}</svg>${body}</g>`;
+  return `<g transform="translate(${x + 32 - w / 2} ${y + 54})" data-war="${i}" style="cursor:pointer">${i === S.war ? `<rect x="-4" y="-4" width="${w + 8}" height="30" rx="15" fill="#fff08a"/>` : ''}<rect width="${w}" height="22" rx="11" fill="#0f3436f2"/>${roundel(-6, -3, q.owner, 28)}<svg x="50" y="4" width="14" height="14" viewBox="0 0 24 24" color="#f7f1e1" opacity=".7">${shape('power')}</svg>${body}</g>`;
 }
 /** A settlement: how many live there and how alarmed they are. */
 function count(v: Village, x: number, y: number) {
-  const hot = v.hostility >= 4, w = 66, ic = (n: string, cx: number) => `<svg x="${cx}" y="2" width="14" height="14" viewBox="0 0 24 24" color="#f7f1e1">${SHAPES[n]}</svg>`, num = (n: number, cx: number, c = '#f7f1e1') => `<text x="${cx}" y="14" font-size="14.500" font-weight="800" fill="${c}">${n}</text>`;
+  const hot = v.hostility >= 4, w = 66, ic = (n: string, cx: number) => `<svg x="${cx}" y="2" width="14" height="14" viewBox="0 0 24 24" color="#f7f1e1">${shape(n)}</svg>`, num = (n: number, cx: number, c = '#f7f1e1') => `<text x="${cx}" y="14" font-size="14.500" font-weight="800" fill="${c}">${n}</text>`;
   return `<g transform="translate(${x - w / 2} ${y - 1})"><rect width="${w}" height="18" rx="9" fill="#0f3436e6"/>${ic('population', 7)}${num(v.pop, 23)}${ic('hostility', 36)}${num(v.hostility, 53, hot ? '#ff8f78' : '#f7f1e1')}</g>`;
 }
 /** A ship under the pointer: what is in its hold, and the infantry if it is aboard; nothing when it carries nothing. */
@@ -74,7 +75,7 @@ function cargoPlate(i: number, x: number, y: number) {
   const p = D.players[i], hold: Record<string, number> = p.hold, l = RES.filter((r) => hold[r]).map((r): [string, number] => [r, hold[r]]);
   if (p.inf === 'ship') l.push(['pawn', 1]);
   if (!l.length) return '';
-  const w = l.length * 34 + 10, item = ([k, n]: [string, number], j: number) => `<svg x="${7 + j * 34}" y="2" width="15" height="15" viewBox="0 0 24 24" color="#f7f1e1">${SHAPES[k]}</svg><text x="${24 + j * 34}" y="15" font-size="14.500" font-weight="800" fill="#f7f1e1">${n}</text>`;
+  const w = l.length * 34 + 10, item = ([k, n]: [string, number], j: number) => `<svg x="${7 + j * 34}" y="2" width="15" height="15" viewBox="0 0 24 24" color="#f7f1e1">${shape(k)}</svg><text x="${24 + j * 34}" y="15" font-size="14.500" font-weight="800" fill="#f7f1e1">${n}</text>`;
   return `<g transform="translate(${x - w / 2} ${y})"><rect width="${w}" height="19" rx="9.500" fill="#0f3436e6"/>${l.map(item).join('')}</g>`;
 }
 /** How wide a line of the map's plates is, in map units. */
@@ -104,11 +105,6 @@ const square = (x: number, y: number, a: number, fill: string, glyph: string, ri
 const hex = (x: number, y: number, r: number, glyph: string) => `<path d="M${[0, 1, 2, 3, 4, 5].map((i) => `${(x + r * Math.cos((i * Math.PI) / 3)).toFixed(1)} ${(y + r * Math.sin((i * Math.PI) / 3)).toFixed(1)}`).join('L')}Z" fill="${LEFT}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><svg x="${x - r * 0.6}" y="${y - r * 0.6}" width="${r * 1.2}" height="${r * 1.2}" viewBox="0 0 24 24" color="#fff">${glyph}</svg>`;
 /** The colours of the overview: the natives' brown, a settlement alarmed enough to attack, what is left behind (ruins and wrecks). */
 const NATIVE = '#7a4f2a', ALARM = '#ff6a52', LEFT = '#3a3f44';
-const GLYPH: Record<string, string> = {
-  tipi: '<path d="M12 4 3.500 21h17Z" fill="currentColor"/><path d="M12 13.500 9.500 21h5Z" fill="#00000059"/><path d="M8.500 1.500 12 4l3.500-2.500" stroke="currentColor" stroke-width="1.600" fill="none" stroke-linecap="round"/>',
-  ruin: '<path d="M3.500 21V10l2-1.200L7.500 10v11Zm6.500 0V4h4v4l-2 1.500L14 11v10Zm6.500 0v-8l2 1.200 2-1.500V21Z" fill="currentColor"/><path d="M2 21.500h20" stroke="currentColor" stroke-width="1.800"/>',
-  wreck: '<path d="M8 18 14.500 3.500" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M13.500 6.500l6.500 3-2.200 4-1.800-1.600-1.800 2.600Z" fill="currentColor"/><path d="M2 20.500q2.500-2.500 5 0t5 0 5 0 5 0" stroke="currentColor" stroke-width="1.800" fill="none" stroke-linecap="round"/>',
-};
 /** The pictogram of the good each bonus resource gives, as in the warehouse. */
 const BONUS: Record<string, string> = { food: 'food', crops: 'crops', timber: 'timber', silver: 'silver' };
 /** What stands on the map, each as one sign in the middle of its cell. Squares are places: a colony in its nation's colour, a smaller settlement in the natives' brown. Discs are units in their nation's colour.
@@ -117,16 +113,16 @@ function overview(sp: Spaces, at: Put, near: (c: number) => boolean) {
   // Signs have their own elements, so that they fade in as the pictures fade out (see `draw`).
   const put: Put = (id, ...r) => at(`~${id}`, ...r);
   const halo = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r + 6}" fill="#fff08a" fill-opacity=".25" stroke="#fff08a" stroke-width="4"/>`;
-  for (const [c, k] of Object.entries(D.poi)) put(`p${c}`, +c, 32, 32, (x, y) => hex(x + 32, y + 32, 14, GLYPH[k] ?? ''));
-  D.bonus.forEach((b, c) => { const n = b ? BONUS[b] : undefined; if (n && !colonyAt(c) && !settlementAt(c)) put(`b${c}`, c, 32, 32, (x, y) => `<g filter="url(#halo)"><svg x="${x + 41}" y="${y + 41}" width="22" height="22" viewBox="0 0 24 24">${SHAPES[n]}</svg></g>`, 1); });
+  for (const [c, k] of Object.entries(D.poi)) put(`p${c}`, +c, 32, 32, (x, y) => hex(x + 32, y + 32, 14, shape(k)));
+  D.bonus.forEach((b, c) => { const n = b ? BONUS[b] : undefined; if (n && !colonyAt(c) && !settlementAt(c)) put(`b${c}`, c, 32, 32, (x, y) => `<g filter="url(#halo)"><svg x="${x + 41}" y="${y + 41}" width="22" height="22" viewBox="0 0 24 24">${shape(n)}</svg></g>`, 1); });
   for (const v of D.settlements) if (v.alive) {
     const s = sp[`cell:${v.cell}`], on = s?.village || s?.attack, acts = on ? [...new Set((s.options ?? []).map((q) => pick(ACT[q.a] || ['', ''])))].join(' / ') : '';
-    put(`v${v.cell}`, v.cell, 32, 32, (x, y) => (on ? halo(x + 32, y + 32, 17) : '') + square(x, y, 34, NATIVE, GLYPH.tipi!, v.hostility >= 4 ? ALARM : '#fff', '#f4e2bc') + (v.ally !== null ? roundel(x + 38, y + 10, v.ally, 16) : '') + (on ? pill(x + 32, y + 62, acts) : ''));
+    put(`v${v.cell}`, v.cell, 32, 32, (x, y) => (on ? halo(x + 32, y + 32, 17) : '') + square(x, y, 34, NATIVE, shape('natives'), v.hostility >= 4 ? ALARM : '#fff', '#f4e2bc') + (v.ally !== null ? roundel(x + 38, y + 10, v.ally, 16) : '') + (on ? pill(x + 32, y + 62, acts) : ''));
     if (!on && near(v.cell)) put(`h${v.cell}`, v.cell, 32, 32, (x, y) => count(v, x + 32, y + 50), 3000);
   }
   for (const c of D.colonies) {
     const s = sp[`cell:${c.cell}`], war = warPlate(c, 0, 0);
-    put(`c${c.cell}`, c.cell, 32, 32, (x, y) => (s?.attack ? halo(x + 32, y + 32, 22) : '') + square(x, y, 44, D.players[c.owner]!.color, SHAPES.colony!) + (warPlate(c, x, y + 4) ?? '') + (s?.attack ? pill(x + 32, y + 2, pick(ACT.attack)) : ''), 0, !!D.war);
+    put(`c${c.cell}`, c.cell, 32, 32, (x, y) => (s?.attack ? halo(x + 32, y + 32, 22) : '') + square(x, y, 44, D.players[c.owner]!.color, shape('colony')) + (warPlate(c, x, y + 4) ?? '') + (s?.attack ? pill(x + 32, y + 2, pick(ACT.attack)) : ''), 0, !!D.war);
     if (near(c.cell) && !war) put(`h${c.cell}`, c.cell, 32, 32, (x, y) => colonyPlate(c, x + 32, y + 54), 3000);
   }
   const ships = new Map<number, number>();
@@ -134,11 +130,11 @@ function overview(sp: Spaces, at: Put, near: (c: number) => boolean) {
     const mine = i === me;
     if (p.ship >= 0) {
       const s = sp[`cell:${p.ship}`], hit = s?.attack && !mine, k = ships.get(p.ship) ?? 0, d = k * 12; ships.set(p.ship, k + 1);
-      put(`s${i}`, p.ship, 32 + d, 32 + d, (x, y) => (hit ? halo(x + 32, y + 32, 16) : '') + dot(x + 32 + d, y + 32 + d, 16, p.color, SHAPES.ship!) + (p.damage ? `<text x="${x + 46 + d}" y="${y + 24 + d}" font-size="15" font-weight="800" fill="#ff6a52" stroke="#1c2a2a" stroke-width="3" paint-order="stroke">−${p.damage}</text>` : '') + (hit ? pill(x + 32, y + 62, pick(ACT.attack)) : ''), 5);
+      put(`s${i}`, p.ship, 32 + d, 32 + d, (x, y) => (hit ? halo(x + 32, y + 32, 16) : '') + dot(x + 32 + d, y + 32 + d, 16, p.color, shape('ship')) + (p.damage ? `<text x="${x + 46 + d}" y="${y + 24 + d}" font-size="15" font-weight="800" fill="#ff6a52" stroke="#1c2a2a" stroke-width="3" paint-order="stroke">−${p.damage}</text>` : '') + (hit ? pill(x + 32, y + 62, pick(ACT.attack)) : ''), 5);
       if (near(p.ship) && !hit && !(S.card && mine)) put(`hs${i}`, p.ship, 32, 32, (x, y) => cargoPlate(i, x + 32, y + 50), 3000);
     }
     // Infantry in a colony sits on the corner of its square.
-    if (typeof p.inf === 'number') { const c = colonyAt(p.inf), s = sp[`cell:${p.inf}`], hit = s?.attack && !mine && !c, a = c ? 10 : 32, b = c ? 54 : 32; put(`i${i}`, p.inf, 32, 32, (x, y) => (hit ? halo(x + a, y + b, 12) : '') + dot(x + a, y + b, 12, p.color, SHAPES.pawn!) + (hit ? pill(x + 32, y + 60, pick(ACT.attack)) : ''), 6); }
+    if (typeof p.inf === 'number') { const c = colonyAt(p.inf), s = sp[`cell:${p.inf}`], hit = s?.attack && !mine && !c, a = c ? 10 : 32, b = c ? 54 : 32; put(`i${i}`, p.inf, 32, 32, (x, y) => (hit ? halo(x + a, y + b, 12) : '') + dot(x + a, y + b, 12, p.color, shape('pawn')) + (hit ? pill(x + 32, y + 60, pick(ACT.attack)) : ''), 6); }
   });
 }
 /* ---- The Royal Army: when the war begins it lands colony by colony, a ship off the coast and one soldier at a time on the land around ---- */
@@ -196,7 +192,7 @@ function things(sp: Spaces) {
   if (far) overview(sp, put, near); else {
   // A wreck is drawn smaller than a ruin, with the same centre and bottom.
   // Its overview sign, small, at the bottom of the cell: what is left behind is a place to visit, not scenery.
-  for (const [c, k] of Object.entries(D.poi)) put(`p${c}`, +c, 32, 50, (x, y) => (k === 'ruin' ? SVG(x + 4, y + 2, 56, Sprite.ruin(+c)) : SVG(x + 10, y + 14, 44, Sprite.wreck(+c))) + hex(x + 32, y + 56, 7, GLYPH[k] ?? ''));
+  for (const [c, k] of Object.entries(D.poi)) put(`p${c}`, +c, 32, 50, (x, y) => (k === 'ruin' ? SVG(x + 4, y + 2, 56, Sprite.ruin(+c)) : SVG(x + 10, y + 14, 44, Sprite.wreck(+c))) + hex(x + 32, y + 56, 7, shape(k)));
   // Plates with numbers only for the cell under the pointer or the clicked one; at rest a colony shows whose it is.
   // A village grows with its people: 5 is a little larger than a cell's picture, 1 about two thirds of it. Its ally is told in its note and in the overview.
   for (const v of D.settlements) if (v.alive) { const k = 0.58 + 0.1 * v.pop, s = sp[`cell:${v.cell}`], on = s?.village || s?.attack, acts = on ? [...new Set((s.options ?? []).map((q) => pick(ACT[q.a] || ['', ''])))].join(' / ') : ''; put(`v${v.cell}`, v.cell, 32, 56, (x, y) => (on ? glow(x + 32, y + 50) : '') + SVG(x + 32 - 32 * k, y + 53 - 57 * k, 64 * k, Sprite.village(v)) + (on ? pill(x + 32, y + 64, acts) : '')); if (!on && near(v.cell)) put(`h${v.cell}`, v.cell, 32, 56, (x, y) => count(v, x + 32, y + 57), 3000); }
@@ -216,10 +212,10 @@ function things(sp: Spaces) {
   if (lift) for (const [id, s] of Object.entries(sp)) {
     const c = +id.slice(5);
     // What a cell gives to gather: a chip for each good, side by side, each a button of its own (`gc:`); the one under the pointer is lit.
-    if (s.gather) { const best = s.gather, dy = tokenAt(c) || colonyAt(c) ? 14 : 34, cw = 38, gap = 3, w = best.length * cw + (best.length - 1) * gap; put(`g${c}`, c, 32, dy, (x, y) => best.map((b, i) => { const gid = `gc:${c}:${b.icon}`, x0 = x + 32 - w / 2 + i * (cw + gap); return `<g class="gchip" data-space="${gid}"><rect x="${x0}" y="${y + dy - 13}" width="${cw}" height="27" rx="13.500" fill="${S.over === gid ? '#fff08a' : '#f7f1e1'}"/><svg x="${x0 + 4}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24">${SHAPES[Places.ico(b.icon)]}</svg><text x="${x0 + 23}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${b.n}</text></g>`; }).join(''), 2000); }
+    if (s.gather) { const best = s.gather, dy = tokenAt(c) || colonyAt(c) ? 14 : 34, cw = 38, gap = 3, w = best.length * cw + (best.length - 1) * gap; put(`g${c}`, c, 32, dy, (x, y) => best.map((b, i) => { const gid = `gc:${c}:${b.icon}`, x0 = x + 32 - w / 2 + i * (cw + gap); return `<g class="gchip" data-space="${gid}"><rect x="${x0}" y="${y + dy - 13}" width="${cw}" height="27" rx="13.500" fill="${S.over === gid ? '#fff08a' : '#f7f1e1'}"/><svg x="${x0 + 4}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24">${shape(Places.ico(b.icon))}</svg><text x="${x0 + 23}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${b.n}</text></g>`; }).join(''), 2000); }
     else if (s.found) put(`g${c}`, c, 32, 14, (x, y) => pill(x + 32, y + 6, t('act.found')), 2000);
-    // The ship and the pawn carry a move chip, with the agent's points, until one is picked: then its ways are the chips.
-    if (s.own && !S.actor) { const n = Places.points(S.card!), dy = 66; put(`m${c}${s.own}`, c, 32, dy, (x, y) => `<rect x="${x + 32 - 24}" y="${y + dy - 13}" width="48" height="27" rx="13.500" fill="${S.over === id ? '#fff08a' : '#f7f1e1'}"/><svg x="${x + 32 - 19}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24" color="#1c2a2a">${SHAPES.move}</svg><text x="${x + 32 + 1}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${n}</text>`, 2000); }
+    // The ship and the pawn carry a move chip, with the agent's points, until one is picked: then its ways are the chips. A click on the chip picks the piece, as one on the piece does.
+    if (s.own && !S.actor) { const n = Places.points(S.card!), dy = 66; put(`m${c}${s.own}`, c, 32, dy, (x, y) => `<g class="gchip" data-space="${id}"><rect x="${x + 32 - 24}" y="${y + dy - 13}" width="48" height="27" rx="13.500" fill="${S.over === id ? '#fff08a' : '#f7f1e1'}"/><svg x="${x + 32 - 19}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24" color="#1c2a2a">${shape('move')}</svg><text x="${x + 32 + 1}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${n}</text></g>`, 2000); }
   }
   // The advisor's suggestions, numbered as in its list, on the cells they are about (two on one cell side by side).
   S.advised.forEach((c, i) => { if (c < 0) return; const k = S.advised.slice(0, i).filter((x) => x === c).length, cx = 16 + k * 26; put(`ad${i}`, c, cx, 14, (x, y) => `<circle cx="${x + cx}" cy="${y + 14}" r="12" fill="#e8c35a" stroke="#1c2a2a" stroke-width="2.500"/><text x="${x + cx}" y="${y + 20}" text-anchor="middle" font-size="16" font-weight="800" fill="#1c2a2a">${i + 1}</text>`, 3500); });
@@ -311,7 +307,7 @@ function reach() {
   const tiles = (mv?.frags ?? [...new Set([...closed].map((c) => D.frag[c]))]).map((f) => { const cells = new Set<number>(); D.frag.forEach((x, c) => { if (x === f) cells.add(c); }); return { f, cells }; });
   const glass = ({ f, cells }: { f: number; cells: Set<number> }) => { let sx = 0, sy = 0; for (const c of cells) { const [x, y] = at(c); sx += x + 32; sy += y + 32; } const [a, b] = B.stage.point(sx / cells.size, sy / cells.size), on = f === tile, r = on ? 17 : 14, k = D.settings.move.explore;
     // Each spyglass is a button named Explore; on the tile under the pointer it also shows what exploring costs.
-    return `<g class="glass${on ? ' on' : ''}" transform="translate(${a.toFixed(1)} ${b.toFixed(1)})"><circle r="${r}"/><svg x="${-r * 0.6}" y="${-r * 0.6}" width="${r * 1.2}" height="${r * 1.2}" viewBox="0 0 24 24">${SHAPES.explore}</svg>${on ? `<g class="due" transform="translate(${r * 0.78} ${-r * 0.78})"><circle r="8.500"/><text y="3.800">${k}</text></g>` : ''}${tag(t('board.explore'), r + 13)}</g>`; };
+    return `<g class="glass${on ? ' on' : ''}" transform="translate(${a.toFixed(1)} ${b.toFixed(1)})"><circle r="${r}"/><svg x="${-r * 0.6}" y="${-r * 0.6}" width="${r * 1.2}" height="${r * 1.2}" viewBox="0 0 24 24">${shape('explore')}</svg>${on ? `<g class="due" transform="translate(${r * 0.78} ${-r * 0.78})"><circle r="8.500"/><text y="3.800">${k}</text></g>` : ''}${tag(t('board.explore'), r + 13)}</g>`; };
   above.innerHTML = tiles.map(({ f, cells }) => area(cells, f === tile ? 'closed on' : 'closed')).join('') + tiles.map(glass).join('') + (up ? hit : '');
   // The way: a line from the piece to the cell, with each step's points on the cells it passes; on the cell it ends, what it costs in all and the points left after.
   const w = mv ? way : go ? Places.wayOf(go as Opt) : undefined, line = go?.path ? [from, ...go.path].map((c: number) => { const [x, y] = at(c); return pt(x + 32, y + 32); }) : null;
@@ -339,10 +335,20 @@ function tip(c: number): string | null {
   const m = B.moving(), w = m.ways.get(c), ship = m.actor === 'ship';
   // The points are on the cell itself; the bubble only names what is not plain going there, and the land the pawn steps on.
   const tr = D.open[c] ? D.terrain[c] : undefined, ter = tr ? cap(pick(D.names.terrain[tr])) : '';
-  if (w) return w.foot && ship ? `<b>${t('places.land_infantry')}</b> ${ter}` : !ship && ter ? `<b>${ter}</b>` : null;
+  if (w) return w.foot && ship ? `<b>${t('places.land_infantry')}</b> ${ter}${siteYields(c)}` : !ship && ter ? `<b>${ter}</b>${siteYields(c)}` : null;
   const other = ship ? (typeof P.inf === 'number' ? P.inf : null) : P.ship;
   if (other === c && B.canPick(ship ? 'infantry' : 'ship')) return `<b>${t(ship ? 'board.use_pawn' : 'board.use_ship')}</b>`;
-  return null;
+  // A flag out of this move's reach still tells what its land would give.
+  return everySite().includes(c) ? `<b>${ter}</b>${siteYields(c)}` : null;
+}
+/** What a colony at `c` could gather, as a line for the bubble: for each resource the most one gathering takes from its cell or the open cells around it,
+ * before talents (cells are not used up, so the best cell is what counts); a place with no timber says so, as buildings need it. Empty where no colony can stand. */
+function siteYields(c: number): string {
+  if (!everySite().includes(c)) return '';
+  const def = Sim.s.def, cells = [c, ...map.nb(Sim.s, c)].filter((x) => D.open[x] && D.zone[x] === 'map' && (x === c || (!colonyAt(x) && !settlementAt(x))));
+  const best = (r: string) => Math.max(0, ...cells.map((x) => { const tr = D.terrain[x]; return (tr && def.terrain[tr].yields.includes(r as never) ? 1 : 0) + (D.bonus[x] === r ? 1 : 0); }));
+  const got = (['food', 'timber', 'crops', 'silver'] as const).map((r) => [r, best(r)] as const);
+  return `<span class="sy">${got.map(([r, n]) => `<span class="${n ? '' : 'no'}">${icon(r, 18)}${n || '–'}</span>`).join('')}</span>${got[1][1] ? '' : `<small class="st">${t('board.site_no_timber')}</small>`}`;
 }
 /* Bonus resources lie on the ground: painted once into their own layer of the map. */
 let grounded = '';
@@ -353,11 +359,14 @@ function ground() {
   img.onload = () => { c.width = c.height = SIZE() * 2; c.getContext('2d')!.drawImage(img, 0, 0); URL.revokeObjectURL(img.src); };
   img.src = URL.createObjectURL(new Blob([Bonus.picture(D, at, SIZE())], { type: 'image/svg+xml' }));
 }
+/** The grid shows while the advisor's suggestions are open too: they name cells by it. */
+const gridShown = () => B.grid || S.advised.some((c) => c >= 0);
 /* The outer ring of cells is Europe: fine hatching that fades into the open sea, with a thin line on the inner side. Painted once. */
 let edged = '';
 async function edge() {
   resize();
-  const key = `${lang()} ${B.grid} ${W}`; if (edged === key) return; edged = key;
+  const grid = gridShown();
+  const key = `${lang()} ${grid} ${W}`; if (edged === key) return; edged = key;
   await document.fonts.load('700 24px "Alegreya SC"', t('europe'));
   const c = document.querySelector<HTMLCanvasElement>('canvas.edge')!, k = 2, S = SIZE(); c.width = c.height = S * k;
   const g = c.getContext('2d')!, h = document.createElement('canvas'), q = h.getContext('2d')!; g.scale(k, k); h.width = 8; h.height = 13 * k;
@@ -365,8 +374,8 @@ async function edge() {
   const p = g.createPattern(h, 'repeat')!; p.setTransform(new DOMMatrix().rotate(38).scale(1 / k));
   const ring = (a: number, r: number, w: number, style: string | CanvasPattern, alpha: number) => { g.globalAlpha = alpha; g.strokeStyle = style; g.lineWidth = w; g.beginPath(); g.roundRect(a, a, S - a * 2, S - a * 2, r); g.stroke(); };
   // The one cell grid, in the plane above the clouds, so that everything on the map (land, clouds, marks) is seen against the same lines.
-  const l = document.querySelector<HTMLCanvasElement>('canvas.grid')!; l.width = l.height = B.grid ? S * k : 0;
-  if (B.grid) { const e = l.getContext('2d')!; e.scale(k, k); e.globalAlpha = 0.2; e.strokeStyle = '#fff'; e.beginPath(); for (let i = 64; i < S; i += 64) { e.moveTo(i, 0); e.lineTo(i, S); e.moveTo(0, i); e.lineTo(S, i); } e.stroke(); }
+  const l = document.querySelector<HTMLCanvasElement>('canvas.grid')!; l.width = l.height = grid ? S * k : 0;
+  if (grid) { const e = l.getContext('2d')!; e.scale(k, k); e.globalAlpha = 0.2; e.strokeStyle = '#fff'; e.beginPath(); for (let i = 64; i < S; i += 64) { e.moveTo(i, 0); e.lineTo(i, S); e.moveTo(0, i); e.lineTo(S, i); } e.stroke(); }
   for (let i = 0; i < 30; i++) { const a = 62 - i * 2, m = (1 - i / 30) ** 0.9; ring(a, 29 + i, 2.1, p, 0.46 * m); ring(a, 29 + i, 2.1, '#bfe3ea', 0.06 * m); }
   ring(64, 28, 1.7, '#f6dfa4', 0.72);
   g.globalAlpha = 0.72; g.font = '700 24px "Alegreya SC"'; g.letterSpacing = '6px'; g.textAlign = 'center'; g.fillStyle = '#fbeecb'; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#124468';
@@ -374,7 +383,7 @@ async function edge() {
   word(S / 2, S - 21, 0); word(40, S / 2, -Math.PI / 2); word(S - 40, S / 2, Math.PI / 2);
   // With the grid, the names of columns (letters) and rows (numbers) on all four sides, in the outer part of Europe's ring, as cells are named elsewhere:
   // the ring is counted too, as the ship stands on its cells, so its top left corner is A1.
-  if (B.grid) {
+  if (grid) {
     // Quiet: small and faint, to be found when looked for, not to draw the eye.
     g.globalAlpha = 0.45; g.font = '700 14px "Alegreya SC"'; g.letterSpacing = '0px'; g.textBaseline = 'middle';
     for (let i = 0; i < W; i++) {
@@ -459,7 +468,7 @@ let moved: Moving | null = null, cam: Stage | null = null;
 const B = {
   ground, view, VIEW, look,
   /** Lean as far as this while the tilt follows the zoom, whatever the person chose; null gives their choice back. */
-  lean(x: number | null) { lean = x; if (cam) look(); }, draw, edge, land, bubble, terrain, tip,
+  lean(x: number | null) { lean = x; if (cam) look(); }, draw, edge, land, bubble, terrain, tip, siteYields,
   /** The cell grid, with the names of columns and rows. */
   get grid() { return Options.grid; }, set grid(v: boolean) { Options.grid = v; keepOptions(); },
   /** Pan, zoom and tilt of the map, once it is open. */

@@ -15,7 +15,9 @@
 .card.sel { box-shadow:0 0 0 5px var(--hot),0 -3px 18px #000a }
 .card.drag { opacity:.4 }
 body.lift .card:not(.sel) { transform:translateY(calc(var(--ch)*.62));height:calc(var(--ch) + var(--skirt));filter:brightness(.82) }
-.over1 { font:800 20px var(--sc);background:#0f3436d9;border-radius:16px 16px 0 0;padding:16px 30px }
+/* One line, clear of the strip below the screen edge, and one width whatever it says, so it does not jump between messages; the hand, only half the screen wide from its middle, grows to hold it. */
+.over1 { box-sizing:border-box;width:320px;text-align:center;font:800 20px var(--sc);background:#0f3436d9;border-radius:16px 16px 0 0;padding:16px 30px calc(16px + var(--skirt));white-space:nowrap }
+.hand:has(> .over1) { width:max-content }
 /* While others play, the hand is dimmed and does not answer the pointer: no lift on hover. */
 body.busy .hand .card { filter:brightness(.55) saturate(.6);pointer-events:none }
 .hand .playing { position:absolute;left:50%;bottom:calc(var(--skirt) + var(--ch)*.45);transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;white-space:nowrap;padding:6px 18px 6px 8px;border-radius:99px;background:#0f3436eb;box-shadow:0 6px 20px #000a;font:800 17px var(--ui);color:var(--bone);pointer-events:none }

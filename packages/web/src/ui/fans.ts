@@ -10,11 +10,11 @@ export const fatherCard = (f: string, more = '', vp = '') => `<div class="mini" 
 /* ---- all the choices off the map while an agent is lifted: one panel on the left, the map keeps the rest ---- */
 // A row is one line: picture, name, what it gives or costs. What it does, and why it can't, wait in its tip (shown beside the panel on hover).
 const tipBox = () => { let b = document.getElementById('ftip'); if (!b) { b = document.createElement('div'); b.id = 'ftip'; b.className = 'ftip'; b.hidden = true; document.body.append(b); } return b; };
-/** Shows the tip of a row hovered in the panel, beside the panel at the row's height; anything else hides it. */
-export function fanTip(el: Element | null) {
+/** Shows the tip of a row hovered in the panel, beside the panel at the row's height; anything else hides it. Clicked (`nudge`), its reason it can't be played shakes. */
+export function fanTip(el: Element | null, nudge = false) {
   const b = tipBox(), x = el?.closest('.fan .tl')?.querySelector('.tip');
   if (!x) { b.hidden = true; return; }
-  b.innerHTML = x.innerHTML; b.hidden = false;
+  b.innerHTML = x.innerHTML; b.hidden = false; b.classList.remove('nudge'); if (nudge) { void b.offsetWidth; b.classList.add('nudge'); }
   const r = el!.closest('.tl')!.getBoundingClientRect(), f = $('fw').getBoundingClientRect();
   b.style.left = `${f.right + 8}px`; b.style.top = `${Math.max(8, Math.min(innerHeight - b.offsetHeight - 8, r.top + r.height / 2 - b.offsetHeight / 2))}px`;
 }
@@ -43,7 +43,7 @@ export function fans(sp: Spaces) {
   const sell = tl('eu:sell', img('art/crate.webp'), t('fans.sell_cargo'), ok('eu:sell') ? `<em class="pr">+${Places.worth(S.card)}${icon('gold', 14)}</em>` : '', t('fans.sell_cargo_sub'));
   const repair = P.damage ? tl('eu:yard', img(art.building('shipyard')), pick(ACT.repair)) : '';
   // The rows always there come first, in the same places, so that a row that comes and goes (Explore) never moves another.
-  const moves = sec(t('fans.tokens'), mover('ship') + mover('infantry') + found + sell + (sp['mv:explore'] ? tl('mv:explore', ico('explore'), t('board.explore'), '', t('fans.start_here')) : '') + repair + deal, 'c2');
+  const moves = sec(t('fans.tokens'), mover('ship') + mover('infantry') + found + sell + (sp['mv:cargo'] ? tl('mv:cargo', img('art/crate.webp'), t('fans.load'), '', t('fans.load_sub', { n: D.settings.move.cargo, move: icon('move', 14) })) : '') + (sp['mv:explore'] ? tl('mv:explore', ico('explore'), t('board.explore'), '', t('fans.start_here')) : '') + repair + deal, 'c2');
   // Gathering is work on the land: each good the agent can take, once, from the cell that gives the most of it, named by that cell's terrain.
   const goods = Object.keys(sp).filter((k) => k.startsWith('gather:')).map((k) => { const o = sp[k].options![0], tr = D.terrain[o.cell], name = tr ? cap(pick(D.names.terrain[tr])) : cap(t(`icon.${Places.ico(o.icon)}`)); return tl(k, ico(tr ?? Places.ico(o.icon)), name, Places.label(sp[k]), pick(ACT.produce)); }).join('');
   const lots = sort(P.buildings.filter((b) => D.buildings[b].work).map((b) => `lot:${b}`)), plans = sort(Object.keys(D.buildings).filter((b) => !P.buildings.includes(b)).map((b) => `build:${b}`));

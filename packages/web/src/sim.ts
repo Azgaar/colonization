@@ -23,7 +23,8 @@ const SETTLED = new Set(['trade', 'hire', 'propaganda']);
 /** How a new game is set up (FR-U-1). Seat 0 is a person; `bots[i - 1]` is the strategy of seat i when a bot plays it, `random` for a draw from its nation's list.
  * `humans` lists the seats people play (hot-seat, FR-U-16; seat 0 alone when left out); `levels[i - 1]` is a bot's difficulty (FR-A-6);
  * In dev mode (`Dev.on`) every game is a sandbox (FR-U-19, FR-R-6). */
-export interface Setup { nations: string[]; bots: StrategyChoice[]; ruleset: string; seed: string; humans?: number[]; levels?: string[] }
+/** `picked`: the rivals (by index in `bots`) whose strategy the player chose; the others were drawn from their nation's weights and are drawn again next time. */
+export interface Setup { nations: string[]; bots: StrategyChoice[]; ruleset: string; seed: string; humans?: number[]; levels?: string[]; picked?: number[] }
 /** A recorded game: what is needed to play it again choice by choice. */
 export interface Replay { ruleset: string; rulesetHash?: string; seed: string; nations: string[]; bots?: string[]; choices: Choice[] }
 

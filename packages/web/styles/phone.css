@@ -966,8 +966,9 @@
   }
   .over1 {
     white-space: nowrap;
+    width: 250px;
     font-size: 16px;
-    padding: 12px 20px;
+    padding: 12px 20px calc(12px + var(--skirt));
   }
   .step .whos .who {
     padding: 4px 10px 4px 7px;

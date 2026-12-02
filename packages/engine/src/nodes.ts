@@ -4,7 +4,7 @@ import type { Choice, State } from './types.ts';
 import { ask, decision, log, push, task } from './core.ts';
 import { die, shuffle } from './rng.ts';
 import {
-  addBells, addCrosses, addGold, addHold, addRef, agent, baseOf, building, canRemove, cardHas, changePrice, coloniesOf, collection, colonyAt,
+  addBells, addCrosses, addGold, addHold, addRef, agent, baseOf, canRemove, cardHas, changePrice, coloniesOf, collection, colonyAt,
   combinedHostility, commonAvailable, drawAgent, drawCard, fillSalon, isMilitary, reducePopulation, removeOne, retire, setHostility,
   takeCommon, takeFromPier, total, turnOrder, uniq,
 } from './util.ts';
@@ -344,7 +344,7 @@ decision('raid', {
     const pl = s.players[d.player], need = s.def.settings.raid.resources;
     // The owner of `keptBy` (the stockade) gives up resources only.
     const kept = s.def.settings.raid.keptBy, safe = !!kept && pl.buildings.includes(kept);
-    const b = safe ? [] : pl.buildings.filter((x) => !pl.buildings.some((y) => building(s, y).requires === x)).map((x) => ({ c: 'destroy', b: x }));
+    const b = safe ? [] : pl.buildings.map((x) => ({ c: 'destroy', b: x }));
     return [...(total(pl.wh) >= need || !b.length ? [{ c: 'resources' }] : []), ...b];
   },
   resolve(s, d, c) {

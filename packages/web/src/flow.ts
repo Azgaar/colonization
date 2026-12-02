@@ -22,14 +22,16 @@ export async function commit(o: Opt, space: string) {
   if (o.a === 'hire') Sim.apply(o.refresh ? { c: 'refresh' } : { c: 'buy', agent: o.agent });
   if (o.a === 'propaganda' && o.father) Sim.apply({ c: 'take', father: o.father });
   if (o.a === 'trade' && o.all) sellAll();
+  // Load and unload before sailing: the cargo opens at once, and the ship sails on with the points left.
+  if (o.cargo && Sim.kind() === 'move' && Sim.legal().some((c) => c.c === 'cargo')) return act({ c: 'cargo' });
   // Clouds clicked: the piece goes beside them, then explores them.
   if (o.frag !== undefined) { await go(o.path ?? []); if (Sim.kind() === 'move' && Sim.legal().some((c) => c.c === 'explore' && c.frag === o.frag)) return act({ c: 'explore', frag: o.frag }); return; }
-  if (o.path) return go(o.path, true);
+  if (o.path) return go(o.path);
   return settle();
 }
 function sellAll() { while (Sim.kind() === 'trade') { const l: Opt[] = Sim.legal().filter((c) => c.c === 'sell'); if (!Sim.apply(l.length ? l.reduce((a, b) => (b.r === l[0].r && b.n > a.n ? b : a), l[0]) : { c: 'done' })) break; } }
 /** Walk the token along a way, one cell at a time. */
-export async function go(path: number[], first = false) {
+export async function go(path: number[]) {
   for (const c of path) {
     if (Sim.kind() !== 'move') break;
     const s = Sim.legal().find((x) => (x.c === 'step' || x.c === 'disembark') && x.cell === c);
@@ -37,8 +39,6 @@ export async function go(path: number[], first = false) {
     if (!Sim.apply(s)) break;
     Sim.refresh(); Places.forget(); Board.draw(); await wait(110);
   }
-  // Nothing else to do there: the move is over.
-  if (first && path.length && Sim.kind() === 'move' && !Sim.legal().some((c) => ['cargo', 'embark', 'disembark', 'explore', 'switch'].includes(c.c))) Sim.apply({ c: 'end' });
   return settle();
 }
 export async function act(c: Choice) { if (!['move', 'cargo'].includes(Sim.kind() ?? '')) Sim.mark(); Sim.apply(c); return settle(); }
@@ -46,6 +46,8 @@ export async function act(c: Choice) { if (!['move', 'cargo'].includes(Sim.kind(
 /** Hot-seat: the person whose decision it is takes the screen. Hands are no secret between people at one table; bots still see only their own. */
 const take = () => { const p = Sim.waiting(); if (p !== null) showSeat(p); };
 export async function settle() {
+  // A move ends by itself only when nothing is left to do with it (no points left); otherwise the player ends it.
+  if (Sim.mine() && Sim.kind() === 'move' && Sim.legal().every((c) => c.c === 'end')) Sim.apply({ c: 'end' });
   take();
   // The piece picked for a move is forgotten once the move is over.
   if (Sim.kind() !== 'move') S.actor = null;

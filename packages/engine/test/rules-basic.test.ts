@@ -57,7 +57,7 @@ describe('Setup', () => {
   });
   it('[S-8] tax track', () => {
     const s = game();
-    expect(Array.from({ length: 10 }, (_, i) => { s.round = i + 1; return taxRate(s); })).toEqual([0, 1, 3, 6, 10, 10, 15, 15, 20, 25]);
+    expect(Array.from({ length: 10 }, (_, i) => { s.round = i + 1; return taxRate(s); })).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
   it('[S-9] start cells are free Europe cells, chosen in turn order', () => {
     const s = fresh(3);
@@ -113,7 +113,8 @@ describe('Round', () => {
     const s = game(1);
     s.eventDeck = ['prison_ships', 'pontiacs_rebellion'];
     turn(s, 0, 'colonist');
-    act(s, { c: 'pass' }, { c: 'keep' });
+    P(s, 0).gold = 1;
+    act(s, { c: 'pass' }, { c: 'keep' }, { c: 'pay' });
     expect(s.eventDeck).toEqual(['prison_ships']);
     expect(s.round).toBe(2);
     expect(s.ref).toBe(1);
@@ -122,24 +123,21 @@ describe('Round', () => {
     const s = game(2);
     s.round = 4;
     P(s, 0).gold = 10;
-    P(s, 1).gold = 5;
+    P(s, 1).gold = 3;
     runTasks(s, { t: 'taxPhase' });
     expect(s.pending).toMatchObject({ kind: 'tax', player: 0 });
     act(s, { c: 'pay' });
-    expect(P(s, 0).gold).toBe(4);
+    expect([P(s, 0).gold, P(s, 0).bells]).toEqual([6, 2]);
     // Player 1 cannot pay: still asked, with refusing the only choice; 2 cubes in a 2-player game (DD-148).
     expect(s.pending).toMatchObject({ kind: 'tax', player: 1 });
     expect(legal(s)).toEqual([{ c: 'refuse' }]);
     act(s, { c: 'refuse' });
-    expect([P(s, 1).gold, P(s, 1).bells, s.ref]).toEqual([5, 0, 2]);
+    expect([P(s, 1).gold, P(s, 1).bells, s.ref]).toEqual([3, 0, 2]);
     const solo = game(1);
     solo.round = 2;
     runTasks(solo, { t: 'taxPhase' });
     act(solo, { c: 'refuse' });
     expect([solo.ref, P(solo).bells]).toEqual([3, 0]);
-    const first = game(2);
-    runTasks(first, { t: 'taxPhase' });
-    expect(first.ref).toBe(0);
   });
   it('[T-6] round, year and first player advance', () => {
     const s = game(3);

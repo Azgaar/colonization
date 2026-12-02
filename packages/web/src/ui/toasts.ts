@@ -1,12 +1,13 @@
 /* Short notices, one under another. Each goes away by itself or on a click; while the pointer is over them, none does.
  * More than fit scroll, with arrows to the ones out of sight. */
 import { $, t } from '../data.ts';
+import { glue, mark } from '../icons.ts';
 const box = $('toasts'), MAX = 30, list = document.createElement('div');
 /** At least this long to read a notice again once the pointer leaves. */
 const AFTER = 2000;
 const arrow = (dir: 'up' | 'down') => {
   const b = document.createElement('button'); b.className = `tsc ${dir}`; b.hidden = true; b.setAttribute('aria-label', t(dir === 'up' ? 'toasts.earlier' : 'toasts.later'));
-  b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir === 'up' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg><span></span>`;
+  b.innerHTML = `${mark(dir, 18)}<span></span>`;
   b.onclick = () => list.scrollBy({ top: (dir === 'up' ? -1 : 1) * list.clientHeight * 0.7, behavior: 'smooth' });
   return b;
 };
@@ -37,7 +38,7 @@ box.addEventListener('pointerout', (e) => { if (box.contains(e.relatedTarget as 
 /** A notice: `pic` is a picture, else `mark` a sign drawn in its place (a nation's emblem, the round's dial); `tone` colours the edge; `slim` is one line high. The players it names carry their emblems in the text. */
 export interface Notice { html: string; pic?: string; mark?: string; ms?: number; tone?: string; slim?: boolean }
 /** What a notice says and shows, also for the Chronicle. */
-export const face = ({ html, pic = '', mark = '' }: Notice) => `${pic ? `<span class="pc"><img src="${pic}" alt=""></span>` : mark ? `<span class="pc mk">${mark}</span>` : ''}<span class="tt">${html}</span>`;
+export const face = ({ html, pic = '', mark = '' }: Notice) => `${pic ? `<span class="pc"><img src="${pic}" alt=""></span>` : mark ? `<span class="pc mk">${mark}</span>` : ''}<span class="tt">${glue(html)}</span>`;
 function add(n: Notice) {
   const { ms = 8000, tone = '' } = n, el = document.createElement('button'); el.className = `toast ${tone}${n.slim ? ' slim' : ''}`;
   el.innerHTML = face(n); el.onclick = () => close(el);

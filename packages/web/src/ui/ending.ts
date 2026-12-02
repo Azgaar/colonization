@@ -1,40 +1,37 @@
 /* The end of the game: one of four endings (a patriot or the loyalist, who won or lost), the player's own game in numbers, and the final standings. */
 import { $, art, D, me, msg, pick, t, type Text } from '../data.ts';
-import { glyph, icon, SHAPES } from '../icons.ts';
+import { icon } from '../icons.ts';
 import { Places } from '../places.ts';
 import { Sim, type Entry } from '../sim.ts';
 import { S } from '../state.ts';
 import { named } from './score.ts';
-type Ending = 'patriotWon' | 'patriotLost' | 'loyalistWon' | 'loyalistLost';
+type Ending = 'patriotWon' | 'patriotPlaced' | 'patriotLost' | 'loyalistWon' | 'loyalistLost';
 /** Each ending: its picture, its title and the line under it. */
 const ENDINGS: Record<Ending, { pic: string; title: Text; line: Text }> = {
   patriotWon: { pic: 'common_sense', title: msg('ending.independence'), line: msg('ending.colonies_stood') },
+  patriotPlaced: { pic: 'common_sense', title: msg('ending.colonies_stand'), line: msg('ending.another_leads') },
   patriotLost: { pic: 'prison_ships', title: msg('ending.rebellion_fails'), line: msg('ending.others_lead') },
   loyalistWon: { pic: 'seven_years_war', title: msg('ending.long_live'), line: msg('ending.colonies_stay') },
   loyalistLost: { pic: 'abandoned_fort', title: msg('ending.crown_s'), line: msg('ending.loyalty_went') },
 };
 const ordinal = (n: number) => t('ending.place', { n });
-/** A building, for the column of points from buildings (the icons have none). */
-const BUILDING = '<path d="M2 21V11l5-3.500V11l5-3.500V11l5-3.500V4h3v17Z" fill="currentColor"/>';
-/** An alliance with a village: its tipi. */
-const TIPI = '<path d="M12 3 3.500 21h17Z" fill="currentColor"/><path d="M12 13l-2.500 8h5Z" fill="#0f3436"/><path d="M10 3l2 3 2-3" stroke="currentColor" stroke-width="1.500" fill="none"/>';
-/** Founding Fathers, for their column: the quill that signed the declaration (the icons have none). */
-const QUILL = '<path d="M20.5 2.500C13 4 8.500 9 6.500 16l-2 5.500 1.200.500 2.600-5C15.500 16 19.500 10 20.500 2.500Z" fill="currentColor"/><path d="M8.600 16.500 15 8" stroke="#0f3436" stroke-width="1.300" stroke-linecap="round"/>';
 /** Where points come from, in the order of the standings' columns, each with its sign. A Father's own bonus (Bolívar) gets his portrait. */
 const ORDER = ['colonies', 'bells', 'agents', 'gold', 'buildings', 'fathers', 'alliances'];
-const sign = (l: string) => (l === 'buildings' ? glyph(named(l), BUILDING) : l === 'colonies' ? icon('colony', 18) : l === 'agents' ? icon('population', 18) : l === 'alliances' ? glyph(named(l), TIPI) : D.fathers[l] ? `<img class="efather" src="${art.father(l)}" alt="${named(l)}">` : l === 'fathers' ? glyph(named(l), QUILL) : icon(l, 18));
+const sign = (l: string) => (l === 'buildings' ? icon('building', 18) : l === 'colonies' ? icon('colony', 18) : l === 'agents' ? icon('cards', 18) : l === 'alliances' ? icon('alliances', 18) : D.fathers[l] ? `<img class="efather" src="${art.father(l)}" alt="${named(l)}">` : l === 'fathers' ? icon('fathers', 18) : icon(l, 18));
 /** The player's game as a history: everyone's score round by round (the player's line in front), the war at the end,
  * and under the rounds what the player did in them: colonies founded, buildings built, Fathers won. */
 function history(p: number) {
   const log = Sim.s.log as Entry[], rounds = log.filter((x) => x.e === 'round') as (Entry & { n: number; scores: number[] })[];
-  const final = D.over!.players, n = rounds.length + 1, W = 560, H = 120, L = 6, R = 10, top = 10, bot = 22;
+  const final = D.over!.players, n = rounds.length + 1, W = 560, H = 120, L = 6, R = 10, top = 10, bot = 4;
   const most = Math.max(1, ...final.map((x) => x.score), ...rounds.flatMap((r) => r.scores));
   const X = (k: number) => L + (k / (n - 1 || 1)) * (W - L - R), Y = (v: number) => top + (1 - v / most) * (H - top - bot);
   const line = (q: number) => [...rounds.map((r, k) => `${X(k).toFixed(1)},${Y(r.scores[q] ?? 0).toFixed(1)}`), `${X(n - 1).toFixed(1)},${Y(final.find((x) => x.player === q)!.score).toFixed(1)}`].join(' ');
-  const others = D.players.map((_, q) => (q === p ? '' : `<polyline points="${line(q)}" fill="none" stroke="${D.players[q]!.color}" stroke-width="2" stroke-opacity=".45" stroke-linejoin="round"/>`)).join('');
+  const others = D.players.map((_, q) => (q === p ? '' : `<polyline points="${line(q)}" fill="none" stroke="${D.players[q]!.color}" stroke-width="2" stroke-opacity=".45" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`)).join('');
   const yr = (k: number) => D.settings.rounds.firstYear + (rounds[k]!.n - 1) * D.settings.rounds.yearStep;
-  const ticks = rounds.map((_, k) => (k % 2 === 0 ? `<text x="${X(k).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#f7f1e1" fill-opacity=".6">${yr(k)}</text>` : '')).join('') + `<svg x="${(X(n - 1) - 14).toFixed(1)}" y="${H - 18}" width="14" height="14" viewBox="0 0 24 24" color="#ff9a82"><title>${t('war')}</title>${SHAPES.power}</svg>`;
-  const mine = `<polyline points="${line(p)}" fill="none" stroke="${D.players[p]!.color}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${line(p)}" fill="none" stroke="#fff" stroke-width="1" stroke-opacity=".6" stroke-linejoin="round"/>`;
+  // The years and the war under the chart are words on the page, not in the drawing, which stretches to fill its box.
+  const pc = (x: number) => ((x / W) * 100).toFixed(2);
+  const ticks = `<div class="eyears">${rounds.map((_, k) => (k % 2 === 0 ? `<span style="left:${pc(X(k))}%">${yr(k)}</span>` : '')).join('')}<span class="ewar" style="left:${pc(X(n - 1))}%">${icon('power', 14)}</span></div>`;
+  const mine = `<polyline points="${line(p)}" fill="none" stroke="${D.players[p]!.color}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><polyline points="${line(p)}" fill="none" stroke="#fff" stroke-width="1" stroke-opacity=".6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   // What the player did, round by round.
   const acts: string[][] = rounds.map(() => []); let k = -1;
   for (const x of log) {
@@ -43,8 +40,8 @@ function history(p: number) {
     else if (k >= 0 && x.p === p && x.e === 'build') acts[k]!.push(`<img src="${art.building(String(x.building))}" alt="${pick(D.buildings[String(x.building)] ?? ['', ''])}" title="${pick(D.buildings[String(x.building)] ?? ['', ''])}">`);
     else if (k >= 0 && x.p === p && x.e === 'father') acts[k]!.push(`<img class="f" src="${art.father(String(x.father))}" alt="${pick(D.fathers[String(x.father)] ?? ['', ''])}" title="${pick(D.fathers[String(x.father)] ?? ['', ''])}">`);
   }
-  const marks = acts.map((l, q) => (l.length ? `<span class="emark" style="left:${((X(q) / W) * 100).toFixed(2)}%">${l.join('')}</span>` : '')).join('');
-  return `<div class="ehist"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${rounds.map((_, q) => `<line x1="${X(q).toFixed(1)}" x2="${X(q).toFixed(1)}" y1="${top}" y2="${H - bot}" stroke="#fff" stroke-opacity=".07"/>`).join('')}<line x1="${X(n - 1).toFixed(1)}" x2="${X(n - 1).toFixed(1)}" y1="${top}" y2="${H - bot}" stroke="#ff9a82" stroke-opacity=".5" stroke-dasharray="3 3"/>${others}${mine}${ticks}</svg><div class="emarks">${marks}</div></div>`;
+  const marks = acts.map((l, q) => (l.length ? `<span class="emark" style="left:${pc(X(q))}%">${l.join('')}</span>` : '')).join('');
+  return `<div class="ehist"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${rounds.map((_, q) => `<line x1="${X(q).toFixed(1)}" x2="${X(q).toFixed(1)}" y1="${top}" y2="${H - bot}" stroke="#fff" stroke-opacity=".07" vector-effect="non-scaling-stroke"/>`).join('')}<line x1="${X(n - 1).toFixed(1)}" x2="${X(n - 1).toFixed(1)}" y1="${top}" y2="${H - bot}" stroke="#ff9a82" stroke-opacity=".5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>${others}${mine}</svg>${ticks}<div class="emarks">${marks}</div></div>`;
 }
 /** Everyone's points by where they came from: a column for each source anyone scored from, the best in each lit, the total last. */
 function standings(ranked: NonNullable<typeof D.over>['players']) {
@@ -66,7 +63,8 @@ export function ending() {
   const el = $('ending'), over = D.over, w = D.war, open = !!over && !!w && S.war >= w.sieges.length;
   el.hidden = !open; if (!open || !over) { el.innerHTML = ''; return; }
   const r = over.players.find((x) => x.player === me)!, won = over.winners.includes(me);
-  const kind: Ending = `${r.side}${won ? 'Won' : 'Lost'}` as Ending, e = ENDINGS[kind];
+  // A patriot who kept a colony but did not win placed: the prison ships are for one whose nation was destroyed.
+  const kind: Ending = `${r.side}${won ? 'Won' : r.side === 'patriot' && r.qualifies ? 'Placed' : 'Lost'}` as Ending, e = ENDINGS[kind];
   const won1 = (x: (typeof over.players)[number]) => Number(over.winners.includes(x.player));
   const ranked = over.players.slice().sort((a, b) => Number(b.qualifies) - Number(a.qualifies) || b.score - a.score || won1(b) - won1(a)), place = ranked.findIndex((x) => x.player === me) + 1;
   const why = !r.qualifies ? t('ending.kept_no') : '';

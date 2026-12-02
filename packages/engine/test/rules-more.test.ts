@@ -550,11 +550,13 @@ describe('Natives', () => {
     P(s).wh = stock({ silver: 3 });
     build(s, 0, 'docks', 'shipyard');
     runTasks(s, { t: 'raid', n: 1 });
-    expect(legal(s)).toEqual([{ c: 'resources' }, { c: 'destroy', b: 'shipyard' }]);
+    expect(legal(s)).toEqual([{ c: 'resources' }, { c: 'destroy', b: 'docks' }, { c: 'destroy', b: 'shipyard' }]); // the docks may go though the shipyard stands
     act(s, { c: 'resources' });
     expect(P(s).wh.silver).toBe(1);
     runTasks(s, { t: 'raid', n: 1 });
-    expect(P(s).buildings).toEqual(['docks']); // one resource is not enough
+    expect(legal(s)).toEqual([{ c: 'destroy', b: 'docks' }, { c: 'destroy', b: 'shipyard' }]); // one resource is not enough
+    act(s, { c: 'destroy', b: 'docks' });
+    expect(P(s).buildings).toEqual(['shipyard']);
     P(s).buildings = [];
     runTasks(s, { t: 'raid', n: 1 });
     expect(P(s).wh.silver).toBe(0);
@@ -726,7 +728,9 @@ describe('Event rules', () => {
     const s = game(1);
     expect(s.eventDeck.length).toBe(22);
     s.eventDeck = [];
+    P(s, 0).gold = 1;
     runTasks(s, { t: 'eventPhase' });
+    act(s, { c: 'pay' });
     expect(s.round).toBe(2);
   });
   it('[V-2] effects in printed order, players from the first player', () => {

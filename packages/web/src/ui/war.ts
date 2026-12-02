@@ -18,6 +18,14 @@ let game = '', turning = -1, front = false;
 const shown = new Set<number>();
 export function reveal() { shown.add(S.war); turning = S.war; }
 export function showFront(on: boolean) { front = on; }
+/** Whether the final scores may be shown: not while the war is still being told, only once its result has been opened (in this game). */
+let told = '';
+export function scoresTold() {
+  const w = D.war; if (!D.over || !w) return true;
+  const key = `${Sim.setup.seed}:${w.tactic}:${w.pool}`;
+  if (S.war >= w.sieges.length) told = key;
+  return told === key;
+}
 /**
  * What the map's plate at a colony may tell the player: the strengths known so far, whether cards still hide part of them,
  * and the result only once the siege's cards are turned over, after the last of them has turned (`late`).

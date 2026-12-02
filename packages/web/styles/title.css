@@ -118,7 +118,10 @@ body.loading .brand.enter,body.loading .menu-t.enter { animation-play-state:paus
 /* Room for four rivals whatever their number, so that the screen does not move when the number of players changes. */
 .rivals { display:grid;grid-template-columns:1fr;grid-template-rows:auto repeat(4,36px);gap:6px }
 .rivals h4 { margin:0 }
-.rv { height:36px;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center }
+.rv { height:36px;display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center }
+/* Over the rivals, the third column is named: a bot's strategy. */
+.rv.hd { height:auto }
+.rv.hd h4:first-child { grid-column:1 / 4 }
 .rv small { opacity:.65;font-size:13.5px;line-height:1.15 }
 .ng select,.ng input { background:#ffffff14;color:inherit;border:0;border-radius:10px;padding:7px 10px;font:inherit;min-width:0 }
 .ng select option { color:var(--ink);background:var(--bone) }

@@ -8,7 +8,7 @@ import { Sim, type Entry, type Opt, type Pending } from '../sim.ts';
 import { S, X } from '../state.ts';
 import { Texts, trait } from '../texts.ts';
 import type { Pair, Snapshot } from '../view.ts';
-import { all, costs, eventCard, lastPoi, poiCard, poiDef, sinceEvent, table } from './cards.ts';
+import { all, costs, eventCard, lastPoi, poiCard, poiDef, sinceEvent, table, tribeAt } from './cards.ts';
 import { goods } from './goods.ts';
 import { bigCard, btn, choice, name, panel, res } from './kit.ts';
 import { results } from './reports.ts';
@@ -27,6 +27,8 @@ const WORD: Record<string, Pair> = words('word');
 /** The options of a ruin or wreck that asks for a choice. */
 const optsOf = (d: Pending): ChoiceOption[] => d.opts;
 export const where = cellName;
+/** Your own attack, before your cards go in, can still be taken back: it has shown nothing hidden yet. */
+export const cancelable = () => Sim.kind() === 'commit' && D.pending?.side === 'a' && D.pending.player === me && !X.reports.length && Sim.canUndo();
 /** How a choice looks in a decision panel. */
 export function look(c: Opt, d: Pending): Face {
   if (c.c === 'option') { const o = optsOf(d).find((x) => x.id === c.id)!, k = o.cost || {}; return { title: pick([o.en, o.ru]) + (c.card ? `: ${pick(D.agents[c.card])}` : ''), sub: (['gold', 'bells', 'crosses'] as const).filter((q) => k[q]).map((q) => Places.plus(-(k[q] ?? 0), q, 16)).join(' ') + (k.agent && !c.card ? t('decisions.agent') : '') }; }
@@ -53,12 +55,14 @@ function poiChoice(e: Entry, d: Pending, legal: Opt[]): Shown {
   }).join('');
   return { big: true, html: poiCard(e, `${always ? `<p class="alw">${always}</p>` : ''}<div class="opts">${rows}</div>`) };
 }
+/** Paying is shown even when the gold is short, greyed, so that losing the agent is seen as the price of too little gold. */
+const short = (d: Pending, legal: Opt[]) => (d.kind === 'payOrRemove' && !legal.some((c) => c.c === 'pay') ? btn(`${pick(WORD.pay)} <small>${Places.plus(-d.gold, 'gold', 16)}</small>`, 'disabled') : '');
 /** Both kinds of choice: those with a picture (cards) and the rest (buttons). */
 const facesOf = (d: Pending, legal: Opt[]) => legal.map((c): [Opt, Face] => [c, look(c, d)]);
 function generic(d: Pending, legal: Opt[]): Shown {
   // A question an event asks is part of its card.
-  if (D.event) { const most = Sim.s.def.events[D.event]?.do.find((n): n is Extract<Node, { n: 'mostPays' }> => n.n === 'mostPays'), faces = facesOf(d, legal), q = `${d.kind === 'payOrRef' && most ? `<p><b>${t('decisions.you_have')} ${icon(most.res, 16)}</b></p>` : ''}<h3>${d.kind === 'payResource' && d.n > 1 ? t('ask.pay_n', { n: d.n }) : pick(ASK[d.kind] || ['', ''])}${d.kind === 'mayTake' ? `: ${pick(D.agents[d.agent])} ${Places.plus(-d.gold, 'gold', 17)}` : d.kind === 'payOrRemove' ? `: ${pick(D.agents[d.card])}` : ''}</h3>${faces.some(([, f]) => f.img) ? `<div class="cds">${faces.filter(([, f]) => f.img).map(([c, f]) => `<button class="cd" ${choice(c)}><img src="${f.img}" alt=""><b>${f.title}</b><small>${f.sub || ''}</small></button>`).join('')}</div>` : ''}`; return { big: true, html: eventCard(D.event, results(sinceEvent()) + q, faces.filter(([, f]) => !f.img).map(([c, f]) => btn(`${f.title}${f.sub ? ` <small>${f.sub}</small>` : ''}`, choice(c))).join('')) }; }
-  const ev = D.event ? `<p class="ev"><b>${pick(D.names.events[D.event])}.</b> ${Texts.event(D.event, 15)}</p>` : '';
+  if (D.event) { const most = Sim.s.def.events[D.event]?.do.find((n): n is Extract<Node, { n: 'mostPays' }> => n.n === 'mostPays'), faces = facesOf(d, legal), q = `${d.kind === 'payOrRef' && most ? `<p><b>${t('decisions.you_have')} ${icon(most.res, 16)}</b></p>` : ''}<h3>${d.kind === 'payResource' && d.n > 1 ? t('ask.pay_n', { n: d.n }) : pick(ASK[d.kind] || ['', ''])}${d.kind === 'mayTake' ? `: ${pick(D.agents[d.agent])} ${Places.plus(-d.gold, 'gold', 17)}` : d.kind === 'payOrRemove' ? `: ${pick(D.agents[d.card])}` : ''}</h3>${d.kind === 'payOrRemove' ? `<p>${t('decisions.you_have')} ${P.gold} ${icon('gold', 16)}.</p>` : ''}${faces.some(([, f]) => f.img) ? `<div class="cds">${faces.filter(([, f]) => f.img).map(([c, f]) => `<button class="cd" ${choice(c)}><img src="${f.img}" alt=""><b>${f.title}</b><small>${f.sub || ''}</small></button>`).join('')}</div>` : ''}`; return { big: true, html: eventCard(D.event, results(sinceEvent()) + q, faces.filter(([, f]) => !f.img).map(([c, f]) => btn(`${f.title}${f.sub ? ` <small>${f.sub}</small>` : ''}`, choice(c))).join('') + short(d, legal)) }; }
+  const ev = D.event ? `<p class="ev"><b>${pick(D.names.events[D.event])}.</b> ${Texts.event(D.event, 15, tribeAt)}</p>` : '';
   let title = d.kind === 'payResource' && d.n > 1 ? t('ask.pay_n', { n: d.n }) : pick(ASK[d.kind] || [d.kind, d.kind]), img = '', body = ev;
   if (d.kind === 'nodeChoice') { const e = lastPoi(); if (e) return poiChoice(e, d, legal); }
   if (d.kind === 'mayTake') { body += `<p>${pick(D.agents[d.agent])}${d.gold ? `, ${d.gold} ${icon('gold', 16)}` : ''}</p>`; img = art.agent(d.agent); }
@@ -97,7 +101,8 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
   hire(d, legal) { return panel(d.bought.length ? t('decisions.hire_one') : t('act.hire'), `<div class="cds">${legal.filter((c) => c.agent).map((c) => `<button class="cd" ${choice(c)}><img src="${art.agent(c.agent)}" alt=""><b>${pick(D.agents[c.agent])}</b><small>${trait(c.agent)}</small><em>${Places.price(d.card, c.agent)}${icon('gold', 15)}</em></button>`).join('') || `<p>${t('decisions.cannot_afford')}</p>`}</div>`, legal.filter((c) => !c.agent).map((c) => btn(c.c === 'refresh' ? t('places.new_agents') : t('decisions.enough'), choice(c), 'go')).join('')); },
   propaganda(d, legal) { return panel(t('decisions.win_over'), `<div class="cds">${legal.filter((c) => c.father).map((c) => `<button class="cd fa" ${choice(c)}><img src="${art.father(c.father)}" alt=""><b>${pick(D.fathers[c.father])}</b><small>${Texts.father(c.father, 14)}</small><em>${D.fathers[c.father].bells}${icon('bells', 15)}</em></button>`).join('')}</div>`, legal.filter((c) => !c.father).map((c) => btn(t('decisions.enough'), choice(c), 'go')).join('')); },
   discardHand() { return panel(t('pass'), `<p>${t('decisions.unused_agents')}</p><div class="cds">${P.hand.map((c, i) => `<button class="cd${X.sel.includes(i) ? ' off' : ''}" data-sel="${i}" aria-pressed="${X.sel.includes(i)}"><img src="${art.agent(c)}" alt=""><b>${pick(D.agents[c])}</b><small>${X.sel.includes(i) ? t('decisions.discard') : t('decisions.keep')}</small></button>`).join('')}</div>`, btn(t('pass'), 'data-sel="ok"', 'go')); },
-  tax(d, legal) { const can = legal.some((c) => c.c === 'pay'), set = D.settings.tax, since = Sim.s.log.slice(Sim.s.log.findLastIndex((x) => x.e === 'event' || x.e === 'round') + 1), paid = since.filter((x) => x.e === 'tax'), sent = (x: Entry) => { const r = since[since.indexOf(x) + 1]; return r?.e === 'ref' ? ` ${Places.plus(r.n as number, 'redcoat', 16)}` : ''; }; return { big: true, html: bigCard('tax', 'art/europe.webp', `${t('decisions.king_demands')} ${D.tax} ${icon('gold', 34)}`, '', `<p>${t('decisions.you_have')} ${P.gold} ${icon('gold', 16)}. ${set.refuseBells ? t('decisions.refusing_gives') : t('decisions.refuse_king')}</p>${paid.length ? `<ul class="who">${paid.map((x) => `<li><span class="pl">${Places.em(x.p!, 22)}<b>${name(x.p!)}</b></span><span>${x.pay ? t('decisions.paid') : `${t('decisions.refused')}${sent(x)}`}</span></li>`).join('')}</ul>` : ''}`, btn(`${t('word.pay')} <small>${Places.plus(-D.tax, 'gold', 17)}${set.payBells ? ` ${Places.plus(set.payBells, 'bells', 17)}` : ''}</small>`, can ? choice({ c: 'pay' }) : 'disabled') + btn(`${t('decisions.refuse')} <small>${Places.plus(set.refuseRef, 'redcoat', 17)}${set.refuseBells ? ` ${Places.plus(set.refuseBells, 'bells', 17)}` : ''}</small>`, choice({ c: 'refuse' }), 'go')) }; },
+  // Pay and Refuse look alike, so the game leans neither way; Refuse stands out only when the gold is short and it is the one choice.
+  tax(d, legal) { const can = legal.some((c) => c.c === 'pay'), set = D.settings.tax, since = Sim.s.log.slice(Sim.s.log.findLastIndex((x) => x.e === 'event' || x.e === 'round') + 1), paid = since.filter((x) => x.e === 'tax'), sent = (x: Entry) => { const r = since[since.indexOf(x) + 1]; return r?.e === 'ref' ? ` ${Places.plus(r.n as number, 'redcoat', 16)}` : ''; }; return { big: true, html: bigCard('tax', 'art/europe.webp', `${t('decisions.king_demands')} ${D.tax} ${icon('gold', 34)}`, '', `<p>${t('decisions.you_have')} ${P.gold} ${icon('gold', 16)}. ${set.refuseBells ? t('decisions.refusing_gives') : t('decisions.refuse_king')}</p>${paid.length ? `<ul class="who">${paid.map((x) => `<li><span class="pl">${Places.em(x.p!, 22)}<b>${name(x.p!)}</b></span><span>${x.pay ? t('decisions.paid') : `${t('decisions.refused')}${sent(x)}`}</span></li>`).join('')}</ul>` : ''}`, btn(`${t('word.pay')} <small>${Places.plus(-D.tax, 'gold', 17)}${set.payBells ? ` ${Places.plus(set.payBells, 'bells', 17)}` : ''}</small>`, can ? choice({ c: 'pay' }) : 'disabled') + btn(`${t('decisions.refuse')} <small>${Places.plus(set.refuseRef, 'redcoat', 17)}${set.refuseBells ? ` ${Places.plus(set.refuseBells, 'bells', 17)}` : ''}</small>`, choice({ c: 'refuse' }), can ? '' : 'go')) }; },
   // A battle: your banner against theirs, your agents face up, theirs face down (they add theirs unseen), the chance as a range.
   commit(d, legal) {
     const c = D.combat; if (!c) return '';
@@ -118,7 +123,7 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
     const mineRow = [...(side === 'a' ? [c.card] : []), ...picked].map((k) => card(k, { w: 62, power: might(k, c, side) })).join('');
     const theirRow = (side === 'd' ? card(c.card, { w: 62, power: played }) : '') + Array.from({ length: Math.min(unseen, 6) }, () => back(foe, 50)).join('');
     const hand = P.hand.map((h, i) => (legal.some((q) => q.card === h) ? card(h, { button: true, power: might(h, c, side), cls: X.sel.includes(i) ? ' sel' : '', attrs: `data-sel="${i}" aria-pressed="${X.sel.includes(i)}"` }) : '')).join('');
-    const center = `${odds(lo, hi, t(side === 'a' ? 'battle.to_win' : 'war.to_hold'))}${btn(side === 'a' ? t('decisions.attack') : t('decisions.defend'), 'data-sel="ok"', 'go')}${legal.some((q) => q.c === 'top') ? btn(t('decisions.add_top'), 'data-sel="top"') : ''}`;
+    const center = `${odds(lo, hi, t(side === 'a' ? 'battle.to_win' : 'war.to_hold'))}${btn(side === 'a' ? t('decisions.attack') : t('decisions.defend'), 'data-sel="ok"', 'go')}${legal.some((q) => q.c === 'top') ? btn(t('decisions.add_top'), 'data-sel="top"') : ''}${cancelable() ? btn(t('word.cancel'), 'data-undo') : ''}`;
     return { big: true, html: stage(fight(c.target, c.cell, c.defender), left, mineRow, center, right, theirRow, hand) };
   },
   // W-7, the front lines: a lane for each colony, the attackers above and the defenders below; pick a card, then a lane.
@@ -131,7 +136,7 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
     const tac = `<p class="stac">${icon('king', 16)}<b>${pick(D.names.tactics[w.tactic])}.</b> ${Texts.tactic(w.tactic)}</p>`;
     // One colony a turn (W-7): said before it is chosen, and which one it is after.
     const at = d.siege === undefined ? null : w.sieges[d.siege as number], hint = at ? t('war.place_here', { x: colonyName(at) }) : t('war.place_pick');
-    return { big: true, html: `<div class="siege front"><h2>${t('war.front')}</h2><p class="mfhint">${hint}</p>${diceRule()}${frontLines(w.sieges, (i) => { const c = place(i); return c ? choice(c) : null; }, false)}${tac}<div class="shand">${hand}</div><div class="bts">${bts}</div></div>` };
+    return { big: true, html: `<div class="siege front"><h2>${t('war.front')}</h2><p class="mfhint">${hint}</p>${diceRule()}${frontLines(w.sieges, (i) => { const c = place(i); return c ? choice(c) : null; }, false)}${tac}<div class="sfoot"><div class="shand">${hand}</div><div class="bts">${bts}</div></div></div>` };
   },
   militia(d, legal) { return muster('militia', legal); },
   mercenaries(d, legal) { return muster('mercenaries', legal); },

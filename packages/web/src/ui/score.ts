@@ -4,7 +4,7 @@ import { icon } from '../icons.ts';
 
 /** Each source of points: its sign, or a Father's name for the points a Father gives. */
 const SOURCE: Record<string, { icon?: string; name: Text }> = {
-  colonies: { icon: 'colony', name: msg('score.colonies') }, bells: { icon: 'bells', name: msg('score.bells') }, agents: { icon: 'population', name: msg('score.agents') },
+  colonies: { icon: 'colony', name: msg('score.colonies') }, bells: { icon: 'bells', name: msg('score.bells') }, agents: { icon: 'cards', name: msg('score.agents') },
   gold: { icon: 'gold', name: msg('score.gold') }, crosses: { icon: 'crosses', name: msg('score.crosses') }, buildings: { icon: 'colony', name: msg('score.buildings') }, fathers: { icon: 'fathers', name: msg('score.fathers') },
   alliances: { icon: 'population', name: msg('score.alliances') },
 };

@@ -195,7 +195,7 @@ export function pawnAboard(s: State, p: number) {
 
 // Plundering a colony: one resource or one of the cheapest buildings per success.
 const destroyable = (s: State, p: number) => {
-  const own = s.players[p].buildings.filter((b) => !s.players[p].buildings.some((x) => building(s, x).requires === b));
+  const own = s.players[p].buildings;
   const min = Math.min(...own.map((b) => building(s, b).timber));
   return own.filter((b) => building(s, b).timber === min);
 };

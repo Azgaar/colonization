@@ -3,6 +3,8 @@
 body.war .warbox { display:flex }
 body.war.ended .warbox { display:none }
 body.war .hand,body.war .door,body.war #heaps,body.war .side,body.war .kingbox { display:none }
+/* The top line was already above the map but see-through: in the war the siege plates passed among its counters. It gets a backing then. */
+body.war .top { background:linear-gradient(#0c2c31f2 72%,#0c2c3100) }
 /* Who is stronger, at a glance: the colony's share in its owner's colour, the King's in red. */
 .wtug { display:flex;height:10px;border-radius:5px;overflow:hidden;background:#b0242a }
 .wtug i:first-child { background:var(--pc);box-shadow:inset 0 0 0 1px #fff5 }
@@ -30,7 +32,7 @@ body.war .hand,body.war .door,body.war #heaps,body.war .side,body.war .kingbox {
 .etext { padding:30px 34px 26px;overflow:auto;display:flex;flex-direction:column;gap:14px }
 .eside { margin:0;display:flex;align-items:center;gap:9px;font:700 16px var(--sc);opacity:.8 }
 .ending h2 { font-size:48px;line-height:1;color:var(--ochre) }
-.ending.patriotLost h2,.ending.loyalistLost h2 { color:var(--bone) }
+.ending.patriotPlaced h2,.ending.patriotLost h2,.ending.loyalistLost h2 { color:var(--bone) }
 .eline { margin:-4px 0 0;font-size:18px;opacity:.85 }
 .escore { display:flex;align-items:center;gap:18px }
 .escore strong { display:flex;align-items:center;gap:6px;font:800 56px/1 var(--sc) }
@@ -38,7 +40,10 @@ body.war .hand,body.war .door,body.war #heaps,body.war .side,body.war .kingbox {
 .escore small { font:500 15px var(--ui);opacity:.7 }
 /* The player's history: everyone's score by round, the player's line in front, and under it what the player did in each round. */
 .ehist { position:relative;padding-bottom:26px }
-.ehist>svg { display:block;width:100%;height:120px;overflow:visible }
+.ehist>svg { display:block;width:100%;height:clamp(140px,26vh,240px);overflow:visible }
+.eyears { position:relative;height:18px;margin-top:4px;font-size:12px;opacity:.6 }
+.eyears span { position:absolute;top:0;transform:translateX(-50%) }
+.eyears .ewar { color:#ff9a82;opacity:1;transform:translateX(-100%) }
 .emark i svg { color:var(--bone) }
 .emarks { position:absolute;left:0;right:0;bottom:0;height:24px }
 .emark { position:absolute;top:0;transform:translateX(-50%);display:flex;gap:2px }
@@ -65,7 +70,7 @@ body.war .hand,body.war .door,body.war #heaps,body.war .side,body.war .kingbox {
 .eacts .go:hover { background:#f6c862 }
 /* On a smaller screen the picture gives way to the numbers, and everything tightens to fit without a scroll. */
 @media (max-width:1200px) { .ebox { grid-template-columns:minmax(0,4fr) minmax(0,8fr) } }
-@media (max-height:860px) { .etext { padding:22px 28px 18px;gap:10px } .ending h2 { font-size:38px } .eline { font-size:16px } .escore strong { font-size:44px } .ehist>svg { height:88px } .erank { gap:3px } .erank li { padding:3px 10px } }
+@media (max-height:860px) { .etext { padding:22px 28px 18px;gap:10px } .ending h2 { font-size:38px } .eline { font-size:16px } .escore strong { font-size:44px } .ehist>svg { height:120px } .erank { gap:3px } .erank li { padding:3px 10px } }
 @media (max-width:900px) { .ebox { grid-template-columns:1fr } .epic { max-height:28vh } }
 /* While the war is fought, the peace-time row below the map (hand, piles, doors, warehouse, pier) has nothing to do. */
 body.atwar .hand,body.atwar .door,body.atwar #heaps,body.atwar .side { display:none }

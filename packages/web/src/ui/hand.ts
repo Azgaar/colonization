@@ -1,6 +1,6 @@
 /* Below the map: the hand of agents, the doors to the Colony and Europe, and the goods. */
 import { $, art, D, me, P, pick, RES, t } from '../data.ts';
-import { eduIcon, icon } from '../icons.ts';
+import { eduIcon, icon, mark } from '../icons.ts';
 import { Places, type Spaces } from '../places.ts';
 import { Sim } from '../sim.ts';
 import { S, U } from '../state.ts';
@@ -8,8 +8,6 @@ import { traits } from '../texts.ts';
 import { goods, heap } from './goods.ts';
 /** A long name or talent (Russian ones often are) gets smaller until it fits its card, down to `least` pixels. */
 /** Small marks on the action buttons: a turning arrow for undo, the compass star for advice. */
-const UNDO = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>';
-const STAR = '<svg viewBox="-12 -12 24 24" width="17" height="17" aria-hidden="true"><path d="M0-11 2.500-2.500 11 0 2.500 2.500 0 11-2.500 2.500-11 0-2.500-2.500Z" fill="#edb443"/></svg>';
 function fit(el: HTMLElement, least = el.classList.contains('nm') ? 9.5 : 10.5) {
   el.style.fontSize = ''; el.style.width = ''; el.classList.remove('two');
   // Not laid out (the table is covered): nothing to measure, so the name keeps its size until the next drawing.
@@ -42,7 +40,7 @@ export function hand(sp: Spaces) {
   $('side').innerHTML = `<small class="cap">${t('hud.prices')}</small><div class="prices" title="${t('hud.prices')}">${RES.map((r) => `<span>${icon(r, 24)}${D.price[r]}</span>`).join('')}</div>`;
   const turn = Sim.kind() === 'turn';
   $('hand').style.setProperty('--n', `${P.hand.length}`); $('hand').style.setProperty('--pc', P.color);
-  $('hand').innerHTML = piles() + (P.hand.length ? P.hand.map((c, i) => `<button style="--k:${i - (P.hand.length - 1) / 2};--k2:${(i - (P.hand.length - 1) / 2) ** 2}" class="card${S.card === c ? ' sel' : ''}${S.drag === c ? ' drag' : ''}" aria-pressed="${S.card === c}" data-agent="${c}"><span class="b"><span class="nm"><span class="edu">${eduIcon(D.agents[c].edu)}</span>${pick(D.agents[c])}</span></span><span class="pic"><img src="${art.agent(c)}" alt=""><span class="tr">${traits(c).map((x) => `<i>${x}</i>`).join(' ')}</span></span></button>`).join('') : `${D.over ? `<button class="over1" data-war="${D.war?.sieges.length ?? 0}" title="${t('hand.see_game')}">${t('hand.war_over')}</button>` : (Sim.kind() === 'startCell' ? '' : `<span class="over1">${turn ? t('hand.no_agents') : t('hand.round_over')}</span>`)}`) + `<div class="acts">${Sim.canUndo() ? `<button class="undo" data-undo>${UNDO}${t('undo')}</button>` : ''}${turn && P.hand.length ? `<button class="advise" data-advise title="${t('hand.ask_advisor')}">${STAR}${t('hand.advice')}</button>` : ''}${turn ? `<button class="pass${P.hand.length ? '' : ' now'}" data-pass>${t('pass')}</button>` : ''}</div>`;
+  $('hand').innerHTML = piles() + (P.hand.length ? P.hand.map((c, i) => `<button style="--k:${i - (P.hand.length - 1) / 2};--k2:${(i - (P.hand.length - 1) / 2) ** 2}" class="card${S.card === c ? ' sel' : ''}${S.drag === c ? ' drag' : ''}" aria-pressed="${S.card === c}" data-agent="${c}"><span class="b"><span class="nm"><span class="edu">${eduIcon(D.agents[c].edu)}</span>${pick(D.agents[c])}</span></span><span class="pic"><img src="${art.agent(c)}" alt=""><span class="tr">${traits(c).map((x) => `<i>${x}</i>`).join(' ')}</span></span></button>`).join('') : `${D.over ? `<button class="over1" data-war="${D.war?.sieges.length ?? 0}" title="${t('hand.see_game')}">${t('hand.war_over')}</button>` : (!Sim.kind() || Sim.kind() === 'startCell' ? '' : `<span class="over1">${turn ? t('hand.no_agents') : t('hand.round_over')}</span>`)}`) + `<div class="acts">${Sim.canUndo() ? `<button class="undo" data-undo>${mark('undo', 17)}${t('undo')}</button>` : ''}${turn && P.hand.length ? `<button class="advise" data-advise title="${t('hand.ask_advisor')}">${mark('advice', 17)}${t('hand.advice')}</button>` : ''}${turn ? `<button class="pass${P.hand.length ? '' : ' now'}" data-pass>${t('pass')}</button>` : ''}</div>`;
   // While the bots play, the hand is dimmed and says whose turn it is: a click on it waits for them.
   const other = Sim.busy && !D.over && D.turnOf !== null && D.turnOf !== me ? D.turnOf : null;
   if (other !== null) $('hand').insertAdjacentHTML('beforeend', `<span class="playing">${t('hand.playing', { who: Places.name(other) })}</span>`);

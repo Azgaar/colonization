@@ -52,6 +52,18 @@ h4 {
   margin-left: -0.15em;
   flex: none;
 }
+/* The education sign leads a name, with nothing before it to tuck against: kept whole where the name is clipped. */
+.edu .ic {
+  margin-left: 0;
+}
+/* A number, its icon and the comma after them stay on one line (glue in icons.ts). */
+.nw {
+  white-space: nowrap;
+}
+/* A talent's meaning is its own tooltip: its icons don't answer the pointer with their names. */
+.trt .ic {
+  pointer-events: none;
+}
 .dim {
   opacity: 0.7;
 }
@@ -262,8 +274,65 @@ body.lift .map-stage {
   font-size: 14.5px;
 }
 .dice .hit {
+  background: #3d8b45;
+  color: #fff;
+}
+.dice .miss {
   background: var(--scarlet);
   color: #fff;
+}
+/* The roll: each die tumbles in a little after the one before, its faces flicking past, then lands on its number and colour. */
+.dice i {
+  --d: calc(var(--late, 0s) + var(--i, 0) * 0.12s);
+  position: relative;
+  overflow: hidden;
+  animation: die-roll 0.75s var(--d) cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+.dice i::before {
+  content: "3\A 6\A 1\A 5\A 2\A 4\A 6\A 1";
+  position: absolute;
+  inset: 0 0 auto;
+  white-space: pre;
+  color: var(--ink);
+  transform: translateY(-100%);
+  animation: die-faces 0.6s var(--d) steps(8, end) both;
+}
+.dice i:nth-child(3n + 2)::before {
+  content: "5\A 2\A 4\A 1\A 6\A 3\A 2\A 5";
+}
+.dice i:nth-child(3n)::before {
+  content: "2\A 4\A 6\A 3\A 1\A 5\A 4\A 3";
+}
+@keyframes die-roll {
+  0% {
+    opacity: 0;
+    transform: translate(-14px, -16px) rotate(-240deg) scale(0.6);
+    background: var(--bone);
+    color: transparent;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    transform: rotate(12deg) scale(1);
+  }
+  80% {
+    background: var(--bone);
+    color: transparent;
+  }
+  88% {
+    transform: rotate(-4deg) scale(1.18);
+  }
+}
+@keyframes die-faces {
+  from {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dice i::before {
+    animation: none;
+  }
 }
 [data-agent] {
   touch-action: none;

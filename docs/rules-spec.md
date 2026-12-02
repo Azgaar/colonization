@@ -44,7 +44,7 @@ Resources, as cube colour (icon): food blue 🟦 (fish 🐟), timber brown 🟫 
 | S-5 | Pier: 5 stacks of different agents. A drawn duplicate goes on top of its own stack and drawing continues until 5 different agents show |
 | S-6 | Salon: 5 Fathers, face up. Buildings: 5 copies of each basic one, 1 of each improvement |
 | S-7 | Start prices: food 1, timber 1, crops 3, goods 7, silver 5. Price cap 7 **[A]** (`market.maxPrice = 7`, DD-174), floor 0 |
-| S-8 | Tax by round: 0, 1, 3, 6, 10, 10, 15, 15, 20, 25 **[A]** |
+| S-8 | Tax by round: the round number, 1 to 10 (DD-183; was 0, 1, 3, 6, 10, 10, 15, 15, 20, 25); no tax track or tax marker **[A]** |
 | S-9 | Ship start: **[D]** each player picks a free Europe cell in turn order. First player is random |
 
 ## T. Round
@@ -55,7 +55,7 @@ Resources, as cube colour (icon): food blue 🟦 (fish 🐟), timber brown 🟫 
 | T-2 | **Actions.** Clockwise, one card and one action per turn. Passing ends the round for that player, who keeps or discards **[D]** any subset of the remaining cards |
 | T-3 | A player with no cards must pass. Every action takes an agent, recruiting too (DD-60) |
 | T-4 | **Event.** When all have passed, resolve the top event (section V) |
-| T-5 | **Tax.** If the rate is above 0, each player pays and gains +1 🔔 (DD-71; was nothing), or refuses: +1 🟥 to the REF (DD-52; was +2) (solo: +3 🟥; 2 players: +2 🟥, DD-148), and no 🔔 (DD-50; was +1 🔔). A player who cannot pay must refuse **[D]** |
+| T-5 | **Tax.** If the rate is above 0, each player pays and gains +2 🔔 (DD-183; was +1, DD-71; before that nothing), or refuses: +1 🟥 to the REF (DD-52; was +2) (solo: +3 🟥; 2 players: +2 🟥, DD-148), and no 🔔 (DD-50; was +1 🔔). A player who cannot pay must refuse **[D]** |
 | T-6 | **End.** Check for war (W-1), advance the round and year (1620 + 20 per round), pass the first-player marker left |
 | T-7 | **[A]** The warehouse never holds more than its capacity (F-5): the moment it would, its owner discards the excess, by choice, before anything else happens (DD-72; was: at the end of the owner's turn and after events) |
 | T-8 | There are no free actions: recruiting takes an agent (DD-60; was free, on one's own turn, any number of times) |
@@ -123,7 +123,7 @@ Require the player's ship on a Europe cell.
 | C-5 | Attacker's strength not greater: the attack fails, no further effect. Otherwise roll dice equal to the difference; 5 and 6 are successes. One success = 1 damage. **[D]** `combat.diceCap = none` outside the war |
 | C-6 | **Land token:** 1+ damage sends the defender back aboard its ship (M-12). Tokens are never destroyed |
 | C-7 | **Ship vs ship:** each damage fills one hold slot (maximum 4 **[D]**); the loser moves to Europe, or next to an own colony, fully repaired, if its owner has a shipyard (DD-87). Winner takes cargo up to free hold space; the rest is lost if the winner wishes. Cargo beyond the damaged hold's capacity is discarded. A pawn that beats a ship takes no cargo **[D]** |
-| C-8 | **Colony:** defender gets +1, terrain, stockade +1 and fort +2, which add up (DD-93). Each success: take 1 chosen resource to own warehouse, or destroy 1 of the cheapest buildings. Destroying a building an improvement depends on is not allowed while the improvement stands **[D]**. The pawn then moves to the attacker's nearest colony, or aboard its ship if none **[D]**; a bombarding ship stays **[D]**. Pawn inside a colony cannot be attacked separately **[D]** |
+| C-8 | **Colony:** defender gets +1, terrain, stockade +1 and fort +2, which add up (DD-93). Each success: take 1 chosen resource to own warehouse, or destroy 1 of the cheapest buildings. The pawn then moves to the attacker's nearest colony, or aboard its ship if none **[D]**; a bombarding ship stays **[D]**. Pawn inside a colony cannot be attacked separately **[D]** |
 | C-9 | **Landing attack** from a ship: -1. **Pawn against a ship:** -1 |
 | C-10 | **Bombardment** (cannoneer, or any 🗡️ agent with de Ruyter): ship attacks land, or a pawn attacks a ship, without penalty |
 | C-11 | Any victory (1+ success) gives +1 🔔 |

@@ -1,6 +1,6 @@
 /* What every place means for the agent in hand: the options there, or why there are none. All options come from the rules engine. */
 import type { BuildingWork, Mod, Resource } from '@col/data';
-import { map } from '@col/engine';
+import { map, util } from '@col/engine';
 import { ACT, art, D, me, P, pick, why as reason, RES, t, W } from './data.ts';
 import { icon } from './icons.ts';
 import { Sim, type Opt } from './sim.ts';
@@ -138,6 +138,9 @@ function work(card: string): Spaces {
     if (S.actor === 'ship') for (const [c, n] of ways('ship', points(card))) cell(c, { options: [play('moveShip', { cell: c, path: n.path, foot: n.foot })], sea: !n.foot, foot: n.foot, site: room && n.foot && !map.colonyProblem(Sim.s, c) });
     if (P.ship >= 0) { cell(P.ship, { own: 'ship', options: [S.actor === 'ship' ? play('moveShip', { cell: P.ship, path: [] }) : pickIt('ship')] }); out['mv:ship'] = { options: [pickIt('ship')] }; }
     if (P.ship >= 0) clouds('moveShip', 'ship', P.ship);
+    // Beside a colony, the ship can load and unload before it sails: the move starts where it stands, with the cargo first, its first point spent.
+    const sea = sum(P.hold) + sum(P.wh) > 0 && points(card) >= D.settings.move.cargo && D.colonies.some((c) => c.owner === me && map.adjacent(Sim.s, c.cell, P.ship)) && (sum(P.hold) > 0 || util.holdFree(Sim.s, me) > 0);
+    if (P.ship >= 0 && sea) out['mv:cargo'] = { options: [play('moveShip', { cell: P.ship, path: [], cargo: true })], cell: P.ship };
   } else out['mv:ship'] = { why: only ? gathers : why('moveShip', t('why')) };
   if (has('moveInfantry').length && typeof P.inf === 'number') {
     if (S.actor === 'infantry') for (const [c, n] of ways('infantry', points(card))) cell(c, { options: [play('moveInfantry', { cell: c, path: n.path, foot: true })], foot: true, site: room && !map.colonyProblem(Sim.s, c) });
@@ -169,7 +172,8 @@ function effect(o: Opt): string[] {
   if (o.a === 'smuggle') return [plus(-1, o.r), `+ ${icon('gold', 18)}`];
   if (o.a === 'supply') return [plus(-1, 'food'), t('places.draw_1')];
   if (o.a === 'gift') { const n = D.settings.natives; return [plus(-1, o.r ?? 'goods'), `${icon('hostility', 17)} −${n.giftByPrice ? D.price[(o.r ?? 'goods') as Resource] : `${n.giftBase}${n.giftDice ? `–${n.giftBase + n.giftDice}` : ''}`}`]; }
-  if (o.a === 'preach') return [t('places.native_agent')];
+  // Preaching takes one of the village's people: the last one, and the village is gone.
+  if (o.a === 'preach') return [t('places.native_agent'), (D.settlements[o.settlement - 1]?.pop ?? 2) <= 1 ? t('places.village_gone') : t('places.one_less')];
   if (o.a === 'recruit') return [plus(-o.n, 'crosses')];
   if (o.a === 'found') return [...(homes().length ? [plus(-5, 'food')] : []), plus(D.settings.score.patriotColony, 'vp')];
   // A move's points are shown on the map, on the cell it ends on.

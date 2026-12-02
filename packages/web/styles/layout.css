@@ -30,9 +30,8 @@ body[data-view=europe] .map-stage { transform:translateX(-9%) }
 }
 @media (max-height:760px) {
   .lands.n1 { max-width:300px }
-  .two { grid-template-columns:minmax(280px,330px) minmax(0,1fr) }
+  .two { grid-template-columns:minmax(230px,280px) minmax(0,1fr) }
 }
 @media (max-width:1280px) {
-  .s-col .two { grid-template-columns:minmax(240px,300px) minmax(0,1fr);gap:26px }
-  .two.eu { grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:26px }
+  .two { grid-template-columns:minmax(220px,260px) minmax(0,1fr);gap:24px }
 }

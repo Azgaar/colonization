@@ -49,7 +49,8 @@ export function doing(p: number, l: Entry[]): string {
       if (last && D.zone[last.cell] === 'europe') extra.push(t('news.europe'));
       if (has('reveal').length) extra.push(t('news.new_land'));
       if (has('embark').length) extra.push(t('news.went_aboard'));
-      for (const x of has('poi')) extra.push(x.deck === 'ruin' ? t('news.ruin') : t('news.wreck'));
+      // Named by its card: the marker's deck alone ("a shipwreck") is not the card the player read.
+      for (const x of has('poi')) extra.push(t(x.deck === 'ruin' ? 'news.ruin' : 'news.wreck', { name: pick(D.names[x.deck === 'ruin' ? 'ruins' : 'wrecks'][x.card]) }));
       for (const x of has('load')) extra.push(`${t('news.loaded')} ${goods(x.n, x.r)}`);
       for (const x of has('unload')) extra.push(`${t('news.unloaded')} ${goods(x.n, x.r)}`);
       what = [`${play.a === 'moveShip' ? t('news.sailed') : t('news.marched')} ${cells(steps.length)}`, ...extra].join(', ');
