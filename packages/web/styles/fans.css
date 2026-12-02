@@ -219,9 +219,6 @@ body.lift[data-view="map"] .fan {
   padding-right: 7px;
   border-radius: 7px;
 }
-.fan .tl.span {
-  grid-column: 1 / -1;
-}
 .fan .tl > img,
 .fan .tl .rot {
   width: 28px;

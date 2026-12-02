@@ -193,7 +193,8 @@ function things(sp: Spaces) {
   const near = (c: number) => S.hov === c || S.look === c || S.over === `cell:${c}`;
   if (far) overview(sp, put, near); else {
   // A wreck is drawn smaller than a ruin, with the same centre and bottom.
-  for (const [c, k] of Object.entries(D.poi)) put(`p${c}`, +c, 32, 50, (x, y) => (k === 'ruin' ? SVG(x + 4, y + 2, 56, Sprite.ruin(+c)) : SVG(x + 10, y + 14, 44, Sprite.wreck(+c))));
+  // Its overview sign, small, at the bottom of the cell: what is left behind is a place to visit, not scenery.
+  for (const [c, k] of Object.entries(D.poi)) put(`p${c}`, +c, 32, 50, (x, y) => (k === 'ruin' ? SVG(x + 4, y + 2, 56, Sprite.ruin(+c)) : SVG(x + 10, y + 14, 44, Sprite.wreck(+c))) + hex(x + 32, y + 56, 7, GLYPH[k] ?? ''));
   // Plates with numbers only for the cell under the pointer or the clicked one; at rest a colony shows whose it is.
   // A village grows with its people: 5 is a little larger than a cell's picture, 1 about two thirds of it. Its ally is told in its note and in the overview.
   for (const v of D.settlements) if (v.alive) { const k = 0.58 + 0.1 * v.pop, s = sp[`cell:${v.cell}`], on = s?.village || s?.attack, acts = on ? [...new Set((s.options ?? []).map((q) => pick(ACT[q.a] || ['', ''])))].join(' / ') : ''; put(`v${v.cell}`, v.cell, 32, 56, (x, y) => (on ? glow(x + 32, y + 50) : '') + SVG(x + 32 - 32 * k, y + 53 - 57 * k, 64 * k, Sprite.village(v)) + (on ? pill(x + 32, y + 64, acts) : '')); if (!on && near(v.cell)) put(`h${v.cell}`, v.cell, 32, 56, (x, y) => count(v, x + 32, y + 57), 3000); }
@@ -300,7 +301,7 @@ function reach() {
   const over = S.over ?? '', h = over.startsWith('cell:') ? +over.slice(5) : null, way = h === null ? undefined : mv?.ways.get(h);
   const o: Partial<Opt>[] | null | undefined = h === null ? null : pick ? (pick.has(h) ? [{}] : null) : mv ? (way ? [{ path: way.path }] : closed.has(h) ? [{}] : null) : sp[over]?.options;
   const go = o?.find((q) => q.path?.length), inf = typeof P.inf === 'number' ? P.inf : P.ship, from = mv ? (mv.actor === 'ship' ? P.ship : inf) : go?.a === 'moveInfantry' ? inf : P.ship;
-  const sites = mv ? [...mv.ways].filter(([c, n]) => n.foot && !map.colonyProblem(Sim.s, c)).map(([c]) => c) : Object.entries(sp).filter(([id, s]) => id.startsWith('cell:') && s.site).map(([id]) => +id.slice(5)), flag = (c: number, faint = false) => { const [x, y] = at(c), [a, b2] = B.stage.point(x + 50, y + 16); return siteFlag(a, b2, faint); };
+  const sites = mv ? (D.colonies.filter((c) => c.owner === me).length < D.settings.colony.max ? [...mv.ways].filter(([c, n]) => n.foot && !map.colonyProblem(Sim.s, c)).map(([c]) => c) : []) : Object.entries(sp).filter(([id, s]) => id.startsWith('cell:') && s.site).map(([id]) => +id.slice(5)), flag = (c: number, faint = false) => { const [x, y] = at(c), [a, b2] = B.stage.point(x + 50, y + 16); return siteFlag(a, b2, faint); };
   // The closed land to explore is marked over the clouds, a tile at a time, each with a spyglass; the tile under the pointer is lit whole.
   const tile = h !== null && closed.has(h) ? D.frag[h] : null, hit = o?.length && h !== null && tile === null && !sp[over]?.own ? `<path class="aim" d="${quad(h, 4)}"/>` : '', up = h !== null && !D.open[h];
   const tiles = (mv?.frags ?? [...new Set([...closed].map((c) => D.frag[c]))]).map((f) => { const cells = new Set<number>(); D.frag.forEach((x, c) => { if (x === f) cells.add(c); }); return { f, cells }; });
@@ -315,7 +316,10 @@ function reach() {
   const start = pick && h !== null && pick.has(h) && Sim.kind() === 'startCell' ? (() => { const [x, y] = at(h), [a, b2] = B.stage.point(x + 32, y + 32); return `<path class="aim start" d="${quad(h, 2)}"/><g transform="translate(${a.toFixed(1)} ${b2.toFixed(1)})">${tag(t('board.start_here'), 0)}</g>`; })() : '';
   // In any move, or with a piece picked to move, every place for a colony is flagged: those this move reaches bright, the rest faint.
   const near = new Set(sites), far = mv || S.actor ? everySite().filter((c) => !near.has(c)) : [];
-  paths.innerHTML = area(sea, 'sea') + area(foot, 'foot') +(start || (up ? '' : hit)) + far.map((c) => flag(c, true)).join('') + sites.map((c) => flag(c)).join('') + (line ? `<polyline points="${line.join(',')}" class="way-under"/><polyline points="${line.join(',')}" class="way"/>` : '') + cost(w) + end;
+  // Europe, where the ship sells, hires and is repaired, is lit apart from the open sea, and named under the pointer: the map's last row is not it.
+  const eu = new Set([...sea].filter((c) => D.zone[c] === 'europe')), open = new Set([...sea].filter((c) => !eu.has(c)));
+  const europe = !start && h !== null && eu.has(h) && !pick ? (() => { const [x, y] = at(h), [a, b2] = B.stage.point(x + 32, y - 2); return `<g transform="translate(${a.toFixed(1)} ${b2.toFixed(1)})">${tag(t('places.europe_here'), 0)}</g>`; })() : '';
+  paths.innerHTML = area(open, 'sea') + area(eu, 'sea eu') + area(foot, 'foot') +(start || (up ? '' : hit)) + europe + far.map((c) => flag(c, true)).join('') + sites.map((c) => flag(c)).join('') + (line ? `<polyline points="${line.join(',')}" class="way-under"/><polyline points="${line.join(',')}" class="way"/>` : '') + cost(w) + end;
 }
 /* What the way costs: each step's points in a small circle in the middle of the cell it passes; the cell it ends on shows the whole cost instead. */
 function cost(w: Way | undefined) {

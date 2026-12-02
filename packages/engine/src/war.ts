@@ -131,7 +131,8 @@ export function militiaMax(s: State, p: number): number {
 /** The militia a player could call if the war began now (the box's own limit counted, not what others take from it), and what limits it:
  *  their agents without 🗡️ (one militia takes the place of each), their bells, or the militia cards in the box. */
 export function militiaNow(s: State, p: number): { n: number; by: 'agents' | 'bells' | 'box' } {
-  const civil = (s.war ? civilians(s, p) : collection(s.players[p]).filter((c) => !isWarCard(c) && !isMilitary(s, c))).length;
+  // In the war, once the player's hand is raised; before that (or before the war), from their agents.
+  const civil = (s.war?.hands[p] ? civilians(s, p) : collection(s.players[p]).filter((c) => !isWarCard(c) && !isMilitary(s, c))).length;
   const bells = freeSwaps(s, p) + s.players[p].bells * perBell(s, p), box = s.war ? s.war.supply.militia : s.def.settings.war.militiaCards, n = Math.min(box, civil, bells);
   return { n, by: n === civil ? 'agents' : n === bells ? 'bells' : 'box' };
 }

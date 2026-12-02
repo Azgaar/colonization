@@ -77,12 +77,14 @@ function work(card: string): Spaces {
   // Buildings that could stand.
   for (const [b, def] of Object.entries(D.buildings)) if (!P.buildings.includes(b)) {
     const o = has('build').filter((q) => q.building === b), cost = D.build[card]?.[b] ?? def.timber;
-    out[`build:${b}`] = o.length ? { options: o, cost } : { cost, why: only ? gathers : !homes().length ? t('places.needs_colony') : D.left[b] <= 0 ? t('places.none_left') : P.buildings.length >= D.settings.buildings.max ? t('places.no_free') : def.requires && !P.buildings.includes(def.requires) ? `${t('places.needs')}: ${pick(D.buildings[def.requires]).toLowerCase()}` : t('places.too_little'), need: !only && homes().length && D.left[b] > 0 && P.buildings.length < D.settings.buildings.max && !(def.requires && !P.buildings.includes(def.requires)) && cost > P.wh.timber ? [[cost - P.wh.timber, 'timber']] : null, wants: def.requires && !P.buildings.includes(def.requires) ? def.requires : null };
+    out[`build:${b}`] = o.length ? { options: o, cost } : { cost, why: only ? gathers : !homes().length ? t('places.needs_colony') : D.left[b] <= 0 ? t('places.none_left') : P.buildings.length >= D.settings.buildings.max ? t('places.no_free', { max: D.settings.buildings.max }) : def.requires && !P.buildings.includes(def.requires) ? `${t('places.needs')}: ${pick(D.buildings[def.requires]).toLowerCase()}` : t('places.too_little'), need: !only && homes().length && D.left[b] > 0 && P.buildings.length < D.settings.buildings.max && !(def.requires && !P.buildings.includes(def.requires)) && cost > P.wh.timber ? [[cost - P.wh.timber, 'timber']] : null, wants: def.requires && !P.buildings.includes(def.requires) ? def.requires : null };
   }
   // Europe.
   const away = only ? gathers : inEurope() ? null : AWAY(), play = (a: string, x: Record<string, unknown> = {}): Opt => ({ c: 'play', card, a, ...x });
   out['eu:market'] = away ? { why: away } : sum(P.hold) ? { options: [play('trade', { all: true })] } : { why: t('places.hold_empty') };
   out['eu:some'] = away || sum(P.hold) < 2 ? { why: away || t('places.hold_empty') } : { options: [play('trade')] };
+  // The panel's one Sell cargo row (in Tokens: it is the ship's hold): everything, or some, picked from its quick menu.
+  out['eu:sell'] = out['eu:market'].options ? { options: [...out['eu:market'].options, ...(out['eu:some'].options ?? [])] } : { why: out['eu:market'].why };
   for (const [id] of D.pier) { const p = price(card, id); out[`pier:${id}`] = away ? { why: away, cost: p } : p <= P.gold ? { cost: p, options: [play('hire', { agent: id })] } : { cost: p, why: t('places.too_little2'), need: [[p - P.gold, 'gold']] }; }
   out['pier:new'] = away ? { why: away } : { options: [play('hire', { refresh: true })] };
   const full = (!has('propaganda').length && why('propaganda')) || '';
@@ -122,7 +124,7 @@ function work(card: string): Spaces {
   for (const o of has('attack')) { const id = `tk:attack:${o.cell}`; out[id] = { options: [...(out[id]?.options ?? []), o], cell: o.cell }; }
   out.found = has('found').length && typeof P.inf === 'number' ? { options: has('found'), cell: P.inf } : { why: only ? gathers : why('found', t('why')) };
   // Moving: the ship or the pawn is picked first (on the map or in the Tokens rows), and only then are its ways offered; picking binds nothing.
-  // A click on the picked piece puts it down again; starting the move where the piece stands (to load or unload) is in the Tokens rows.
+  // A click on the picked piece on the map starts its move where it stands (to load, unload or go aboard); its Tokens row puts it down again.
   const pickIt = (k: 'ship' | 'infantry'): Opt => ({ c: 'actor', card, a: 'select', actor: k });
   // The clouds a piece touches where it stands (M-5) carry Explore: a click starts its move there and explores them. With no piece picked, both pieces offer theirs, the ship first.
   const tiles = new Map<number, Opt>();
@@ -130,16 +132,16 @@ function work(card: string): Spaces {
     if ((S.actor && S.actor !== token) || points(card) < D.settings.move.explore) return;
     for (const f of map.explorable(Sim.s, from)) if (!tiles.has(f)) { const o = play(a, { cell: from, path: [], frag: f }); tiles.set(f, o); D.frag.forEach((x, c) => { if (x === f && !D.open[c]) cell(c, { options: [o] }); }); }
   };
+  // A place for a colony is flagged only while one more can be founded: at the limit the flags go.
+  const room = homes().length < D.settings.colony.max;
   if (has('moveShip').length) {
-    if (S.actor === 'ship') for (const [c, n] of ways('ship', points(card))) cell(c, { options: [play('moveShip', { cell: c, path: n.path, foot: n.foot })], sea: !n.foot, foot: n.foot, site: n.foot && !map.colonyProblem(Sim.s, c) });
-    if (P.ship >= 0) { cell(P.ship, { own: 'ship', options: [pickIt('ship')] }); out['mv:ship'] = { options: [pickIt('ship')] }; }
-    if (S.actor === 'ship' && P.ship >= 0) out['mv:here'] = { options: [play('moveShip', { cell: P.ship, path: [] })] };
+    if (S.actor === 'ship') for (const [c, n] of ways('ship', points(card))) cell(c, { options: [play('moveShip', { cell: c, path: n.path, foot: n.foot })], sea: !n.foot, foot: n.foot, site: room && n.foot && !map.colonyProblem(Sim.s, c) });
+    if (P.ship >= 0) { cell(P.ship, { own: 'ship', options: [S.actor === 'ship' ? play('moveShip', { cell: P.ship, path: [] }) : pickIt('ship')] }); out['mv:ship'] = { options: [pickIt('ship')] }; }
     if (P.ship >= 0) clouds('moveShip', 'ship', P.ship);
   } else out['mv:ship'] = { why: only ? gathers : why('moveShip', t('why')) };
   if (has('moveInfantry').length && typeof P.inf === 'number') {
-    if (S.actor === 'infantry') for (const [c, n] of ways('infantry', points(card))) cell(c, { options: [play('moveInfantry', { cell: c, path: n.path, foot: true })], foot: true, site: !map.colonyProblem(Sim.s, c) });
-    cell(P.inf, { own: 'infantry', options: [pickIt('infantry')] }); out['mv:infantry'] = { options: [pickIt('infantry')] };
-    if (S.actor === 'infantry') out['mv:here'] = { options: [play('moveInfantry', { cell: P.inf, path: [] })] };
+    if (S.actor === 'infantry') for (const [c, n] of ways('infantry', points(card))) cell(c, { options: [play('moveInfantry', { cell: c, path: n.path, foot: true })], foot: true, site: room && !map.colonyProblem(Sim.s, c) });
+    cell(P.inf, { own: 'infantry', options: [S.actor === 'infantry' ? play('moveInfantry', { cell: P.inf, path: [] }) : pickIt('infantry')] }); out['mv:infantry'] = { options: [pickIt('infantry')] };
     clouds('moveInfantry', 'infantry', P.inf);
   } else out['mv:infantry'] = { why: only ? gathers : P.inf === 'ship' ? t('places.pawn_aboard') : why('moveInfantry', t('why')) };
   // The Tokens row Explore, there while a piece touches clouds: the only tile is explored at once; with several, the move starts where the piece stands and the clouds are clicked.
@@ -174,7 +176,7 @@ function effect(o: Opt): string[] {
   if (o.path) return [];
   return [];
 }
-const verb = (o: Opt): string => (o.c === 'actor' ? t(S.actor === o.actor ? 'places.put_down' : o.actor === 'ship' ? 'places.pick_ship' : 'places.pick_pawn') : o.a === 'hire' ? (o.refresh ? t('places.new_agents') : pick(D.agents[o.agent])) : o.a === 'propaganda' ? pick(D.fathers[o.father]) : o.a === 'build' || o.a === 'work' ? pick(D.buildings[o.building]) : o.a === 'teach' ? pick(D.agents[o.target]) : o.a === 'recruit' ? t('places.look', { n: o.n }) : o.a === 'customs' || o.a === 'smuggle' ? pick(D.names.resources[o.r]) : o.a === 'trade' && o.all ? t('places.sell_everything') : o.frag !== undefined ? t('board.explore') : o.path && !o.path.length ? (o.a === 'moveShip' ? t('places.load_unload') : t('places.explore_go')) : o.foot && o.a === 'moveShip' ? t('places.land_infantry') : pick(ACT[o.a] || [o.a, o.a]));
+const verb = (o: Opt): string => (o.c === 'actor' ? t(S.actor === o.actor ? 'places.put_down' : o.actor === 'ship' ? 'places.pick_ship' : 'places.pick_pawn') : o.a === 'hire' ? (o.refresh ? t('places.new_agents') : pick(D.agents[o.agent])) : o.a === 'propaganda' ? pick(D.fathers[o.father]) : o.a === 'build' || o.a === 'work' ? pick(D.buildings[o.building]) : o.a === 'teach' ? pick(D.agents[o.target]) : o.a === 'recruit' ? t('places.look', { n: o.n }) : o.a === 'customs' || o.a === 'smuggle' ? pick(D.names.resources[o.r]) : o.a === 'trade' ? t(o.all ? 'places.sell_everything' : 'fans.sell2') : o.frag !== undefined ? t('board.explore') : o.path && !o.path.length ? (o.a === 'moveShip' ? t('places.load_unload') : t('places.explore_go')) : o.foot && o.a === 'moveShip' ? t('places.land_infantry') : pick(ACT[o.a] || [o.a, o.a]));
 const face = (o: Opt): string | null => (o.a === 'hire' && o.agent ? art.agent(o.agent) : o.a === 'teach' && o.target ? art.agent(o.target) : o.father ? art.father(o.father) : o.building ? art.building(o.building) : o.a === 'docks' ? art.building('docks') : o.target ? art.agent(o.target) : null);
 const lack = (s: Space | undefined) => (s?.need ? s.need.map(([n, i]) => `<span class="lack" title="${s.why}">${n}${icon(i, 17)}</span>`).join('') : '');
 function label(s: Space | undefined): string {

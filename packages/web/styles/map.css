@@ -16,6 +16,8 @@
 .paths .rim { stroke-width:1.800;stroke-linecap:round;fill:none }
 .paths .sea.rim { stroke:#fff;stroke-opacity:.7 }
 .paths .sea.area { fill:#e3f6ff;fill-opacity:.16 }
+.paths .sea.eu.rim { stroke:#edb443;stroke-opacity:1 }
+.paths .sea.eu.area { fill:#edb443;fill-opacity:.22 }
 .paths .foot.rim { stroke:#fff08a;stroke-opacity:.85 }
 .paths .foot.area { fill:#fff08a;fill-opacity:.2 }
 .paths .closed.area { fill:#fff08a;fill-opacity:.08 }

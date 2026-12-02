@@ -12,7 +12,7 @@ import { all, costs, eventCard, lastPoi, poiCard, poiDef, sinceEvent, table } fr
 import { goods } from './goods.ts';
 import { bigCard, btn, choice, name, panel, res } from './kit.ts';
 import { results } from './reports.ts';
-import { holdChance as holdOdds } from './war.ts';
+import { holdChance as holdOdds, warFaces } from './war.ts';
 import { back, banner, card, chance, colorOf, fight, frontLines, isAgents, lines, men, odds, stage, strongest, warPower } from './siege.ts';
 /** How a choice looks on a button: a picture, a title and a line under it. */
 interface Face { img?: string; title: string; sub?: string }
@@ -131,7 +131,7 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
     const tac = `<p class="stac">${icon('king', 16)}<b>${pick(D.names.tactics[w.tactic])}.</b> ${Texts.tactic(w.tactic)}</p>`;
     // One colony a turn (W-7): said before it is chosen, and which one it is after.
     const at = d.siege === undefined ? null : w.sieges[d.siege as number], hint = at ? t('war.place_here', { x: colonyName(at) }) : t('war.place_pick');
-    return { big: true, html: `<div class="siege front"><h2>${t('war.front')}</h2><p class="mfhint">${hint}</p>${frontLines(w.sieges, (i) => { const c = place(i); return c ? choice(c) : null; }, false)}${tac}<div class="shand">${hand}</div><div class="bts">${bts}</div></div>` };
+    return { big: true, html: `<div class="siege front"><h2>${t('war.front')}</h2><p class="mfhint">${hint}</p>${diceRule()}${frontLines(w.sieges, (i) => { const c = place(i); return c ? choice(c) : null; }, false)}${tac}<div class="shand">${hand}</div><div class="bts">${bts}</div></div>` };
   },
   militia(d, legal) { return muster('militia', legal); },
   mercenaries(d, legal) { return muster('mercenaries', legal); },
@@ -148,6 +148,11 @@ function siege(i: number, act: string, fall = false) {
 function cards(x: NonNullable<typeof D.war>['sieges'][number]) {
   const all = Object.entries(x.stacks), d = all.filter(([q]) => Number(q) === x.owner).reduce((n, [, c]) => n + c.length, 0), a = all.filter(([q]) => Number(q) !== x.owner).reduce((n, [, c]) => n + c.length, 0);
   return d || a ? `<small>${t('decisions.cards_on', { d, a })}</small>` : '';
+}
+/** How the war's dice work, said where the cards are placed: one die for each point the attack has over the defence, and the faces that take a colony. */
+function diceRule() {
+  const f = warFaces(), faces = f.length > 1 ? `${f.slice(0, -1).join(', ')}${t('input.or')}${f[f.length - 1]}` : String(f[0] ?? '');
+  return `<p class="mfhint">${t('war.dice_rule', { power: icon('power', 14), cap: D.settings.war.diceCap ?? 10, faces })}</p>`;
 }
 /** War cards, which no agent can be swapped for. */
 const WAR = ['brave', 'militia', 'mercenary'];
@@ -178,9 +183,11 @@ function muster(kind: 'militia' | 'mercenaries', legal: Opt[]): Shown {
   return { big: true, html: `<div class="siege muster"><h2>${t('war.muster')}</h2><div class="mgrid"><div class="moffers">${w.loyalist === me ? '' : offer('militia')}${offer('mercenaries')}</div>`
     + `<aside class="marmy"><h3>${t('war.your_army')}<span class="sbn">${power(after)}${icon('power', 22)}</span>${power(after) > power(w.hand) ? `<em>+${power(after) - power(w.hand)}</em>` : ''}</h3><div class="mcards">${army}</div></aside></div>${others ? `<div class="sothers"><small>${t('war.others_raised')}</small>${others}</div>` : ''}`
     // The front lines, seen before buying: which colonies the King strikes and how hard, and which can be taken (the loyalist's); cards are placed there next.
-    + `<div class="mfront"><h3>${t('war.front')}</h3><p class="mfhint">${t(w.loyalist === null || w.loyalist === me ? 'war.front_next' : 'war.front_next_loyalist', { power: icon('power', 14) })}</p>${frontLines(w.sieges, () => null, false)}</div></div>` };
+    + `<div class="mfront"><h3>${t('war.front')}</h3><p class="mfhint">${t(w.loyalist === null || w.loyalist === me ? 'war.front_next' : 'war.front_next_loyalist', { power: icon('power', 14) })}</p>${diceRule()}${frontLines(w.sieges, () => null, false)}</div></div>` };
 }
 /* ---- showing ---- */
+/** Where the war's screens were scrolled, and on which kind of decision: kept while the bots take their turns. */
+let keptScroll = { kind: '', top: 0, step: 0 };
 export function paintStep() {
   const el = $('step'), d: Pending | null = D.pending, key = d ? `${d.kind}${Sim.s.log.length}${P.hand.length}` : '';
   if (key !== X.key) { X.key = key; X.sel = []; if (d?.kind !== 'cargo') X.cargo = null; if (d?.kind !== 'trade') X.sell = null; if (d?.kind !== 'deploy') X.deploy = null; X.muster = 0; }
@@ -188,7 +195,13 @@ export function paintStep() {
   if (Sim.busy || S.war >= 0) html = '';
   else if (X.reports.length) { big = !!X.reports[0].big; html = big ? X.reports[0].html : X.reports[0].html.replace('<div class="bts">', `<div class="bts">${btn('OK', 'data-ok', 'go')}`); }
   else if (Sim.mine() && d && d.kind !== 'turn') { const l = Sim.legal(), v = V[d.kind] ? V[d.kind](d, l) : generic(d, l); if (typeof v === 'string') html = v; else if ('bar' in v) { html = v.html; isBar = true; } else { html = v.html; big = true; } }
-  el.className = `step${html ? ' on' : ''}${isBar ? ' bar' : ''}${big ? ' evt' : ''}`; document.body.classList.toggle('shaded', big); if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  el.className = `step${html ? ' on' : ''}${isBar ? ' bar' : ''}${big ? ' evt' : ''}`; document.body.classList.toggle('shaded', big);
+  // Drawn again after each card placed (and between the others' turns), the front lines open where they were scrolled, not at the top.
+  const box = () => el.querySelector<HTMLElement>('.siege');
+  // A report shown between them (its own box) is not a decision: it neither keeps nor takes the place.
+  if (box() && el.dataset.k) keptScroll = { kind: el.dataset.k, top: box()!.scrollTop, step: el.scrollTop };
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; const b = box(); if (b && !X.reports.length && d?.kind === keptScroll.kind) { b.scrollTop = keptScroll.top; el.scrollTop = keptScroll.step; } }
+  el.dataset.k = X.reports.length ? '' : d?.kind ?? '';
   document.body.classList.toggle('step-on', !!html); document.body.classList.toggle('moving', isBar);
 }
 /** The cards picked in a panel, sorted. */

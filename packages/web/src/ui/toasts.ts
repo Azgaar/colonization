@@ -1,12 +1,12 @@
 /* Short notices, one under another. Each goes away by itself or on a click; while the pointer is over them, none does.
  * More than fit scroll, with arrows to the ones out of sight. */
-import { $ } from '../data.ts';
+import { $, t } from '../data.ts';
 const box = $('toasts'), MAX = 30, list = document.createElement('div');
 /** At least this long to read a notice again once the pointer leaves. */
 const AFTER = 2000;
 const arrow = (dir: 'up' | 'down') => {
-  const b = document.createElement('button'); b.className = `tsc ${dir}`; b.hidden = true;
-  b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${dir === 'up' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg><span></span>`;
+  const b = document.createElement('button'); b.className = `tsc ${dir}`; b.hidden = true; b.setAttribute('aria-label', t(dir === 'up' ? 'toasts.earlier' : 'toasts.later'));
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir === 'up' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg><span></span>`;
   b.onclick = () => list.scrollBy({ top: (dir === 'up' ? -1 : 1) * list.clientHeight * 0.7, behavior: 'smooth' });
   return b;
 };

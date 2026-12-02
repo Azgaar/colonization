@@ -22,7 +22,7 @@ export function sandbox() {
   const common = Object.values(s.def.agents).filter((a) => a.kind === 'common').map((a) => a.id);
   el.innerHTML = `<button class="x" data-sandbox>${t('close')}</button><h3>${t('sandbox.dev_menu')}</h3>
 <h4>${t('sandbox.seats')}</h4>${s.players.map((_, i) => `<div class="sb-seat${i === me ? ' on' : ''}"><span>${Places.name(i)}</span>
-<span class="set"><button class="${Sim.humans.has(i) ? 'on' : ''}" data-sb-human="${i}">${t('sandbox.person')}</button><button class="${Sim.humans.has(i) ? '' : 'on'}" data-sb-bot="${i}">${t('sandbox.bot')}</button></span><button data-sb-show="${i}" ${i === me ? 'disabled' : ''}>${t('show')}</button></div>`).join('')}
+<span class="set"><button class="${Sim.humans.has(i) ? 'on' : ''}" aria-pressed="${Sim.humans.has(i)}" data-sb-human="${i}">${t('sandbox.person')}</button><button class="${Sim.humans.has(i) ? '' : 'on'}" data-sb-bot="${i}">${t('sandbox.bot')}</button></span><button data-sb-show="${i}" ${i === me ? 'disabled' : ''}>${t('show')}</button></div>`).join('')}
 <h4>${Places.name(me)}</h4><div class="sb-grid">${num('gold', t('gold'), pl.gold)}${num('bells', t('bells'), pl.bells)}${num('crosses', t('crosses'), pl.crosses)}${num('damage', t('sandbox.ship_damage'), pl.damage)}
 ${RESOURCES.map((r) => num(`wh.${r}`, name(s.def.resources, r), pl.wh[r])).join('')}</div>
 <h4>${t('ref')}</h4><div class="sb-grid">${num('ref', t('sandbox.cubes_barracks'), s.ref)}</div>

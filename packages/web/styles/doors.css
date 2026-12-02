@@ -1,4 +1,4 @@
-/* The doors to the Colony and Europe, the goods heaps and the pier beside them. */
+/* The doors to the Colony and Europe and the goods heaps beside them. */
 .door { position:fixed;bottom:18px;width:var(--door);height:var(--door);border-radius:50%;display:grid;place-items:center;font:800 19px/1 var(--sc);border:4px solid var(--bone);box-shadow:0 5px 18px #000a;text-shadow:0 2px 6px #000,0 0 3px #000;background-size:cover;z-index:6;transition:transform .15s }
 .door::before { content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(#0b2b3399 20%,#0b2b3326 72%);z-index:-1 }
 .door { isolation:isolate }
@@ -21,7 +21,6 @@
 .hull .hurt { color:#ff6a52;font-weight:800;font-size:22px }
 .heap.wide { display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:30px }
 .side { position:fixed;right:18px;bottom:calc(var(--door) + 26px);height:auto;z-index:5;display:flex;flex-direction:column;gap:8px;align-items:flex-end;justify-content:center;text-shadow:var(--shade);cursor:default }
-.faces { display:flex }
-.faces img { width:29px;height:29px;border-radius:50%;object-fit:cover;object-position:50% 10%;border:2px solid var(--bone);margin-left:-4px;background:var(--bone) }
 .prices { display:grid;grid-template-columns:repeat(5,28px);text-align:center;font-weight:800;font-size:19px;line-height:1.05 }
 .prices span { display:flex;flex-direction:column;align-items:center }
+.heaps .cap,.side .cap { font:700 12px/1 var(--ui);letter-spacing:.04em;text-transform:uppercase;opacity:.75 }

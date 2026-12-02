@@ -124,9 +124,12 @@ export function onCell(c: number | null, x: number, y: number) {
 document.addEventListener('click', async (e: MouseEvent) => {
   const el = e.target as Element, q = (s: string) => el.closest<HTMLElement>(s); let x: HTMLElement | null;
   if ((x = q('[data-opt]'))) { const at = S.pickAt, o = at && Places.spaces(S.card)[at.id]?.options?.[+x.dataset.opt!]; if (at && o) { const c = Places.spaces(S.card)[at.id]?.cell; choose(o, c === undefined ? at.id : `cell:${c}`); } return; }
-  if (q('[data-agent]')) return;
+  // An agent is lifted by the pointer (above); from the keyboard or a screen reader, a click picks it or puts it down.
+  if ((x = q('[data-agent]'))) { if (e.detail === 0 && Sim.kind() === 'turn' && !Sim.busy && !X.reports.length) { S.card = S.card === x.dataset.agent ? null : x.dataset.agent!; S.pickAt = null; S.look = null; bub().hidden = true; paint(); } return; }
   if ((x = q('[data-fold]'))) { const k = x.dataset.fold as 'w'; U.fold = U.fold === k ? null : k; paint(); return; }
-  if (S.card && !q('button:not([data-space])')) { const id = find(e.clientX, e.clientY); if (id?.startsWith('cell:') && Places.spaces(S.card)[id]?.options?.length && preview(id, e.clientX, e.clientY)) return; if (id && drop(e.clientX, e.clientY)) return; if (S.pickAt && !q('.kp')) { S.pickAt = null; paint(); return; } }
+  // A click from the keyboard or a screen reader has no pointer: it lands in the middle of the place it was given to.
+  let cx = e.clientX, cy = e.clientY; const by = e.detail === 0 ? q('[data-space]') : null; if (by) { const r = by.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+  if (S.card && !q('button:not([data-space])')) { const id = find(cx, cy); if (id?.startsWith('cell:') && Places.spaces(S.card)[id]?.options?.length && preview(id, cx, cy)) return; if (id && drop(cx, cy)) return; if (S.pickAt && !q('.kp')) { S.pickAt = null; paint(); return; } }
   if (Sim.busy && !q('[data-menu],[data-fast],[data-mute],[data-sheet],[data-page],[data-king],[data-vp],[data-deck]')) return;
   if (q('[data-ok]')) read();
   else if ((x = q('[data-do]'))) act(JSON.parse(x.dataset.do!));

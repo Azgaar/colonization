@@ -13,6 +13,8 @@ export interface Line { label: string; value: number | string; hid?: boolean; ta
 export const crest = (side: number | 'king' | 'patriots') => (typeof side === 'number' ? Places.em(side, 50) : seal(side, 50));
 export const colorOf = (side: number | 'king' | 'patriots') => (typeof side === 'number' ? D.players[side]!.color : side === 'king' ? '#7a1d22' : '#2b4a6b');
 export type Siege = NonNullable<Snapshot['war']>['sieges'][number];
+/** The chance that a colony holds when the attack is `gap` stronger than its defence, under the King's tactic (none for a patriots' attack on the loyalist). */
+export const holdOdds = (gap: number, tactic: string) => { const n = Math.min(10, Math.max(0, gap)), q = 2 / 3; return n === 0 ? 1 : tactic === 'extended_supply_lines' ? q ** n + (n * q ** (n - 1)) / 3 : tactic === 'surprise_assault' ? 0.5 ** n : q ** n; };
 const signed = (v: number | string) => (typeof v === 'number' && v > 0 ? `+${v}` : `${v}`);
 /** What a banner says: its strength, whether cards still hide part of it, and the effects that make it. */
 export interface Says { total: number; hidden: boolean; lines: Line[] }
@@ -115,7 +117,10 @@ export function frontLines(sieges: readonly Siege[], act: (i: number) => string 
     const fan = (l: Stacks) => l.map(([p, c]) => `<div class="sfan">${c.map((k) => (p === me ? card(k, { w: 38, power: warPower(k) }) : back(p, 38))).join('')}</div>`).join('');
     const a = act(i), tag = a === null ? 'div' : 'button', struck = x.cubes > 0 || above.length > 0;
     const slot = `<${tag} class="slot${a === null ? '' : ' can'}" ${a ?? ''}><b class="sname" title="${colonyName(x)}">${colonyName(x)}</b><div class="szone up">${redcoats(x.cubes)}${fan(above)}</div>`
-      + `<div class="svs"><span class="d">${def}${hidD ? '<em>+?</em>' : ''}</span>${icon('power', 15)}<span class="a">${struck ? `${atk}${hidA ? '<em>+?</em>' : ''}` : '–'}</span></div><div class="szone">${fan(below)}</div></${tag}>`;
+      + `<div class="svs"><span class="d">${def}${hidD ? '<em>+?</em>' : ''}</span>${icon('power', 15)}<span class="a">${struck ? `${atk}${hidA ? '<em>+?</em>' : ''}` : '–'}</span></div>`
+      // Its chance to hold from the strengths seen: the dice are no surprise.
+      + (struck ? `<small class="sodd${atk > def ? ' risk' : ''}">${t('war.hold_pct', { n: Math.round(holdOdds(atk - def, x.counter ? '' : D.war?.tactic ?? '') * 100) })}${hidD || hidA ? '?' : ''}</small>` : '')
+      + `<div class="szone">${fan(below)}</div></${tag}>`;
     const b = boards.at(-1);
     if (b?.owner === x.owner) b.slots.push(slot); else boards.push({ owner: x.owner, slots: [slot] });
   });

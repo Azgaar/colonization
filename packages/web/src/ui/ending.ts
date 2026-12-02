@@ -1,6 +1,6 @@
 /* The end of the game: one of four endings (a patriot or the loyalist, who won or lost), the player's own game in numbers, and the final standings. */
 import { $, art, D, me, msg, pick, t, type Text } from '../data.ts';
-import { icon, SHAPES } from '../icons.ts';
+import { glyph, icon, SHAPES } from '../icons.ts';
 import { Places } from '../places.ts';
 import { Sim, type Entry } from '../sim.ts';
 import { S } from '../state.ts';
@@ -15,14 +15,14 @@ const ENDINGS: Record<Ending, { pic: string; title: Text; line: Text }> = {
 };
 const ordinal = (n: number) => t('ending.place', { n });
 /** A building, for the column of points from buildings (the icons have none). */
-const BUILDING = '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 21V11l5-3.500V11l5-3.500V11l5-3.500V4h3v17Z" fill="currentColor"/></svg>';
+const BUILDING = '<path d="M2 21V11l5-3.500V11l5-3.500V11l5-3.500V4h3v17Z" fill="currentColor"/>';
 /** An alliance with a village: its tipi. */
-const TIPI = '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3 3.500 21h17Z" fill="currentColor"/><path d="M12 13l-2.500 8h5Z" fill="#0f3436"/><path d="M10 3l2 3 2-3" stroke="currentColor" stroke-width="1.500" fill="none"/></svg>';
+const TIPI = '<path d="M12 3 3.500 21h17Z" fill="currentColor"/><path d="M12 13l-2.500 8h5Z" fill="#0f3436"/><path d="M10 3l2 3 2-3" stroke="currentColor" stroke-width="1.500" fill="none"/>';
 /** Founding Fathers, for their column: the quill that signed the declaration (the icons have none). */
-const QUILL = '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20.5 2.500C13 4 8.500 9 6.500 16l-2 5.500 1.200.500 2.600-5C15.500 16 19.500 10 20.500 2.500Z" fill="currentColor"/><path d="M8.600 16.500 15 8" stroke="#0f3436" stroke-width="1.300" stroke-linecap="round"/></svg>';
+const QUILL = '<path d="M20.5 2.500C13 4 8.500 9 6.500 16l-2 5.500 1.200.500 2.600-5C15.500 16 19.500 10 20.500 2.500Z" fill="currentColor"/><path d="M8.600 16.500 15 8" stroke="#0f3436" stroke-width="1.300" stroke-linecap="round"/>';
 /** Where points come from, in the order of the standings' columns, each with its sign. A Father's own bonus (Bolívar) gets his portrait. */
 const ORDER = ['colonies', 'bells', 'agents', 'gold', 'buildings', 'fathers', 'alliances'];
-const sign = (l: string) => (l === 'buildings' ? BUILDING : l === 'colonies' ? icon('colony', 18) : l === 'agents' ? icon('population', 18) : l === 'alliances' ? TIPI : D.fathers[l] ? `<img class="efather" src="${art.father(l)}" alt="">` : l === 'fathers' ? QUILL : icon(l, 18));
+const sign = (l: string) => (l === 'buildings' ? glyph(named(l), BUILDING) : l === 'colonies' ? icon('colony', 18) : l === 'agents' ? icon('population', 18) : l === 'alliances' ? glyph(named(l), TIPI) : D.fathers[l] ? `<img class="efather" src="${art.father(l)}" alt="${named(l)}">` : l === 'fathers' ? glyph(named(l), QUILL) : icon(l, 18));
 /** The player's game as a history: everyone's score round by round (the player's line in front), the war at the end,
  * and under the rounds what the player did in them: colonies founded, buildings built, Fathers won. */
 function history(p: number) {
@@ -40,11 +40,11 @@ function history(p: number) {
   for (const x of log) {
     if (x.e === 'round') k++;
     else if (k >= 0 && x.p === p && x.e === 'found') acts[k]!.push(`<i title="${t('ending.colonies_founded')}">${icon('colony', 15)}</i>`);
-    else if (k >= 0 && x.p === p && x.e === 'build') acts[k]!.push(`<img src="${art.building(String(x.building))}" alt="" title="${pick(D.buildings[String(x.building)] ?? ['', ''])}">`);
-    else if (k >= 0 && x.p === p && x.e === 'father') acts[k]!.push(`<img class="f" src="${art.father(String(x.father))}" alt="" title="${pick(D.fathers[String(x.father)] ?? ['', ''])}">`);
+    else if (k >= 0 && x.p === p && x.e === 'build') acts[k]!.push(`<img src="${art.building(String(x.building))}" alt="${pick(D.buildings[String(x.building)] ?? ['', ''])}" title="${pick(D.buildings[String(x.building)] ?? ['', ''])}">`);
+    else if (k >= 0 && x.p === p && x.e === 'father') acts[k]!.push(`<img class="f" src="${art.father(String(x.father))}" alt="${pick(D.fathers[String(x.father)] ?? ['', ''])}" title="${pick(D.fathers[String(x.father)] ?? ['', ''])}">`);
   }
   const marks = acts.map((l, q) => (l.length ? `<span class="emark" style="left:${((X(q) / W) * 100).toFixed(2)}%">${l.join('')}</span>` : '')).join('');
-  return `<div class="ehist"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${rounds.map((_, q) => `<line x1="${X(q).toFixed(1)}" x2="${X(q).toFixed(1)}" y1="${top}" y2="${H - bot}" stroke="#fff" stroke-opacity=".07"/>`).join('')}<line x1="${X(n - 1).toFixed(1)}" x2="${X(n - 1).toFixed(1)}" y1="${top}" y2="${H - bot}" stroke="#ff9a82" stroke-opacity=".5" stroke-dasharray="3 3"/>${others}${mine}${ticks}</svg><div class="emarks">${marks}</div></div>`;
+  return `<div class="ehist"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${rounds.map((_, q) => `<line x1="${X(q).toFixed(1)}" x2="${X(q).toFixed(1)}" y1="${top}" y2="${H - bot}" stroke="#fff" stroke-opacity=".07"/>`).join('')}<line x1="${X(n - 1).toFixed(1)}" x2="${X(n - 1).toFixed(1)}" y1="${top}" y2="${H - bot}" stroke="#ff9a82" stroke-opacity=".5" stroke-dasharray="3 3"/>${others}${mine}${ticks}</svg><div class="emarks">${marks}</div></div>`;
 }
 /** Everyone's points by where they came from: a column for each source anyone scored from, the best in each lit, the total last. */
 function standings(ranked: NonNullable<typeof D.over>['players']) {

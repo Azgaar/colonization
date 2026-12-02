@@ -61,13 +61,13 @@ const playersNote = () => (form.rivals.some((r) => r.who === 'person') ? t('newg
 /** The whole screen, when it opens. */
 export function newGame(): string {
   const k = form.nation;
-  const tiles = NATIONS.map((n) => `<button class="nt${n === k ? ' on' : ''}" data-ng-nation="${n}" style="--c:${D.nations[n].color}"><span class="ph" style="background-image:url(${art.nation(n)})"></span>${crest(n, 38)}<b>${name(n)}</b>${stars(D.nations[n].stars)}</button>`).join('');
+  const tiles = NATIONS.map((n) => `<button class="nt${n === k ? ' on' : ''}" aria-pressed="${n === k}" data-ng-nation="${n}" style="--c:${D.nations[n].color}"><span class="ph" style="background-image:url(${art.nation(n)})"></span>${crest(n, 38)}<b>${name(n)}</b>${stars(D.nations[n].stars)}</button>`).join('');
   return `<div class="ng" style="--c:${D.nations[k]?.color}">
 <header><button class="pback" data-t-page="main">← ${t('back')}</button><h2>${t('newgame.new_game')}</h2></header>
 <div class="ng-body"><section class="nations">${tiles}</section><section class="hero">${heroHtml()}</section></div>
 <section class="table">
-<div class="col"><h4>${t('newgame.players')}</h4><div class="set">${[1, 2, 3, 4, 5].map((n) => `<button class="${form.n === n ? 'on' : ''}" data-ng-n="${n}">${n === 1 ? t('newgame.solo') : n}</button>`).join('')}</div><p class="note pn">${playersNote()}</p>
-<h4>${t('newgame.seed')}</h4><div class="seed"><input data-ng-seed value="${form.seed}" placeholder="${t('newgame.random')}" spellcheck="false"><button data-ng-dice title="${t('newgame.random_seed')}">${icon('die', 20)}</button></div>
+<div class="col"><h4>${t('newgame.players')}</h4><div class="set">${[1, 2, 3, 4, 5].map((n) => `<button class="${form.n === n ? 'on' : ''}" aria-pressed="${form.n === n}" data-ng-n="${n}">${n === 1 ? t('newgame.solo') : n}</button>`).join('')}</div><p class="note pn">${playersNote()}</p>
+<h4>${t('newgame.seed')}</h4><div class="seed"><input data-ng-seed aria-label="${t('newgame.seed')}" value="${form.seed}" placeholder="${t('newgame.random')}" spellcheck="false"><button data-ng-dice title="${t('newgame.random_seed')}" aria-label="${t('newgame.random_seed')}">${icon('die', 20)}</button></div>
 ${form.ruleset === 'board' ? '' : `<p class="note">${t('newgame.rules')}: ${form.ruleset}</p>`}</div>
 <div class="col rivals">${rivalsHtml()}</div>
 <button class="sail" data-ng-start><span>${t('newgame.set_sail')}</span><small>1620</small></button>
@@ -75,7 +75,7 @@ ${form.ruleset === 'board' ? '' : `<p class="note">${t('newgame.rules')}: ${form
 }
 const box = () => document.querySelector<HTMLElement>('#title .ng');
 /** The chosen buttons of a row, by the attribute that holds their value. */
-const mark = (attr: string, value: string) => box()?.querySelectorAll<HTMLElement>(`[${attr}]`).forEach((b) => b.classList.toggle('on', b.getAttribute(attr) === value));
+const mark = (attr: string, value: string) => box()?.querySelectorAll<HTMLElement>(`[${attr}]`).forEach((b) => { b.classList.toggle('on', b.getAttribute(attr) === value); b.setAttribute('aria-pressed', `${b.getAttribute(attr) === value}`); });
 function changed(part: 'nation' | 'players' | 'rivals') {
   const el = box(); if (!el) return;
   if (part === 'nation') { mark('data-ng-nation', form.nation); el.style.setProperty('--c', D.nations[form.nation]?.color ?? ''); el.querySelector('.hero')!.innerHTML = heroHtml(); }

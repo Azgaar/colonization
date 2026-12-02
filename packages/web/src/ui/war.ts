@@ -7,11 +7,11 @@ import { S } from '../state.ts';
 import type { Snapshot } from '../view.ts';
 import { btn, dice } from './kit.ts';
 import { ending } from './ending.ts';
-import { banner, card, colorOf, crest, flip, frontLines, isAgents, lines, stacksOf, stage, unseen, unseenPower, warPower, withTactic, type Siege, type Stacks } from './siege.ts';
+import { banner, card, colorOf, crest, flip, frontLines, holdOdds, isAgents, lines, stacksOf, stage, unseen, unseenPower, warPower, withTactic, type Siege, type Stacks } from './siege.ts';
 /** The faces that succeed in this war: the board's, or the King's tactic's. */
 export const warFaces = () => { const e = D.war ? D.tacticEffects[D.war.tactic] : undefined; return e?.t === 'successFrom' ? e.faces : D.settings.combat.successFaces; };
 /** The chance that a colony holds, from the gap in strength and the King's tactic. */
-export const holdChance = (x: Siege, tactic: string) => { const n = Math.min(10, Math.max(0, x.attack.total - x.defence.total)), q = 2 / 3; return n === 0 ? 1 : tactic === 'extended_supply_lines' ? q ** n + (n * q ** (n - 1)) / 3 : tactic === 'surprise_assault' ? 0.5 ** n : q ** n; };
+export const holdChance = (x: Siege, tactic: string) => holdOdds(x.attack.total - x.defence.total, tactic);
 
 /** Sieges whose cards were turned over in this game, the one turning now (its cards flip as it is shown), and whether the front lines are shown instead of a siege. */
 let game = '', turning = -1, front = false;

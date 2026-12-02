@@ -330,7 +330,8 @@
     gap: 0;
     align-items: stretch;
   }
-  .side .faces {
+  .heaps .cap,
+  .side .cap {
     display: none;
   }
   .prices {
@@ -753,7 +754,7 @@
     font-size: 12px;
     margin-top: 1px;
   }
-  /* the rules and the tutorial's coach */
+  /* the Compendium and the tutorial's coach */
   .gd {
     width: calc(100vw - 16px);
     height: calc(100dvh - 16px - env(safe-area-inset-top));
@@ -763,18 +764,34 @@
     border-radius: 16px;
     grid-template-columns: 170px minmax(0, 1fr);
   }
-  .gd nav button {
+  .gd nav.ix > button {
     padding: 5px 9px;
     font-size: 13.5px;
+  }
+  .gd .gq {
+    padding: 7px 10px;
+    font-size: 15px;
   }
   .gd h2 {
     font-size: 26px;
     margin-bottom: 8px;
     padding-right: 70px;
   }
-  .gd article p {
+  .gd article p,
+  .gd article li,
+  .gd article dd {
     font-size: 15px;
     line-height: 1.4;
+  }
+  .gd .ce .pic {
+    width: 96px;
+  }
+  .gd .ce .pic.wide,
+  .gd .banner {
+    height: 120px;
+  }
+  .gd .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   }
   .coach {
     left: max(8px, env(safe-area-inset-left));
@@ -1065,6 +1082,9 @@
     right: max(10px, env(safe-area-inset-right));
     top: calc(env(safe-area-inset-top) + 4px);
   }
+  .court .book {
+    right: calc(max(10px, env(safe-area-inset-right)) + 46px);
+  }
   .kingbox,
   .kingbox.vpbox,
   .menu,
@@ -1138,19 +1158,38 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
-  .gd nav {
+  .gd aside {
+    margin-top: 34px;
+    gap: 6px;
+  }
+  .gd nav.ix {
     flex-direction: row;
     overflow-x: auto;
-    margin: 34px -14px 0;
+    margin: 0 -14px;
     padding: 0 14px 4px;
     scrollbar-width: none;
   }
-  .gd nav button {
+  .gd nav.ix > button {
     flex: none;
     white-space: nowrap;
   }
-  .gd nav button.on {
+  .gd nav.ix > button.on {
     box-shadow: inset 0 -3px 0 var(--ochre);
+  }
+  .gd nav.ix hr {
+    display: none;
+  }
+  .gd nav.ix:not(.hits) .sub,
+  .gd nav.ix .chev {
+    display: none;
+  }
+  .gd nav.ix.hits {
+    flex-direction: column;
+    max-height: 36vh;
+    overflow-y: auto;
+  }
+  .gd nav.ix.hits > button {
+    white-space: normal;
   }
   .coach {
     top: calc(env(safe-area-inset-top) + 90px);

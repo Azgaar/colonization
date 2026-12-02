@@ -1,4 +1,4 @@
-/* Below the map: the hand of agents, the doors to the Colony and Europe, the goods and the pier. */
+/* Below the map: the hand of agents, the doors to the Colony and Europe, and the goods. */
 import { $, art, D, me, P, pick, RES, t } from '../data.ts';
 import { eduIcon, icon } from '../icons.ts';
 import { Places, type Spaces } from '../places.ts';
@@ -36,11 +36,13 @@ export function hand(sp: Spaces) {
   $('de').innerHTML = `<b>${t('europe')}</b><span class="who">${Sim.placed.filter((p) => /^(eu|pier|salon):/.test(p.space || '')).map((p) => `<span class="placed"><img src="${art.agent(p.card)}" alt=""></span>`).join('')}</span>`;
   // The hold is shown when the ship is hovered; beside the door only the warehouse.
   const [wh, whl] = heap(P.wh, D.cap, 'wh'); U.last = { wh: whl, hold: goods(P.hold) };
-  $('heaps').innerHTML = `<div title="${t('warehouse')}">${wh}</div>`;
-  $('side').innerHTML = `<div class="faces">${D.pier.map(([x]) => `<img src="${art.agent(x)}" alt="${pick(D.agents[x])}">`).join('')}</div><div class="prices">${RES.map((r) => `<span>${icon(r, 24)}${D.price[r]}</span>`).join('')}</div>`;
+  // Each heap of numbers says what it is: the warehouse with how full it is, the prices as Europe's.
+  const held = whl.length, whCap = t('hud.warehouse', { n: held, max: D.cap });
+  $('heaps').innerHTML = `<small class="cap">${whCap}</small><div title="${whCap}">${wh}</div>`;
+  $('side').innerHTML = `<small class="cap">${t('hud.prices')}</small><div class="prices" title="${t('hud.prices')}">${RES.map((r) => `<span>${icon(r, 24)}${D.price[r]}</span>`).join('')}</div>`;
   const turn = Sim.kind() === 'turn';
   $('hand').style.setProperty('--n', `${P.hand.length}`); $('hand').style.setProperty('--pc', P.color);
-  $('hand').innerHTML = piles() + (P.hand.length ? P.hand.map((c, i) => `<button style="--k:${i - (P.hand.length - 1) / 2};--k2:${(i - (P.hand.length - 1) / 2) ** 2}" class="card${S.card === c ? ' sel' : ''}${S.drag === c ? ' drag' : ''}" data-agent="${c}"><span class="b"><span class="nm"><span class="edu">${eduIcon(D.agents[c].edu)}</span>${pick(D.agents[c])}</span></span><span class="pic"><img src="${art.agent(c)}" alt=""><span class="tr">${traits(c).map((x) => `<i>${x}</i>`).join(' ')}</span></span></button>`).join('') : `${D.over ? `<button class="over1" data-war="${D.war?.sieges.length ?? 0}" title="${t('hand.see_game')}">${t('hand.war_over')}</button>` : `<span class="over1">${turn ? t('hand.no_agents') : t('hand.round_over')}</span>`}`) + `<div class="acts">${Sim.canUndo() ? `<button class="undo" data-undo>${UNDO}${t('undo')}</button>` : ''}${turn && P.hand.length ? `<button class="advise" data-advise title="${t('hand.ask_advisor')}">${STAR}${t('hand.advice')}</button>` : ''}${turn ? `<button class="pass${P.hand.length ? '' : ' now'}" data-pass>${t('pass')}</button>` : ''}</div>`;
+  $('hand').innerHTML = piles() + (P.hand.length ? P.hand.map((c, i) => `<button style="--k:${i - (P.hand.length - 1) / 2};--k2:${(i - (P.hand.length - 1) / 2) ** 2}" class="card${S.card === c ? ' sel' : ''}${S.drag === c ? ' drag' : ''}" aria-pressed="${S.card === c}" data-agent="${c}"><span class="b"><span class="nm"><span class="edu">${eduIcon(D.agents[c].edu)}</span>${pick(D.agents[c])}</span></span><span class="pic"><img src="${art.agent(c)}" alt=""><span class="tr">${traits(c).map((x) => `<i>${x}</i>`).join(' ')}</span></span></button>`).join('') : `${D.over ? `<button class="over1" data-war="${D.war?.sieges.length ?? 0}" title="${t('hand.see_game')}">${t('hand.war_over')}</button>` : (Sim.kind() === 'startCell' ? '' : `<span class="over1">${turn ? t('hand.no_agents') : t('hand.round_over')}</span>`)}`) + `<div class="acts">${Sim.canUndo() ? `<button class="undo" data-undo>${UNDO}${t('undo')}</button>` : ''}${turn && P.hand.length ? `<button class="advise" data-advise title="${t('hand.ask_advisor')}">${STAR}${t('hand.advice')}</button>` : ''}${turn ? `<button class="pass${P.hand.length ? '' : ' now'}" data-pass>${t('pass')}</button>` : ''}</div>`;
   // While the bots play, the hand is dimmed and says whose turn it is: a click on it waits for them.
   const other = Sim.busy && !D.over && D.turnOf !== null && D.turnOf !== me ? D.turnOf : null;
   if (other !== null) $('hand').insertAdjacentHTML('beforeend', `<span class="playing">${t('hand.playing', { who: Places.name(other) })}</span>`);
@@ -59,6 +61,6 @@ function deckBox() {
   const mini = (c: string) => `<figure><img src="${art.agent(c)}" alt=""><figcaption><span class="edu">${eduIcon(D.agents[c].edu)}</span>${pick(D.agents[c])}</figcaption></figure>`;
   const part = (title: string, note: string, list: string[]) => (list.length ? `<section><h3>${title}<b>${list.length}</b></h3>${note ? `<p>${note}</p>` : ''}<div class="minis">${list.map(mini).join('')}</div></section>` : '');
   const inPlay = P.inPlay ? [P.inPlay] : [];
-  el.innerHTML = `<div class="veil" data-deck></div><div class="box"><button class="x" data-deck>${t('close')}</button><h2>${t('hand')}<b>${P.hand.length + inPlay.length + P.deck.length + P.discard.length}</b></h2>
+  el.innerHTML = `<div class="veil" data-deck aria-hidden="true"></div><div class="box"><button class="x" data-deck>${t('close')}</button><h2>${t('hand')}<b>${P.hand.length + inPlay.length + P.deck.length + P.discard.length}</b></h2>
 ${part(t('hand.hand'), '', P.hand)}${part(t('hand.play'), '', inPlay)}${part(t('hand.deck'), t('hand.drawn_random'), P.deck)}${part(t('hand.discard'), t('hand.shuffled_deck'), P.discard.slice().reverse())}</div>`;
 }

@@ -23,7 +23,7 @@ export function fans(sp: Spaces) {
   const ok = (id: string) => !!sp[id]?.options?.length, sort = (l: string[]) => l.slice().sort((a, b) => +ok(b) - +ok(a)), id = (x: string) => x.split(':')[1];
   // A row that can't be played shows nothing on its right: what it costs and why it can't wait in its tip.
   const tip = (x: string, name: string, desc = '', no = sp[x]?.why ?? '', price = '') => { const why = ok(x) ? '' : no; return `<i class="tip" hidden><b>${name}</b>${desc ? `<span>${desc}</span>` : ''}${price && !ok(x) ? `<span>${t('fans.cost', { x: price })}</span>` : ''}${why ? `<span class="no">${why}</span>` : ''}</i>`; };
-  const tl = (x: string, pic: string, name: string, right = '', desc = '', cls = '', no?: string, price = '') => `<div class="tl${cls}" data-space="${x}">${pic}<span><b>${name}</b></span><span class="rs">${price ? (ok(x) ? price : '') : right}</span>${tip(x, name, desc, no, price)}</div>`;
+  const tl = (x: string, pic: string, name: string, right = '', desc = '', cls = '', no?: string, price = '') => `<button type="button" class="tl${cls}" data-space="${x}">${pic}<span><b>${name}</b></span><span class="rs">${price ? (ok(x) ? price : '') : right}</span>${tip(x, name, desc, no, price)}</button>`;
   const cost = (n: number | undefined, i: string) => `<em class="pr">${n ?? 0}${icon(i, 14)}</em>`;
   const ico = (i: string) => `<span class="rot">${icon(i, 20)}</span>`, img = (src: string, cls = '') => `<img${cls ? ` class="${cls}"` : ''} src="${src}" alt="">`;
   const sec = (title: string, rows: string, cls = '', more = '') => (rows ? `<h4>${title}${more}</h4><div class="tls${cls ? ` ${cls}` : ''}">${rows}</div>` : '');
@@ -34,14 +34,16 @@ export function fans(sp: Spaces) {
   const found = tl('found', '<span class="rot">⚑</span>', pick(ACT.found), sp.found?.options ? Places.effect(sp.found.options[0]).join(' ') : '', sp.found?.options ? t('fans.infantry_stands') : Places.homes().length ? '' : t('fans.land_infantry'), ' fd', whyNot);
   // On an upright phone the panel folds to a tab over the hand (FR-U-22).
   const fold = `<button class="fold" data-fold="w" aria-expanded="${U.fold === 'w'}">${t('fans.actions')}</button>`; $('fw').classList.toggle('open', U.fold === 'w');
-  // Moving: pick the ship or the pawn (here or on the map) to see its ways; picked, it can also start its move where it stands.
+  // Moving: pick the ship or the pawn (here or on the map) to see its ways; picked, a click on it on the map starts its move where it stands.
   const mover = (k: 'ship' | 'infantry') => { const x = `mv:${k}`, name = t(k === 'ship' ? 'fans.ship' : 'fans.pawn'), on = S.actor === k; return tl(x, ico(k === 'ship' ? 'ship' : 'pawn'), name, ok(x) ? `${Places.points(S.card!)}${icon('move', 15)}` : '', on ? t('fans.picked') : '', on ? ' picked' : ''); };
-  const here = sp['mv:here']?.options?.[0];
-  // Tokens: everything the ship and the pawn can do: move, start where they stand, be repaired, deal with a settlement, attack.
+  // Tokens: everything the ship and the pawn can do: move, be repaired, deal with a settlement, attack.
   const target = (k: string) => { const o = sp[k].options![0], c = sp[k].cell!, v = settlementAt(c), col = colonyAt(c), tok = tokenAt(c); return v ? pick(D.names.tribes[v.tribe]) : col ? colonyName(col) : tok ? Places.plain(tok.p) : o.a; };
   const deal = Object.keys(sp).filter((k) => k.startsWith('tk:')).map((k) => { const o = sp[k].options![0], v = settlementAt(sp[k].cell!); return tl(k, v ? img(art.tribe(v.tribe)) : ico('power'), `${pick(ACT[o.a] || [o.a, o.a])}: ${target(k)}`, Places.label(sp[k])); }).join('');
+  // Selling in Europe is the ship's: its hold is sold, all of it or some (a quick menu); the row says what it all is worth.
+  const sell = tl('eu:sell', img('art/crate.webp'), t('fans.sell_cargo'), ok('eu:sell') ? `<em class="pr">+${Places.worth(S.card)}${icon('gold', 14)}</em>` : '', t('fans.sell_cargo_sub'));
   const repair = P.damage ? tl('eu:yard', img(art.building('shipyard')), pick(ACT.repair)) : '';
-  const moves = sec(t('fans.tokens'), mover('ship') + mover('infantry') + (sp['mv:explore'] ? tl('mv:explore', ico('explore'), t('board.explore'), '', t('fans.start_here')) : '') + (here ? tl('mv:here', '<span class="rot">⚓</span>', Places.verb(here), '', t('fans.start_here'), ' span') : '') + found + repair + deal, 'c2');
+  // The rows always there come first, in the same places, so that a row that comes and goes (Explore) never moves another.
+  const moves = sec(t('fans.tokens'), mover('ship') + mover('infantry') + found + sell + (sp['mv:explore'] ? tl('mv:explore', ico('explore'), t('board.explore'), '', t('fans.start_here')) : '') + repair + deal, 'c2');
   // Gathering is work on the land: each good the agent can take, once, from the cell that gives the most of it, named by that cell's terrain.
   const goods = Object.keys(sp).filter((k) => k.startsWith('gather:')).map((k) => { const o = sp[k].options![0], tr = D.terrain[o.cell], name = tr ? cap(pick(D.names.terrain[tr])) : cap(t(`icon.${Places.ico(o.icon)}`)); return tl(k, ico(tr ?? Places.ico(o.icon)), name, Places.label(sp[k]), pick(ACT.produce)); }).join('');
   const lots = sort(P.buildings.filter((b) => D.buildings[b].work).map((b) => `lot:${b}`)), plans = sort(Object.keys(D.buildings).filter((b) => !P.buildings.includes(b)).map((b) => `build:${b}`));
@@ -49,15 +51,14 @@ export function fans(sp: Spaces) {
   const work_ = goods + lots.map((x) => bld(x, right(x))).join('') + (sp.smuggle ? tl('smuggle', ico('gold'), pick(ACT.smuggle || msg('act.smuggle'))) : '');
   const build = plans.map((x) => tl(x, img(art.building(id(x))), cap(pick(D.buildings[id(x)])), '', work(id(x)), '', undefined, cost(sp[x].cost, 'timber'))).join('');
   // Europe: always listed, so every choice is seen; without the ship there the rows are off and their tips say why.
-  const market = tl('eu:market', img('art/crate.webp'), t('fans.sell'), right('eu:market')) + tl('eu:some', img('art/crate.webp'), t('fans.sell2'));
   const hire = D.pier.map(([x, n]) => tl(`pier:${x}`, img(art.agent(x), 'por'), `${pick(D.agents[x])}${n > 1 ? ` ×${n}` : ''}`, '', trait(x), '', undefined, cost(sp[`pier:${x}`].cost, 'gold'))).join('') + tl('pier:new', '<span class="rot">↻</span>', t('fans.new_agents'), '', t('fans.new_agents_sub'));
   const salon = D.salon.map((f) => tl(`salon:${f}`, img(art.father(f), 'por'), pick(D.fathers[f]), '', `${Texts.father(f, 13)}${lore(f) ? `<em class="lore">${lore(f)}</em>` : ''}`, '', undefined, cost(D.fathers[f].bells, 'bells'))).join('');
   // Last, Agents: hired at the pier (above), one drawn from the deck for food, or recruited for crosses (anywhere).
   const agents = tl('deck', ico('cards'), pick(ACT.supply), '', t('fans.draw_1'), '', undefined, Places.plus(-1, 'food', 15))
     + (D.settings.crosses.recruitAction ? tl('eu:recruit', ico('crosses'), t('act.recruit'), '', t('scenes.spend_crosses'), '', undefined, `<em class="pr">${D.recruit}+${icon('crosses', 14)}</em>`) : '');
-  // What every building and every Father gives at the end is the same, so it is said once, by the heading.
+  // What every building and every Father gives at the end is the same, so it is said once, by the heading. Fathers' names are long: one to a line, in full.
   const each = (n: number) => (n ? ` ${Places.gain(n)}` : '');
   $('fw').innerHTML = fold + moves + sec(t('fans.work'), work_, 'c2') + sec(t('fans.build'), build, 'c2', each(D.settings.score.building))
-    + sec(t('market'), market, 'c2') + sec(t('fathers'), salon, 'c2', each(D.settings.score.father)) + sec(t('fans.agents'), hire + agents, 'c2');
+    + sec(t('fathers'), salon, '', each(D.settings.score.father)) + sec(t('fans.agents'), hire + agents, 'c2');
   fanTip(S.over ? document.querySelector(`.fan [data-space="${S.over}"]`) : null);
 }

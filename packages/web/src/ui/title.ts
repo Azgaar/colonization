@@ -103,7 +103,6 @@ export function title() {
     ["data-t-continue", t('title.continue'), !cont || Sim.unfit],
     ["data-t-new", t('newgame.new_game'), false],
     ['data-t-page="load"', t('title.load_game'), false],
-    ["data-guide", t('newgame.rules'), false],
     ...(Dev.on ? [['data-t-page="bench"', t('bench.design_bench'), false] as [string, string, boolean]] : []),
     ['data-t-page="options"', t('title.options'), false],
     ['data-t-page="about"', t('title.about'), false]

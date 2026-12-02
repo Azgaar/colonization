@@ -5,10 +5,12 @@ import { SHAPES } from './shapes.ts';
 import { t } from './i18n.ts';
 
 export { SHAPES };
-/** An icon says what it stands for: a tooltip on hover and its name for screen readers (an icon with no name in the locale stays silent). */
-export const icon = (n: string, size = 18) => {
-  const k = `icon.${n}`, name = t(k), named = name !== k;
-  return `<svg class="ic ic-${n}" viewBox="0 0 24 24" width="${size}" height="${size}" ${named ? `role="img" aria-label="${name}"` : 'aria-hidden="true"'}>${named ? `<title>${name}</title>` : ''}${SHAPES[n] || ''}</svg>`;
+/** An icon says what it stands for: a tooltip on hover, and `icon:timber` to screen readers (its label) and to anything reading the page as text (an unseen line of text inside). An icon with no name in the locale goes by its key. */
+export const icon = (n: string, size = 18) => { const k = `icon.${n}`; return glyph(t(k) === k ? n : t(k), SHAPES[n] || '', size, ` ic-${n}`); };
+/** A pictogram of a 24×24 `shape` that is not among the icons, named `name` the same way. */
+export const glyph = (name: string, shape: string, size = 18, cls = '') => {
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), said = esc(t('a11y.icon', { name }));
+  return `<svg class="ic${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" role="img" aria-label="${said}"><title>${esc(name)}</title><text style="font-size:0">${said}</text>${shape}</svg>`;
 };
 export const eduIcon = (e: number) => icon(['eduNone', 'eduBasic', 'eduHigher'][e], 16);
 /* Cloth texture and shadow for nation emblems: white charge on the nation's colour. */

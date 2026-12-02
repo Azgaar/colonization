@@ -12,7 +12,7 @@ import { tutorialOn } from './tutorial.ts';
 const tog = (cls: string, name: string, on: boolean, set: [on: string, off: string]) => `<button class="${cls} tog" role="switch" aria-checked="${on}" ${on ? set[1] : set[0]}><span>${name}</span><i class="sw"></i></button>`;
 const row = (name: string, on: boolean, set: [string, string]) => tog('orow', name, on, set);
 /** Choices side by side, the chosen one lit. */
-const seg = (name: string, list: [attr: string, n: string, on?: boolean][]) => `<div class="orow"><span>${name}</span><span class="seg">${list.map(([a, n, on]) => `<button class="${on ? 'on' : ''}" ${on ? '' : a}>${n}</button>`).join('')}</span></div>`;
+const seg = (name: string, list: [attr: string, n: string, on?: boolean][]) => `<div class="orow"><span>${name}</span><span class="seg">${list.map(([a, n, on]) => `<button class="${on ? 'on' : ''}" aria-pressed="${!!on}" ${on ? '' : a}>${n}</button>`).join('')}</span></div>`;
 const head = (name: string, end = '') => `<h4 class="ohead"><span>${name}</span>${end}</h4>`;
 /** A volume slider: heard as it moves (sound.ts reads the output right after it). */
 const vol = (k: 'music' | 'fx', name: string) => `<label class="orow range"><span>${name}</span><input type="range" data-vol="${k}" min="0" max="100" step="5" value="${Sound[k]}"${Sound.mute ? ' disabled' : ''}><output>${Sound[k]}%</output></label>`;

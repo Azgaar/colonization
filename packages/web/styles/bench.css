@@ -97,24 +97,111 @@
 .adv { display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:6px 0;border-top:1px solid #ffffff14 }
 .adv > span { font-size:16px;line-height:1.35 }
 .adv button { grid-column:2;padding:6px 12px;border-radius:9px;background:var(--bone);color:var(--ink);font-weight:800 }
-/* The rules (F1): an index on the left, a section on the right, over everything but the film. */
+/* The Compendium (F1): the search and the index on the left, a page on the right, over everything but the film. */
 .guide { position:fixed;inset:0;z-index:85;display:grid;place-items:center;background:#04141acc;backdrop-filter:blur(3px) }
 .guide[hidden] { display:none }
-.gd { position:relative;display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;width:min(980px,92vw);height:min(640px,86vh);padding:22px 24px;border-radius:20px;background:var(--deep);box-shadow:0 20px 60px #000b }
-.gd nav { display:flex;flex-direction:column;gap:3px;overflow:auto }
-.gd nav button { text-align:left;padding:7px 12px;border-radius:10px;font:800 16px var(--sc);color:var(--bone);opacity:.8 }
-.gd nav button:hover { background:#ffffff12;opacity:1 }
-.gd nav button.on { background:#ffffff1f;opacity:1;box-shadow:inset 3px 0 0 var(--ochre) }
-.gd article { overflow:auto;padding-right:8px }
-.gd h2 { font:600 34px/1.1 'Cormorant SC',serif;margin:2px 0 12px }
-.gd article p { margin:0 0 10px;font-size:17px;line-height:1.45 }
-.gd article p svg { vertical-align:-3px }
-.gd .gnote { font-size:14px !important;opacity:.6;margin-top:18px !important }
-.gd .x { top:16px;right:18px }
+.gd { position:relative;display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;width:min(1180px,94vw);height:min(780px,90vh);padding:22px 24px;border-radius:20px;background:var(--deep);box-shadow:0 20px 60px #000b }
+.gd aside { display:flex;flex-direction:column;gap:10px;min-height:0 }
+.gd .gq { width:100%;padding:9px 12px;border-radius:11px;border:1px solid #ffffff2e;background:#0000003b;color:var(--bone);font:600 16px var(--ui);outline:none }
+.gd .gq:focus { border-color:var(--ochre) }
+.gd .gq::placeholder { color:#f7f1e180 }
+.gd nav.ix { display:flex;flex-direction:column;gap:2px;overflow:auto;min-height:0;padding-right:4px }
+.gd nav.ix > button { text-align:left;padding:6px 12px;border-radius:10px;font:800 16px var(--sc);color:var(--bone);opacity:.8 }
+.gd nav.ix > button:hover { background:#ffffff12;opacity:1 }
+.gd nav.ix > button.on { background:#ffffff1f;opacity:1;box-shadow:inset 3px 0 0 var(--ochre) }
+.gd nav.ix hr { width:100%;border:0;border-top:1px solid #ffffff1f;margin:5px 0 }
+.gd nav.ix > .shelf { display:flex;align-items:center;justify-content:space-between;gap:8px }
+.gd nav.ix .chev { flex:none;width:7px;height:7px;margin-right:3px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);opacity:.55;transition:transform .2s }
+.gd nav.ix .shelf[aria-expanded="true"] .chev { transform:rotate(45deg) }
+.gd nav.ix .sub { display:flex;flex-direction:column;gap:1px;margin:2px 0 6px 14px;padding-left:8px;border-left:1px solid #ffffff24 }
+.gd nav.ix .sub button { text-align:left;padding:4px 10px;border-radius:8px;font:600 14.500px/1.25 var(--ui);color:var(--bone);opacity:.72 }
+.gd nav.ix .sub button:hover { background:#ffffff12;opacity:1 }
+.gd nav.ix .sub button.on { background:#ffffff1f;opacity:1;color:var(--ochre) }
+.gd nav.ix .sub svg { vertical-align:-3px }
+.gd nav.ix .sh { font:800 11.500px var(--sc);color:var(--ochre);letter-spacing:.05em;padding:7px 10px 2px;opacity:.85 }
+.gd nav.ix .hit { display:flex;flex-direction:column;gap:1px;font:700 15px var(--ui);opacity:.92 }
+.gd nav.ix .hit small { font:500 12.5px/1.3 var(--ui);opacity:.65;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden }
+.gd nav.ix .hit svg { vertical-align:-3px }
+.gd nav.ix .none { padding:6px 12px;opacity:.6 }
+.gd article { overflow:auto;padding-right:10px;min-width:0 }
+.gd h2 { font:600 34px/1.1 'Cormorant SC',serif;margin:2px 0 12px;padding-right:90px }
+.gd h3 { font:800 19px var(--sc);color:var(--ochre);margin:18px 0 8px }
+.gd h4 { font:800 15px var(--sc);color:var(--ochre);margin:0 0 4px }
+.gd article p,.gd article li,.gd article dd { margin:0 0 10px;font-size:17px;line-height:1.45 }
+.gd article ul,.gd article ol { margin:0 0 10px;padding-left:22px }
+.gd article li { margin-bottom:5px }
+.gd article svg { vertical-align:-3px }
+.gd article table { border-collapse:collapse;margin:4px 0 14px;font-size:16px }
+.gd article th,.gd article td { padding:5px 12px 5px 0;border-bottom:1px solid #ffffff1a;text-align:left;vertical-align:top }
+.gd article th { font:800 14px var(--sc);color:var(--ochre) }
+.gd article .num { text-align:right }
+.gd mark { background:#edb44359;color:inherit;border-radius:3px;padding:0 1px }
+.gd .val { font-weight:800 }
+.gd .lead { font-size:18px !important;font-style:italic;opacity:.85 }
+.gd .flav { font-style:italic;opacity:.75 }
+.gd .banner { display:block;width:100%;height:170px;object-fit:cover;border-radius:14px;margin-bottom:14px }
+.gd .crumb { font:800 13px var(--sc);color:var(--ochre);letter-spacing:.04em;padding:0;margin-bottom:2px }
+.gd .crumb:hover,.gd .lk:hover { text-decoration:underline }
+.gd .lk { padding:0;font:inherit;color:var(--ochre);font-weight:700 }
+.gd .example,.gd .remember,.gd .detail,.gd .ruling { margin:6px 0 14px;padding:10px 14px;border-radius:12px;background:#ffffff0d;box-shadow:inset 3px 0 0 #edb44399 }
+.gd .example::before,.gd .remember::before,.gd .detail::before { content:attr(data-title);display:block;font:800 15px var(--sc);color:var(--ochre);margin-bottom:4px }
+.gd .example > :last-child,.gd .remember > :last-child,.gd .detail > :last-child,.gd .ruling > :last-child { margin-bottom:0 }
+.gd .steps { counter-reset:none }
+/* a card's page: its picture beside its name and numbers */
+.gd .ce { display:flex;gap:18px;align-items:flex-end;margin-bottom:14px }
+.gd .ce .pic { flex:none;width:150px;border-radius:12px;box-shadow:0 6px 20px #0008;object-fit:cover }
+.gd .ce .pic.tall { aspect-ratio:2/3 }
+.gd .ce .pic.square { aspect-ratio:1 }
+.gd .ce.wide { flex-direction:column;align-items:stretch }
+.gd .ce .pic.wide { width:100%;height:190px }
+.gd .ce .pic.sign { display:grid;place-items:center;width:110px;height:110px;background:#ffffff12;box-shadow:none }
+.gd .ce h2 { margin-bottom:6px }
+.gd .meta { display:flex;flex-wrap:wrap;gap:6px;margin:0 !important }
+.gd .meta > span { display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:#ffffff14;font:700 15px var(--ui) }
+.gd .meta > span:has(.emb) { padding:3px }
+.gd .emb { display:grid;place-items:center;width:26px;height:26px;border-radius:50% }
+.gd .emb img { width:18px;height:18px }
+.gd .stars { color:var(--ochre);letter-spacing:1px;font-size:15px }
+.gd .stars i { font-style:normal;opacity:.25 }
+.gd .opts { list-style:none;padding:0 !important }
+.gd .opts li { padding:8px 12px;border-radius:10px;background:#ffffff0d }
+.gd .opts small { opacity:.75 }
+.gd .rl { list-style:none;padding:0 0 0 4px !important;margin:6px 0 0 !important }
+.gd .rl li { padding:0;background:none;margin:2px 0;font-size:15.5px }
+.gd .rl i { font-style:normal;font-weight:800;margin-right:8px }
+.gd .pn { display:flex;justify-content:space-between;gap:12px;margin-top:22px;padding-top:12px;border-top:1px solid #ffffff1a }
+.gd .pn button { font:700 15px var(--ui);color:var(--bone);opacity:.75;padding:4px 0;text-align:left }
+.gd .pn .nx { text-align:right }
+.gd .pn button:hover { opacity:1 }
+/* a shelf: its pages as cards with pictures, or as a list */
+.gd .tiles { display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px }
+.gd .tiles.wide { grid-template-columns:repeat(auto-fill,minmax(200px,1fr)) }
+.gd .tiles h3 { grid-column:1/-1;margin:10px 0 0 }
+.gd .tiles h3:empty { display:none }
+.gd .tile { display:flex;flex-direction:column;gap:3px;padding:7px 7px 9px;border-radius:12px;background:#ffffff0d;text-align:left;color:var(--bone) }
+.gd .tile:hover { background:#ffffff1c }
+.gd .tile.imp { background:#edb4431a }
+.gd .tile .ti { width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 18%;border-radius:8px;margin-bottom:3px }
+.gd .tiles.wide .ti { aspect-ratio:16/9 }
+.gd .tile .ti.sign { display:grid;place-items:center;background:#ffffff0d;aspect-ratio:auto;height:90px }
+.gd .tile b { font:800 15px/1.15 var(--sc) }
+.gd .tile small { font-size:13px;opacity:.75;line-height:1.3 }
+.gd .tile small svg { vertical-align:-3px }
+.gd .toc { display:flex;flex-direction:column;gap:6px }
+.gd .toc button { display:flex;flex-direction:column;gap:2px;padding:9px 14px;border-radius:12px;background:#ffffff0d;text-align:left;color:var(--bone) }
+.gd .toc button:hover { background:#ffffff1c }
+.gd .toc b { font:800 17px var(--sc) }
+.gd .toc small { font-size:14.5px;opacity:.75;line-height:1.35 }
+.gd .toc small svg { vertical-align:-3px }
+.gd .gloss dt { font:800 17px var(--sc);color:var(--ochre);margin-top:8px }
+.gd .gloss dd { margin:0 0 6px }
+.gd .gloss dd p { margin:0 }
+.gd .x { top:16px;right:18px;z-index:2;background:var(--deep2);box-shadow:0 2px 10px #0006 }
 /* The tutorial's coach: one step at a time, top left; what it points at glows. */
 .coach { position:fixed;left:20px;top:74px;z-index:23;width:min(380px,32vw);padding:14px 16px;border-radius:16px;background:var(--deep);box-shadow:0 14px 40px #000b,inset 0 0 0 1.500px #edb44366 }
 .coach[hidden] { display:none }
 .coach.east { left:auto;right:20px }
+.coach.south { top:auto;bottom:calc(var(--ch)*var(--vis) + 24px) }
 .coach small { font:800 12.5px var(--sc);color:var(--ochre);letter-spacing:.04em }
 .coach h3 { font:600 24px/1.1 'Cormorant SC',serif;margin:4px 0 6px }
 .coach p { margin:0;font-size:16px;line-height:1.4 }

@@ -22,7 +22,7 @@ const back = () => `<button class="back" data-close>${t('map')}</button>`;
 function land(home: Snapshot['colonies'][number], ys: Snapshot['land']) {
   const cells = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => {
     const c = home.cell + a * W + b, y = ys.filter((q) => q.cell === c), here = !a && !b;
-    return `<div class="c${here ? ' here' : ''}" ${y.length || Places.tokens(`cell:${c}`) ? `data-space="land:${c}"` : ''} style="left:${(b + 1) * 33.33}%;top:${(a + 1) * 33.33}%">${here ? `<svg class="town" viewBox="0 0 64 64">${Sprite.colony(home)}</svg>` : ''}${y.map((q) => `<span class="y">${icon(Places.ico(q.icon), 20)}${q.n}</span>`).join('')}${Places.tokens(`cell:${c}`)}</div>`;
+    return `<div class="c${here ? ' here' : ''}" ${y.length || Places.tokens(`cell:${c}`) ? `data-space="land:${c}"` : ''} style="left:${(b + 1) * 33.33}%;top:${(a + 1) * 33.33}%">${here ? `<svg class="town" viewBox="0 0 64 64" aria-hidden="true">${Sprite.colony(home)}</svg>` : ''}${y.map((q) => `<span class="y">${icon(Places.ico(q.icon), 20)}${q.n}</span>`).join('')}${Places.tokens(`cell:${c}`)}</div>`;
   })).join('');
   return `<div class="home"><input class="cname" data-rename="${home.cell}" value="${colonyName(home)}" maxlength="24" spellcheck="false" title="${t('scenes.rename')}"${Sim.replay ? ' disabled' : ''}><div class="land"><canvas width="520" height="520" data-home="${home.cell}"></canvas>${cells}</div></div>`;
 }
