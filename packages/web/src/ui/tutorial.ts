@@ -28,10 +28,13 @@ function steps(): Step[] {
     { title: msg('tutorial.found_colony'), text: msg('tutorial.infantry_rides', { pawn: ic('pawn') }), done: (x) => x.colonies.some((c) => c.owner === 0) },
     { title: msg('tutorial.gather'), text: msg('tutorial.colony_works', { food: ic('food'), timber: ic('timber'), crops: ic('crops'), silver: ic('silver'), base: s.warehouse.base }), done: (x) => mine(x, 'produce') },
     { title: msg('tutorial.colony_europe'), text: msg('tutorial.round_buttons', { timber: ic('timber') }), hi: '.door' },
+    { title: msg('tutorial.sell'), text: msg('tutorial.sell_gold', { gold: ic('gold'), ship: ic('ship') }), hi: '#de' },
     { title: msg('tutorial.natives'), text: msg('tutorial.native_villages', { crosses: ic('crosses'), hostility: ic('hostility'), maxHostility: s.natives.maxHostility }) },
     { title: msg('tutorial.end_round'), text: msg('tutorial.done_want', { size: s.hand.size }), done: (x) => x.round >= 2, hi: '.acts .pass' },
     { title: msg('tutorial.king_s'), text: msg('tutorial.tax', { gold: ic('gold'), pay: s.tax.payBells ? t('tutorial.tax_pay', { n: s.tax.payBells, bells: ic('bells') }) : '', bells: s.tax.refuseBells ? t('tutorial.tax_bells', { n: s.tax.refuseBells, bells: ic('bells') }) : '', n: rr, king: ic('king') }), done: (x) => mine(x, 'tax'), hi: '.king' },
     { title: msg('guide.war_independence'), text: msg('tutorial.war', { who: t(solo ? 'tutorial.you_reach' : 'tutorial.someone_reaches'), n: s.war.bells, bells: ic('bells'), max: s.rounds.max, loyalist: solo || s.war.loyalistFrom > Sim.s.players.length ? '' : t('tutorial.loyalist'), king: ic('king'), whose: t(solo ? 'tutorial.your_colonies' : 'tutorial.their_colonies'), power: ic('power'), gold: `${s.war.mercenaryGold} ${ic('gold')}` }), hi: '.king' },
+    // The King's panel is opened once, so its place is known.
+    { title: msg('tutorial.royal_army'), text: msg('tutorial.royal_army_panel', { king: ic('king'), power: ic('power') }), done: () => U.king, hi: '.king' },
     { title: msg('tutorial.win'), text: msg('tutorial.score', { rule: t(solo ? 'tutorial.rule_solo' : 'tutorial.rule'), vp: ic('vp'), colony: sc.patriotColony, bell: sc.perBell, bpp: sc.bellsPerPoint, bells: ic('bells'), building: sc.building, fathers: sc.father, per: sc.goldPerPoint, gold: ic('gold'), cpp: sc.crossesPerPoint, crosses: ic('crosses'), agents: sc.agentsPerPoint, ally: solo || s.war.loyalistFrom > Sim.s.players.length ? '' : t('tutorial.ally', { n: sc.loyalistColony }) }), hi: '#court' },
     { title: msg('tutorial.over'), text: msg('tutorial.know_enough') },
   ];
@@ -74,8 +77,8 @@ function dodge() {
   const pl = Sim.s.players[0], ids = [pl.ship >= 0 ? 's0' : '', typeof pl.inf === 'number' ? 'i0' : ''].filter(Boolean);
   const near = ids.flatMap((id) => [...document.querySelectorAll(`[data-thing="${id}"]`)].map((t) => t.getBoundingClientRect()));
   const g = 24, hits = () => { const r = el.getBoundingClientRect(); return near.some((t) => t.right > r.left - g && t.left < r.right + g && t.bottom > r.top - g && t.top < r.bottom + g); };
-  // The actions' list holds the ship and the pawn as well, so it comes first.
-  if ($('fw').innerHTML) { el.classList.add('east'); return; }
+  // The actions' list holds the ship and the pawn as well, so it comes first; so does the King's panel, opened under the coach's corner.
+  if ($('fw').innerHTML || !$('king').hidden) { el.classList.add('east'); return; }
   if (!hits()) return;
   el.classList.toggle('east');
   // Covered on both sides: the usual place, on the left.

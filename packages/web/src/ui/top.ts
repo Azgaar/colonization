@@ -1,5 +1,5 @@
 /* The top line, the King's army box, the Governors sheet and the game menu. */
-import { hasLoyalist, militiaNow } from '@col/engine';
+import { hasLoyalist, warForces } from '@col/engine';
 import { $, cap, D, me, P, t } from '../data.ts';
 import type { Entry } from '../sim.ts';
 import { icon } from '../icons.ts';
@@ -12,13 +12,27 @@ import { named } from './score.ts';
 import { dial } from './kit.ts';
 import { face } from './toasts.ts';
 import { settings } from './settings.ts';
+/** The King's panel, short: the Royal Army (the barracks and the hostile natives), then you against the King in all, as the war would come now.
+ *  What your side is made of is one quiet line under it; what limits militia and mercenaries is in its tooltip. The loyalist, whom the King does not attack, sees the army only. */
+function army() {
+  const A = Places.army(), war = D.settings.war, mine = Places.homes(), rc = icon('redcoat', 16);
+  const row = (k: string, v: string | number, why = '', cls = '') => `<dt class="${cls}"${why ? ` title="${why}"` : ''}>${k}</dt><dd class="${cls}"${why ? ` title="${why}"` : ''}>${v}</dd>`;
+  const out = [row(t('top.barracks'), `${D.ref}${rc}`, t('top.barracks_why')),
+    row(t('top.war_parties'), `+${A.hostile}${rc}`, t(war.nativeWarPath ? 'top.war_parties_why' : 'top.hostile_why', { n: war.hostileFrom, k: war.hostileCubes }))];
+  if (A.loyal === me) return out.join('');
+  const f = warForces(Sim.s, me), held = mine.reduce((n, c) => n + c.defence, 0), king = mine.reduce((n, c) => n + (A.per[c.cell] || 0) * war.refStrength, 0);
+  const parts = [[f.agents, 'top.part_agents'], [f.militia.n, 'top.part_militia'], [f.mercenaries.n, 'top.part_mercenaries'], [f.braves * war.allyCubes, 'top.part_allies'], [held, 'top.part_colonies']] as const;
+  const why = [t(`top.militia_by_${f.militia.by}`), t(`top.mercenaries_by_${f.mercenaries.by}`, { n: war.mercenaryGold })].join(' ');
+  out.push(row(t('top.you_king'), `${f.total + held} / ${king}${icon('power', 15)}`, t('top.you_king_why'), 'sum'),
+    `<dd class="mnote" title="${why}">${parts.filter(([n]) => n).map(([n, k]) => `${t(k)} ${n}`).join(' + ') || t('top.part_none')}</dd>`);
+  return out.join('');
+}
 export function top() {
   const A = Places.army(), who = D.over ? null : Sim.busy ? D.turnOf : D.pending ? me : D.turnOf;
   $('date').innerHTML = `${dial(D.round)}<div><b>${D.year}</b></div><button class="king" data-king title="${t('ref')}">${icon('king', 30)}<span class="rl"><span>${t('top.tax_line')} <b>${D.tax}</b>${icon('gold', 17)}</span><span>${t('top.army_line')} <b>${A.ref}</b>${icon('redcoat', 22)}</span></span></button>`;
   $('purse').innerHTML = (['gold', 'bells', 'crosses'] as const).map((k) => `<span title="${t(k)}">${icon(k, 26)}${P[k]}</span>`).join('');
   $('court').innerHTML = D.players.map((p, i) => `<button class="${i === me ? 'me' : ''}${i === who ? ' now' : ''}" data-sheet title="${Places.plain(i)}. ${t('vp')}: ${p.score}${i === A.loyal ? `. ${t('top.likely_loyalist')}` : ''}">${Places.em(i, 38)}${i === A.loyal ? `<span class="loy">${icon('king', 11)}</span>` : ''}<b data-vp="${i}">${icon('vp', 17)}${p.score}</b></button>`).join('') + `<button class="gear" data-menu title="${t('title.options')}" aria-label="${t('title.options')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button>`;
-  const mine = Places.homes();
-  $('king').hidden = !U.king || S.war >= 0 || !!S.card; $('king').innerHTML = `<h3>${t('ref')}</h3><dl><dt>${t('top.barracks')}</dt><dd>${D.ref}${icon('redcoat', 16)}</dd><dt>${t(D.settings.war.nativeWarPath ? 'top.war_parties' : 'top.hostile_settlements')}</dt><dd>+${A.hostile}</dd><dt class="sum">${t('forecast')}</dt><dd class="sum">${A.pool}${icon('redcoat', 16)}</dd><dt>${t('top.patriot_colonies')}</dt><dd>${A.targets}</dd>${A.targets && !D.settings.war.nativeWarPath ? `<dt>${t('top.redcoats')}</dt><dd>${Math.floor(A.pool / A.targets)}–${Math.ceil(A.pool / A.targets)}${icon('redcoat', 16)}</dd>` : ''}${A.loyal === me ? '' : mine.map((c) => `<dt>${t('top.colony_attack')}</dt><dd>${(A.per[c.cell] || 0) * D.settings.war.refStrength} / ${c.defence}</dd>`).join('')}${A.loyal === me ? '' : `<dt title="${t('top.militia_why')}">${t('top.militia')}</dt><dd title="${t('top.militia_why')}">${militiaNow(Sim.s, me)}</dd>`}</dl><p>${t('loyalist')}: <b>${A.loyal === null ? t('none') : Places.name(A.loyal)}</b>${A.loyal === me ? ` (${t('you')})` : ''}. ${t('top.player_fewest')}</p>${hasLoyalist(Sim.s) ? `<p class="loyx">${t('top.loyalist_means', { loyal: D.settings.score.loyalistColony, patriot: D.settings.score.patriotColony, vp: icon('vp', 15) })}</p>` : ''}`;
+  $('king').hidden = !U.king || S.war >= 0 || !!S.card; $('king').innerHTML = `<h3>${t('top.estimate')}</h3><dl>${army()}</dl><p>${t('loyalist')}: <b>${A.loyal === null ? t('none') : Places.name(A.loyal)}</b>${A.loyal === me ? ` (${t('you')})` : ''}. ${t('top.player_fewest', { bells: icon('bells', 15) })}</p>${hasLoyalist(Sim.s) ? `<p class="loyx">${t('top.loyalist_means', { loyal: D.settings.score.loyalistColony, patriot: D.settings.score.patriotColony, vp: icon('vp', 15), bells: icon('bells', 15) })}</p>` : ''}`;
   $('vpbox').hidden = U.vp === null || S.war >= 0 || !!S.card; $('vpbox').classList.toggle('by-sheet', U.sheet); if (U.vp !== null) $('vpbox').innerHTML = points(U.vp);
   $('sheet').className = `sheet${U.sheet ? ' on' : ''}`;
   $('sheet').innerHTML = `<button class="x" data-sheet>${t('close')}</button><h2>${t('rivals')}</h2>${D.players.map((p, i) => `<div class="riv${i === me ? ' me' : ''}"><span>${Places.name(i)}${i === me ? ` <small>(${t('you')})</small>` : ''}<small class="two-l"><span title="${t('top.agents')}">${icon('population', 15)}${p.agents}</span> <span title="${t('gold')}">${icon('gold', 15)}${p.gold}</span> <span title="${t('buildings')}">${icon('colony', 15)}${p.buildings.length}</span> <span title="${t('fathers')}">${icon('fathers', 15)}${p.fathers.length}</span> <span title="${t('bells')}">${icon('bells', 15)}${p.bells}</span> <span title="${t('crosses')}">${icon('crosses', 15)}${p.crosses}</span></small></span><span class="v" data-vp="${i}" title="${t('vp')}">${icon('vp', 26)}${p.score}</span></div>`).join('')}${U.sheet && Dev.forecast ? foresight() : ''}${U.sheet ? chronicle() : ''}`;

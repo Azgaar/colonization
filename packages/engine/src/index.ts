@@ -13,7 +13,7 @@ export { viewFor, type View } from './view.ts';
 export { actionsFor, buildPrice, canOwnBuilding, refuseCubes, crossIncome, fatherLimit, foundCost, recruitCost, sellPrice, taxRate, year } from './turn.ts';
 export { attackOptions, buildingDefence, cardStrength, combatStrength, settlementDefence } from './combat.ts';
 export { buildingYield, cellYield, cellYields, docksYields, workableCells } from './production.ts';
-export { attacked, civilians, deployTargets, enemyCards, findLoyalist, warParties, hasLoyalist, isWarCard, loyalistColony, mercenaryMax, militiaCost, militiaMax, militiaNow, raidersBy, rebelOrder, scorePlayer, siegeStrength, WAR_CARDS, warStrength } from './war.ts';
+export { attacked, civilians, deployTargets, enemyCards, findLoyalist, warParties, hasLoyalist, isWarCard, loyalistColony, mercenaryMax, militiaCost, militiaMax, militiaNow, warForces, raidersBy, rebelOrder, scorePlayer, siegeStrength, WAR_CARDS, warStrength } from './war.ts';
 export * as map from './map.ts';
 export * as util from './util.ts';
 

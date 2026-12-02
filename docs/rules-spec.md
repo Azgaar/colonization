@@ -77,7 +77,7 @@ Resources, as cube colour (icon): food blue 🟦 (fish 🐟), timber brown 🟫 
 | M-2 | Cost to enter: ocean, grassland 1; forest, desert, tundra 2; mountains need at least 1 and use all that remain |
 | M-3 | Ships stay on water. The pawn stays on land unless aboard. One token per cell, except pawn aboard a ship |
 | M-4 | **[D]** The pawn may enter an own colony. No token may enter a settlement or a foreign colony |
-| M-5 | **Explore:** 1 point, reveals a closed fragment. From a fragment, the neighbours are those sharing a side or a corner **[D]** (`explore.diagonal`, DD-164). From the rings, any fragment touching the token's cell **[D]** |
+| M-5 | **Explore:** 1 point, reveals a closed fragment that touches the token's cell, by a side or a corner **[D]** (`explore.diagonal`: corners count; DD-182, was by fragments: DD-164). The same from the rings. Cards that reveal the fragments around a place (`revealAdjacent`) still go by fragments |
 | M-6 | On reveal: mark ruins and wrecks as unexplored; place settlements in reading order **[D]** per N-1 |
 | M-7 | **Load and unload:** 1 point per operation, any amount **[D]** `cargo.costPer = operation`. Goods move between hold and warehouse when the ship is on water next to an own colony |
 | M-8 | **Landing and boarding:** the pawn moves into the target cell and pays its cost, like any move: the land cell when landing, the ship's cell when boarding (DD-74) |

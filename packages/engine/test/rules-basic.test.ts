@@ -276,21 +276,26 @@ describe('Movement', () => {
     play(s, 'colonist', 'moveInfantry');
     expect([at(5, 6), at(5, 4), at(6, 5)].map((cell) => can(s, { c: 'step', cell }))).toEqual([true, false, false]);
   });
-  it('[M-5] exploring: neighbours from a fragment, corners too (DD-164), touching ones from the ring', () => {
+  it('[M-5] exploring: the closed fragments touching the cell of the token, corners too (DD-182); none from the middle of a fragment', () => {
     const s = game(1);
     s.revealed = s.revealed.map((_, i) => i === 5);
-    P(s).ship = at(6, 6);
+    P(s).ship = at(5, 7);
     turn(s, 0, 'colonist', 'colonist');
     play(s, 'colonist', 'moveShip');
-    expect(legal(s).filter((c) => c.c === 'explore').map((c) => c.frag)).toEqual([0, 1, 2, 4, 6, 8, 9, 10]);
+    expect(legal(s).filter((c) => c.c === 'explore').map((c) => c.frag)).toEqual([1, 2, 6]);
     act(s, { c: 'explore', frag: 6 });
     expect([s.revealed[6], s.move!.points]).toEqual([true, 4]);
+    expect(legal(s).filter((c) => c.c === 'explore').map((c) => c.frag)).toEqual([1, 2]);
+    expect(map.explorable(s, at(6, 6))).toEqual([]);
+    expect(map.explorable(s, at(5, 5))).toEqual([0, 1, 4]);
     s.revealed = s.revealed.map(() => false);
     expect(map.explorable(s, at(1, 4))).toEqual([0, 1]);
     expect(map.explorable(s, at(0, 4))).toEqual([]);
     const sides = game(1, defWith({ 'settings.explore.diagonal': false }));
     sides.revealed = sides.revealed.map((_, i) => i === 5);
-    expect(map.explorable(sides, at(6, 6))).toEqual([1, 4, 6, 9]);
+    expect(map.explorable(sides, at(5, 5))).toEqual([1, 4]);
+    // Cards that reveal around a place still go by fragments (Copy the charts).
+    expect(map.around(s, at(6, 6))).toEqual([0, 1, 2, 4, 6, 8, 9, 10]);
   });
   it('[M-6] revealing marks ruins and wrecks and places settlements in reading order', () => {
     const s = game(1);

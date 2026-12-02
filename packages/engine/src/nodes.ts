@@ -8,7 +8,7 @@ import {
   combinedHostility, commonAvailable, drawAgent, drawCard, fillSalon, isMilitary, reducePopulation, removeOne, retire, setHostility,
   takeCommon, takeFromPier, total, turnOrder, uniq,
 } from './util.ts';
-import { colonyProblem, colonyWater, distance, explorable, isOpen, nearestColony, reveal, shipInEurope, tokenAt } from './map.ts';
+import { around, colonyProblem, colonyWater, distance, isOpen, nearestColony, reveal, shipInEurope, tokenAt } from './map.ts';
 import { loseBuilding, pawnAboard, shipToEurope } from './combat.ts';
 import { tokenStops } from './moves.ts';
 import { addBuilding, canOwnBuilding, foundColony, gainFather, refreshPier, removeAgent } from './turn.ts';
@@ -173,7 +173,7 @@ const nodes: { [K in Node['n']]: Fn<K> } = {
     while (cards.length < n.look) { const c = drawPoi(s, deck); if (!c) break; cards.push(c); }
     if (cards.length) ask(s, { kind: 'guide', player: x.p, cards, deck, cell: x.cell });
   },
-  revealAdjacent(s, _, { p, cell }) { for (const f of explorable(s, cell ?? s.players[p].ship)) reveal(s, f, p); },
+  revealAdjacent(s, _, { p, cell }) { for (const f of around(s, cell ?? s.players[p].ship)) reveal(s, f, p); },
   discardCards(s, n, { p }) { push(s, { t: 'discardCards', p, n: n.amount }); },
   freeBasicBuilding(s, _, { p }) {
     push(s, { t: 'freeBuilding', p, options: Object.values(s.def.buildings).filter((b) => !b.improvement).map((b) => b.id) });

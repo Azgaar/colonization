@@ -88,3 +88,5 @@
 .prefs .player .ctl button { width:30px;height:30px;border-radius:50%;background:#ffffff17;display:grid;place-items:center }
 .prefs .player .ctl button:hover:not(:disabled) { background:#ffffff2b }
 .prefs .player .ctl button:disabled { opacity:.35;cursor:default }
+/* What limits the militia: a note under its row, across the panel. */
+.kingbox dd.mnote { grid-column:1/-1;text-align:left;font-weight:400;font-size:14px;line-height:1.25;opacity:.8;margin-top:-2px }

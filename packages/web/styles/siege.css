@@ -147,3 +147,5 @@ body:has(.step .siege) .hand { display:none }
 .warbox:has(.siege.front) { width:min(1240px,96vw) }
 .warbox .siege { width:auto;max-height:none;overflow:visible;padding:0;background:none;box-shadow:none }
 @media (max-width:760px) { .sduel { grid-template-columns:1fr } .smid { padding-top:0 } .mgrid { grid-template-columns:1fr } }
+/* The front lines: how placing goes, one colony a turn. */
+.siege.front > .mfhint { margin:-4px auto 12px;max-width:820px;text-align:center;font-size:15px;line-height:1.35;color:#ffffffcc }

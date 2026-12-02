@@ -21,6 +21,12 @@ function sections(): Section[] {
       ...(s.score.destroyedScoresZero ? [msg('guide.destroyed_zero', { vp: ic('vp') })] : []),
       msg('guide.war_prepare', { bells: ic('bells'), mercenaryGold: s.war.mercenaryGold, gold: ic('gold') }),
     ] },
+    // The signs come early: every section after reads in them.
+    { id: 'icons', title: msg('guide.icons'), items: [
+      msg('guide.food_timber', { food: ic('food'), timber: ic('timber'), crops: ic('crops'), goods: ic('goods'), silver: ic('silver') }),
+      msg('guide.gold_bells', { gold: ic('gold'), bells: ic('bells'), crosses: ic('crosses'), redcoat: ic('king'), vp: ic('vp') }),
+      msg('guide.ship_infantry', { ship: ic('ship'), pawn: ic('pawn'), hostility: ic('hostility') }),
+    ] },
     { id: 'round', title: msg('guide.round'), items: [
       msg('guide.draw_up', { size: s.hand.size }),
       msg('guide.turn_player'),
@@ -78,16 +84,13 @@ function sections(): Section[] {
         : msg('guide.governor_fewest2'),
       msg('guide.king_s', { refStrength: s.war.refStrength }),
       msg('guide.patriots_defend', { bells: ic('bells'), mercenaryGold: s.war.mercenaryGold, gold: ic('gold'), allyCubes: s.war.allyCubes }),
+      msg('guide.place_turns'),
+      msg('guide.king_panel', { king: ic('king'), power: ic('power') }),
     ] },
     { id: 'score', title: msg('guide.scoring'), items: [
       msg('guide.patriot_per', { patriotColony: s.score.patriotColony, vp: ic('vp'), perBell: s.score.perBell, bellsPerPoint: s.score.bellsPerPoint, bells: ic('bells') }),
       msg('guide.everybody_1', { vp: ic('vp'), agentsPerPoint: s.score.agentsPerPoint, goldPerPoint: s.score.goldPerPoint, gold: ic('gold'), crossesPerPoint: s.score.crossesPerPoint, crosses: ic('crosses'), building: s.score.building, fathers: s.score.father }),
       msg('guide.ties_go'),
-    ] },
-    { id: 'icons', title: msg('guide.icons'), items: [
-      msg('guide.food_timber', { food: ic('food'), timber: ic('timber'), crops: ic('crops'), goods: ic('goods'), silver: ic('silver') }),
-      msg('guide.gold_bells', { gold: ic('gold'), bells: ic('bells'), crosses: ic('crosses'), redcoat: ic('king'), vp: ic('vp') }),
-      msg('guide.ship_infantry', { ship: ic('ship'), pawn: ic('pawn'), hostility: ic('hostility') }),
     ] },
   ];
 }

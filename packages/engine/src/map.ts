@@ -59,20 +59,26 @@ export function enterCost(s: State, c: number, left: number): number | null {
   return mv <= left ? mv : null;
 }
 
-/** Closed fragments a token on this cell may reveal. */
+/** Closed fragments a token on this cell may reveal (M-5): those with a cell next to it, corners too unless `explore.diagonal` is off. */
 export function explorable(s: State, c: number): number[] {
-  const out = new Set<number>();
-  const size = s.def.settings.map.size, f = s.map.frag[c];
-  if (f < 0) { for (const x of nb(s, c)) { const g = s.map.frag[x]; if (g >= 0 && !s.revealed[g]) out.add(g); } }
-  else {
-    const r = Math.floor(f / size), k = f % size;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-      if ((!a && !b) || (a && b && !s.def.settings.explore.diagonal)) continue;
-      const x = r + a, y = k + b;
-      if (x >= 0 && y >= 0 && x < size && y < size && !s.revealed[x * size + y]) out.add(x * size + y);
-    }
+  const out = new Set<number>(), w = s.map.width, corners = s.def.settings.explore.diagonal;
+  for (const x of nb(s, c)) {
+    const g = s.map.frag[x];
+    if (g >= 0 && !s.revealed[g] && (corners || x % w === c % w || Math.floor(x / w) === Math.floor(c / w))) out.add(g);
   }
   return [...out].sort((a, b) => a - b);
+}
+/** Closed fragments beside the one this cell is in, corners too unless `explore.diagonal` is off; from the rings, those the cell touches. For cards that reveal around a place. */
+export function around(s: State, c: number): number[] {
+  const size = s.def.settings.map.size, f = s.map.frag[c];
+  if (f < 0) return explorable(s, c);
+  const out: number[] = [], r = Math.floor(f / size), k = f % size;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    if ((!a && !b) || (a && b && !s.def.settings.explore.diagonal)) continue;
+    const x = r + a, y = k + b;
+    if (x >= 0 && y >= 0 && x < size && y < size && !s.revealed[x * size + y]) out.push(x * size + y);
+  }
+  return out;
 }
 
 export function fragCells(s: State, f: number): number[] {

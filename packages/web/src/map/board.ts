@@ -133,7 +133,7 @@ function overview(sp: Spaces, at: Put, near: (c: number) => boolean) {
     if (p.ship >= 0) {
       const s = sp[`cell:${p.ship}`], hit = s?.attack && !mine, k = ships.get(p.ship) ?? 0, d = k * 12; ships.set(p.ship, k + 1);
       put(`s${i}`, p.ship, 32 + d, 32 + d, (x, y) => (hit ? halo(x + 32, y + 32, 16) : '') + dot(x + 32 + d, y + 32 + d, 16, p.color, SHAPES.ship!) + (p.damage ? `<text x="${x + 46 + d}" y="${y + 24 + d}" font-size="15" font-weight="800" fill="#ff6a52" stroke="#1c2a2a" stroke-width="3" paint-order="stroke">−${p.damage}</text>` : '') + (hit ? pill(x + 32, y + 62, pick(ACT.attack)) : ''), 5);
-      if (near(p.ship) && !hit) put(`hs${i}`, p.ship, 32, 32, (x, y) => cargoPlate(i, x + 32, y + 50), 3000);
+      if (near(p.ship) && !hit && !(S.card && mine)) put(`hs${i}`, p.ship, 32, 32, (x, y) => cargoPlate(i, x + 32, y + 50), 3000);
     }
     // Infantry in a colony sits on the corner of its square.
     if (typeof p.inf === 'number') { const c = colonyAt(p.inf), s = sp[`cell:${p.inf}`], hit = s?.attack && !mine && !c, a = c ? 10 : 32, b = c ? 54 : 32; put(`i${i}`, p.inf, 32, 32, (x, y) => (hit ? halo(x + a, y + b, 12) : '') + dot(x + a, y + b, 12, p.color, SHAPES.pawn!) + (hit ? pill(x + 32, y + 60, pick(ACT.attack)) : ''), 6); }
@@ -200,7 +200,8 @@ function things(sp: Spaces) {
   for (const c of D.colonies) { const s = sp[`cell:${c.cell}`]; put(`c${c.cell}`, c.cell, 32, 56, (x, y) => (s?.attack ? glow(x + 32, y + 50) : '') + SVG(x - 2, y - 6, 68, Sprite.colony(c)) + (warPlate(c, 0, 0) ? '' : roundel(x + 20, y + 52, c.owner, 24)) + (s?.attack ? pill(x + 32, y - 12, pick(ACT.attack)) : '')); /* In the war its plate stands over the soldiers around it. */ if (warPlate(c, 0, 0)) put(`w${c.cell}`, c.cell, 32, 56, (x, y) => warPlate(c, x, y)!, 2500, true); if (near(c.cell) && !warPlate(c, 0, 0)) put(`h${c.cell}`, c.cell, 32, 56, (x, y) => colonyPlate(c, x + 32, y + 57), 3000); }
   D.players.forEach((p, i) => {
     const mine = i === me;
-    if (p.ship >= 0) { const s = sp[`cell:${p.ship}`], hit = s?.attack && !mine; put(`s${i}`, p.ship, 32, 54, (x, y) => (hit ? glow(x + 32, y + 52) : mine ? own(x + 32, y + 54, 30, moving === 'ship') : '') + SVG(x, y - 3, 64, Sprite.ship(i)) + (p.damage ? `<text x="${x + 10}" y="${y + 14}" font-size="17" font-weight="800" fill="#ff6a52" stroke="#1c2a2a" stroke-width="3" paint-order="stroke">−${p.damage}</text>` : '') + (hit ? pill(x + 32, y + 66, pick(ACT.attack)) : '')); if (near(p.ship) && !hit) put(`hs${i}`, p.ship, 32, 54, (x, y) => cargoPlate(i, x + 32, y + 58), 3000); }
+    if (p.ship >= 0) { const s = sp[`cell:${p.ship}`], hit = s?.attack && !mine; put(`s${i}`, p.ship, 32, 54, (x, y) => (hit ? glow(x + 32, y + 52) : mine ? own(x + 32, y + 54, 30, moving === 'ship') : '') + SVG(x, y - 3, 64, Sprite.ship(i)) + (p.damage ? `<text x="${x + 10}" y="${y + 14}" font-size="17" font-weight="800" fill="#ff6a52" stroke="#1c2a2a" stroke-width="3" paint-order="stroke">−${p.damage}</text>` : '') + (hit ? pill(x + 32, y + 66, pick(ACT.attack)) : '')); if (near(p.ship) && !hit && !(S.card && mine)) put(`hs${i}`, p.ship, 32, 54, (x, y) => cargoPlate(i, x + 32, y + 58), 3000); }
+    // With an agent in hand the player's own ship shows no cargo plate under the pointer: it would cover the move chip.
     // Infantry is drawn a little smaller than its 64-unit picture, with its feet where they were.
     if (typeof p.inf === 'number') { const c = colonyAt(p.inf), s = sp[`cell:${p.inf}`], hit = s?.attack && !mine && !c; put(`i${i}`, p.inf, c ? 6 : 32, 58, (x, y) => (hit ? glow(x + 32, y + 54) : mine ? own(x + (c ? 6 : 32), y + (c ? 52 : 57), c ? 14 : 16, moving === 'infantry') : '') + SVG(x + (c ? -18 : 5), y + 9, c ? 48 : 54, Sprite.infantry(i)) + (hit ? pill(x + 32, y + 68, pick(ACT.attack)) : ''), 2); }
   });
@@ -211,7 +212,8 @@ function things(sp: Spaces) {
   }
   if (lift) for (const [id, s] of Object.entries(sp)) {
     const c = +id.slice(5);
-    if (s.gather) { const best = s.gather, dy = tokenAt(c) || colonyAt(c) ? 14 : 34, w = best.length * 33; put(`g${c}`, c, 32, dy, (x, y) => `<rect x="${x + 32 - w / 2}" y="${y + dy - 13}" width="${w}" height="27" rx="13.500" fill="${S.over === id ? '#fff08a' : '#f7f1e1'}"/>${best.map((b, i) => `<svg x="${x + 36 - w / 2 + i * 33}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24">${SHAPES[Places.ico(b.icon)]}</svg><text x="${x + 55 - w / 2 + i * 33}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${b.n}</text>`).join('')}`, 2000); }
+    // What a cell gives to gather: a chip for each good, side by side, each a button of its own (`gc:`); the one under the pointer is lit.
+    if (s.gather) { const best = s.gather, dy = tokenAt(c) || colonyAt(c) ? 14 : 34, cw = 38, gap = 3, w = best.length * cw + (best.length - 1) * gap; put(`g${c}`, c, 32, dy, (x, y) => best.map((b, i) => { const gid = `gc:${c}:${b.icon}`, x0 = x + 32 - w / 2 + i * (cw + gap); return `<g class="gchip" data-space="${gid}"><rect x="${x0}" y="${y + dy - 13}" width="${cw}" height="27" rx="13.500" fill="${S.over === gid ? '#fff08a' : '#f7f1e1'}"/><svg x="${x0 + 4}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24">${SHAPES[Places.ico(b.icon)]}</svg><text x="${x0 + 23}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${b.n}</text></g>`; }).join(''), 2000); }
     else if (s.found) put(`g${c}`, c, 32, 14, (x, y) => pill(x + 32, y + 6, t('act.found')), 2000);
     // The ship and the pawn carry a move chip, with the agent's points, until one is picked: then its ways are the chips.
     if (s.own && !S.actor) { const n = Places.points(S.card!), dy = 66; put(`m${c}${s.own}`, c, 32, dy, (x, y) => `<rect x="${x + 32 - 24}" y="${y + dy - 13}" width="48" height="27" rx="13.500" fill="${S.over === id ? '#fff08a' : '#f7f1e1'}"/><svg x="${x + 32 - 19}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24" color="#1c2a2a">${SHAPES.move}</svg><text x="${x + 32 + 1}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${n}</text>`, 2000); }
@@ -224,9 +226,9 @@ function things(sp: Spaces) {
 }
 /** A thin pale outline, so that a bare pictogram reads on water and on land alike. */
 /** Where a colony can be founded: a stake in the ground with a waving swallowtail pennant in the player's colour, its shadow at the foot. */
-const siteFlag = (x: number, y: number) => {
+const siteFlag = (x: number, y: number, faint = false) => {
   const c = D.players[me]?.color ?? '#c9a43a';
-  return `<g class="site" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><ellipse cx="0" cy="12" rx="5" ry="1.800" fill="#0005"/>`
+  return `<g class="site${faint ? ' far' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><ellipse cx="0" cy="12" rx="5" ry="1.800" fill="#0005"/>`
     + `<path d="M0 12V-10" stroke="#2b1a0c" stroke-width="2.400" stroke-linecap="round"/><path d="M0 12V-10" stroke="#8a5a2b" stroke-width="1" stroke-linecap="round"/>`
     + `<path d="M1-9.500q4-2 7.500 0t7 0l-2.800 4.300 2.800 4.300q-3.500 2-7 0t-7.500 0Z" fill="${c}" stroke="#fff" stroke-width="1.100" stroke-linejoin="round"/>`
     + `<path d="M1-9.500q4-2 7.500 0t7 0l-2.800 4.300 2.800 4.300q-3.500 2-7 0t-7.500 0Z" fill="url(#billow)" opacity=".6"/>`
@@ -270,6 +272,16 @@ function place() {
 }
 /** Decisions answered by clicking a cell of the map. */
 export const PICK = new Set(['startCell', 'freeColony', 'colonyWater', 'refuge']);
+/** Every cell where the player could found a colony, wherever it is: worked out once for each moment of the game, as the sea passage is a search. */
+let allSites = { key: '', cells: [] as number[] };
+function everySite(): number[] {
+  const key = `${Sim.s.log.length}:${me}`;
+  if (allSites.key !== key) {
+    const can = P.inf !== 'europe' && D.colonies.filter((c) => c.owner === me).length < D.settings.colony.max;
+    allSites = { key, cells: can ? D.open.flatMap((o, c) => (o && !map.colonyProblem(Sim.s, c) ? [c] : [])) : [] };
+  }
+  return allSites.cells;
+}
 /* Where the ship (white, on water) and the infantry (warm, on land) can go, and the closed land to explore. */
 function reach() {
   const mv = D.pending?.kind === 'move' && !Sim.busy ? B.moving() : null;
@@ -288,20 +300,22 @@ function reach() {
   const over = S.over ?? '', h = over.startsWith('cell:') ? +over.slice(5) : null, way = h === null ? undefined : mv?.ways.get(h);
   const o: Partial<Opt>[] | null | undefined = h === null ? null : pick ? (pick.has(h) ? [{}] : null) : mv ? (way ? [{ path: way.path }] : closed.has(h) ? [{}] : null) : sp[over]?.options;
   const go = o?.find((q) => q.path?.length), inf = typeof P.inf === 'number' ? P.inf : P.ship, from = mv ? (mv.actor === 'ship' ? P.ship : inf) : go?.a === 'moveInfantry' ? inf : P.ship;
-  const sites = mv ? [...mv.ways].filter(([c, n]) => n.foot && !map.colonyProblem(Sim.s, c)).map(([c]) => c) : Object.entries(sp).filter(([id, s]) => id.startsWith('cell:') && s.site).map(([id]) => +id.slice(5)), flag = (c: number) => { const [x, y] = at(c), [a, b2] = B.stage.point(x + 50, y + 16); return siteFlag(a, b2); };
+  const sites = mv ? [...mv.ways].filter(([c, n]) => n.foot && !map.colonyProblem(Sim.s, c)).map(([c]) => c) : Object.entries(sp).filter(([id, s]) => id.startsWith('cell:') && s.site).map(([id]) => +id.slice(5)), flag = (c: number, faint = false) => { const [x, y] = at(c), [a, b2] = B.stage.point(x + 50, y + 16); return siteFlag(a, b2, faint); };
   // The closed land to explore is marked over the clouds, a tile at a time, each with a spyglass; the tile under the pointer is lit whole.
   const tile = h !== null && closed.has(h) ? D.frag[h] : null, hit = o?.length && h !== null && tile === null && !sp[over]?.own ? `<path class="aim" d="${quad(h, 4)}"/>` : '', up = h !== null && !D.open[h];
   const tiles = (mv?.frags ?? [...new Set([...closed].map((c) => D.frag[c]))]).map((f) => { const cells = new Set<number>(); D.frag.forEach((x, c) => { if (x === f) cells.add(c); }); return { f, cells }; });
   const glass = ({ f, cells }: { f: number; cells: Set<number> }) => { let sx = 0, sy = 0; for (const c of cells) { const [x, y] = at(c); sx += x + 32; sy += y + 32; } const [a, b] = B.stage.point(sx / cells.size, sy / cells.size), on = f === tile, r = on ? 17 : 14, k = D.settings.move.explore;
-    // The tile under the pointer: what exploring it costs on the spyglass, and what it does under it.
-    return `<g class="glass${on ? ' on' : ''}" transform="translate(${a.toFixed(1)} ${b.toFixed(1)})"><circle r="${r}"/><svg x="${-r * 0.6}" y="${-r * 0.6}" width="${r * 1.2}" height="${r * 1.2}" viewBox="0 0 24 24">${SHAPES.explore}</svg>${on ? `<g class="due" transform="translate(${r * 0.78} ${-r * 0.78})"><circle r="8.500"/><text y="3.800">${k}</text></g>${tag(t('board.explore'), r + 13)}` : ''}</g>`; };
+    // Each spyglass is a button named Explore; on the tile under the pointer it also shows what exploring costs.
+    return `<g class="glass${on ? ' on' : ''}" transform="translate(${a.toFixed(1)} ${b.toFixed(1)})"><circle r="${r}"/><svg x="${-r * 0.6}" y="${-r * 0.6}" width="${r * 1.2}" height="${r * 1.2}" viewBox="0 0 24 24">${SHAPES.explore}</svg>${on ? `<g class="due" transform="translate(${r * 0.78} ${-r * 0.78})"><circle r="8.500"/><text y="3.800">${k}</text></g>` : ''}${tag(t('board.explore'), r + 13)}</g>`; };
   above.innerHTML = tiles.map(({ f, cells }) => area(cells, f === tile ? 'closed on' : 'closed')).join('') + tiles.map(glass).join('') + (up ? hit : '');
   // The way: a line from the piece to the cell, with each step's points on the cells it passes; on the cell it ends, what it costs in all and the points left after.
   const w = mv ? way : go ? Places.wayOf(go as Opt) : undefined, line = go?.path ? [from, ...go.path].map((c: number) => { const [x, y] = at(c); return pt(x + 32, y + 32); }) : null;
   const end = line && w ? `<g class="goal" transform="translate(${line[line.length - 1]})"><circle r="13"/><text y="5">${w.costs.reduce((n, k) => n + k, 0)}</text>${rest(w.left, 26)}</g>` : '';
-  // Over a tile to explore, the part of the map the piece stands in is outlined, as that is what the tile must border (rule M-5); from Europe, the piece's own cell.
-  const at0 = mv ? (mv.actor === 'ship' ? P.ship : P.inf) : null, own = tile !== null && typeof at0 === 'number' ? (D.frag[at0]! >= 0 ? new Set(D.frag.flatMap((x, c) => (x === D.frag[at0] ? [c] : []))) : new Set([at0])) : null;
-  paths.innerHTML = area(sea, 'sea') + area(foot, 'foot') + (own ? area(own, 'home') : '') + (up ? '' : hit) + sites.map(flag).join('') + (line ? `<polyline points="${line.join(',')}" class="way-under"/><polyline points="${line.join(',')}" class="way"/>` : '') + cost(w) + end;
+  // Where the ship starts: the cell under the pointer is lit and named.
+  const start = pick && h !== null && pick.has(h) && Sim.kind() === 'startCell' ? (() => { const [x, y] = at(h), [a, b2] = B.stage.point(x + 32, y + 32); return `<path class="aim start" d="${quad(h, 2)}"/><g transform="translate(${a.toFixed(1)} ${b2.toFixed(1)})">${tag(t('board.start_here'), 0)}</g>`; })() : '';
+  // In any move, or with a piece picked to move, every place for a colony is flagged: those this move reaches bright, the rest faint.
+  const near = new Set(sites), far = mv || S.actor ? everySite().filter((c) => !near.has(c)) : [];
+  paths.innerHTML = area(sea, 'sea') + area(foot, 'foot') +(start || (up ? '' : hit)) + far.map((c) => flag(c, true)).join('') + sites.map((c) => flag(c)).join('') + (line ? `<polyline points="${line.join(',')}" class="way-under"/><polyline points="${line.join(',')}" class="way"/>` : '') + cost(w) + end;
 }
 /* What the way costs: each step's points in a small circle in the middle of the cell it passes; the cell it ends on shows the whole cost instead. */
 function cost(w: Way | undefined) {

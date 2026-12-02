@@ -128,11 +128,19 @@ export const militiaCost = (s: State, p: number, n: number) => Math.ceil(Math.ma
 export function militiaMax(s: State, p: number): number {
   return Math.min(s.war!.supply.militia, civilians(s, p).length, freeSwaps(s, p) + s.players[p].bells * perBell(s, p));
 }
-/** Before the war: the militia a player could call if it began now, from their agents without 🗡️ and their bells (the box's own limit counted, not what others take from it). */
-export function militiaNow(s: State, p: number): number {
-  if (s.war) return militiaMax(s, p);
-  const civil = collection(s.players[p]).filter((c) => !isWarCard(c) && !isMilitary(s, c)).length;
-  return Math.min(s.def.settings.war.militiaCards, civil, freeSwaps(s, p) + s.players[p].bells * perBell(s, p));
+/** The militia a player could call if the war began now (the box's own limit counted, not what others take from it), and what limits it:
+ *  their agents without 🗡️ (one militia takes the place of each), their bells, or the militia cards in the box. */
+export function militiaNow(s: State, p: number): { n: number; by: 'agents' | 'bells' | 'box' } {
+  const civil = (s.war ? civilians(s, p) : collection(s.players[p]).filter((c) => !isWarCard(c) && !isMilitary(s, c))).length;
+  const bells = freeSwaps(s, p) + s.players[p].bells * perBell(s, p), box = s.war ? s.war.supply.militia : s.def.settings.war.militiaCards, n = Math.min(box, civil, bells);
+  return { n, by: n === civil ? 'agents' : n === bells ? 'bells' : 'box' };
+}
+/** A patriot's forces if the war began now (W-6): the strength of their agents with 🗡️, the militia and mercenaries they could raise and what limits each, and their allied Braves. */
+export function warForces(s: State, p: number) {
+  const pl = s.players[p], set = s.def.settings.war, agents = collection(pl).filter((c) => isMilitary(s, c)).reduce((n, c) => n + warStrength(s, c, -1), 0);
+  const box = s.war ? s.war.supply.mercenary : set.mercenaryCards, byGold = Math.floor(pl.gold / set.mercenaryGold);
+  const militia = militiaNow(s, p), mercenaries = { n: Math.min(box, byGold), by: byGold <= box ? 'gold' as const : 'box' as const }, braves = count(s.settlements, (x) => x.alive && x.ally === p);
+  return { agents, militia, mercenaries, braves, total: agents + militia.n + mercenaries.n + braves * set.allyCubes };
 }
 task('askMilitia', (s, t) => { if (militiaMax(s, t.p as number) > 0) ask(s, { kind: 'militia', player: t.p as number }); });
 decision('militia', {

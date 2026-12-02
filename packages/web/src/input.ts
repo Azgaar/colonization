@@ -19,7 +19,9 @@ let press: { card: string; x: number; y: number; on: boolean } | null = null, gh
 const find = (x: number, y: number): string | null => { for (const e of document.elementsFromPoint(x, y)) { const s = e.closest<HTMLElement>('[data-space]'); if (s) return s.dataset.space!; if (e.closest('.map-stage')) { const c = Board.stage.cell(x, y); return c === null ? null : `cell:${c}`; } if (e.closest('[data-solid]')) return null; } return null; };
 export const bub = () => { let b = document.querySelector<HTMLElement>('.kb'); if (!b) { b = document.createElement('div'); b.className = 'kb'; document.body.append(b); } return b; };
 function hover(x: number, y: number) {
-  const id = find(x, y);
+  // Choosing a cell (where the ship starts): the pointer near one lights the cell a click there would take.
+  let id = find(x, y);
+  if (PICK.has(Sim.kind() ?? '') && !S.card && (id === null || id.startsWith('cell:')) && !Sim.legal().some((o) => `cell:${o.cell}` === id)) { const o = nearest(x, y); id = o ? `cell:${o.cell}` : null; }
   if (id !== S.over) { document.querySelectorAll('.over').forEach((e) => e.classList.remove('over')); S.over = id; if (id && !id.startsWith('cell:')) document.querySelector(`[data-space="${id}"]`)?.classList.add('over'); fanTip(id ? document.querySelector(`.fan [data-space="${id}"]`) : null); Board.draw(); }
   const b = bub(), s = id && S.card ? Places.spaces(S.card)[id] : null, show = () => { b.hidden = false; b.style.left = `${Math.min(innerWidth - 120, Math.max(120, x))}px`; b.style.top = `${Math.max(b.offsetHeight + 6, y - 46)}px`; };
   // In a move, the bubble says what the cell would do and the points it costs of those left.
@@ -95,10 +97,10 @@ let armed = false;
 const arm = () => { if (!armed) { armed = true; history.pushState({ back: 1 }, ''); } };
 addEventListener('pointerdown', arm, true);
 addEventListener('popstate', () => { armed = false; if (U.title === 'main') { history.back(); return; } document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); arm(); });
-/** The nearest cell the engine takes, within reach of a finger, for a tap that missed the narrow ones (the edge of the map at the start). */
+/** The nearest cell the engine takes, within a cell and a half, for a click or tap that missed the narrow ones (the edge of the map at the start). */
 function nearest(x: number, y: number) {
   let best: { o: ReturnType<typeof Sim.legal>[number]; d: number } | null = null;
-  for (const o of Sim.legal()) { if (typeof o.cell !== 'number') continue; const [a, b] = at(o.cell), [px, py, k] = Board.stage.point(a + CELL / 2, b + CELL / 2), d = Math.hypot(px - x, py - y); if (d < Math.max(28, k * CELL) && (!best || d < best.d)) best = { o, d }; }
+  for (const o of Sim.legal()) { if (typeof o.cell !== 'number') continue; const [a, b] = at(o.cell), [px, py, k] = Board.stage.point(a + CELL / 2, b + CELL / 2), d = Math.hypot(px - x, py - y); if (d < Math.max(28, k * CELL * 1.6) && (!best || d < best.d)) best = { o, d }; }
   return best?.o;
 }
 /* ---- clicks ---- */

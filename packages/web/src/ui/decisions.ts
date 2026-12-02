@@ -129,7 +129,9 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
     const bts = d.siege !== undefined ? btn(t('decisions.done_placing'), choice({ c: 'done' }), 'go') : btn(t('decisions.pass_war'), choice({ c: 'pass' }));
     // The King's tactic changes this war: it is told under the colonies, where the cards go.
     const tac = `<p class="stac">${icon('king', 16)}<b>${pick(D.names.tactics[w.tactic])}.</b> ${Texts.tactic(w.tactic)}</p>`;
-    return { big: true, html: `<div class="siege front"><h2>${t('war.front')}</h2>${frontLines(w.sieges, (i) => { const c = place(i); return c ? choice(c) : null; }, false)}${tac}<div class="shand">${hand}</div><div class="bts">${bts}</div></div>` };
+    // One colony a turn (W-7): said before it is chosen, and which one it is after.
+    const at = d.siege === undefined ? null : w.sieges[d.siege as number], hint = at ? t('war.place_here', { x: colonyName(at) }) : t('war.place_pick');
+    return { big: true, html: `<div class="siege front"><h2>${t('war.front')}</h2><p class="mfhint">${hint}</p>${frontLines(w.sieges, (i) => { const c = place(i); return c ? choice(c) : null; }, false)}${tac}<div class="shand">${hand}</div><div class="bts">${bts}</div></div>` };
   },
   militia(d, legal) { return muster('militia', legal); },
   mercenaries(d, legal) { return muster('mercenaries', legal); },

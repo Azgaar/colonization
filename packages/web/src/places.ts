@@ -101,7 +101,8 @@ function work(card: string): Spaces {
       const o = has('produce').find((q) => q.icon === y.icon && n(q) === y.n);
       if (o && o.cell !== y.cell && !by.get(y.cell)?.some((q) => q.icon === y.icon)) by.set(y.cell, [...(by.get(y.cell) ?? []), { ...o, n: y.n }]);
     }
-    for (const [c, l] of by) { l.sort((a, b) => b.n - a.n); if (!S.actor) cell(c, { options: l, gather: l }); }
+    // On the map each good of a cell is a chip of its own (`gc:`), clicked to gather it, and the cell is no place to click; the colony's picture of its land keeps one place a cell (`land:`).
+    for (const [c, l] of by) { l.sort((a, b) => b.n - a.n); if (!S.actor) { cell(c, { gather: l }); out[`land:${c}`] = { options: l, cell: c }; for (const o of l) out[`gc:${c}:${o.icon}`] = { options: [o], cell: c }; } }
     // The panel's Gather rows: each good once, where it gives the most.
     const best = new Map<string, Opt>();
     for (const l of by.values()) for (const o of l) { const b = best.get(o.icon); if (!b || o.n > b.n) best.set(o.icon, o); }
@@ -121,26 +122,29 @@ function work(card: string): Spaces {
   for (const o of has('attack')) { const id = `tk:attack:${o.cell}`; out[id] = { options: [...(out[id]?.options ?? []), o], cell: o.cell }; }
   out.found = has('found').length && typeof P.inf === 'number' ? { options: has('found'), cell: P.inf } : { why: only ? gathers : why('found', t('why')) };
   // Moving: the ship or the pawn is picked first (on the map or in the Tokens rows), and only then are its ways offered; picking binds nothing.
-  // A click on the picked piece puts it down again; starting the move where the piece stands (to load, unload or explore) is in the Tokens rows.
+  // A click on the picked piece puts it down again; starting the move where the piece stands (to load or unload) is in the Tokens rows.
   const pickIt = (k: 'ship' | 'infantry'): Opt => ({ c: 'actor', card, a: 'select', actor: k });
-  // The clouds the picked piece can reach: a click on them moves it to the cell beside them that leaves the most points, and explores them.
+  // The clouds a piece touches where it stands (M-5) carry Explore: a click starts its move there and explores them. With no piece picked, both pieces offer theirs, the ship first.
+  const tiles = new Map<number, Opt>();
   const clouds = (a: string, token: 'ship' | 'infantry', from: number) => {
-    const k = D.settings.move.explore, best = new Map<number, { cell: number; path: number[]; left: number }>();
-    const near = (c: number, path: number[], left: number) => { if (left >= k) for (const f of map.explorable(Sim.s, c)) { const b = best.get(f); if (!b || left > b.left) best.set(f, { cell: c, path, left }); } };
-    near(from, [], points(card));
-    for (const [c, n] of ways(token, points(card))) if (token === 'infantry' || !n.foot) near(c, n.path, n.left);
-    for (const [f, b] of best) D.frag.forEach((x, c) => { if (x === f && !D.open[c]) cell(c, { options: [play(a, { cell: b.cell, path: b.path, frag: f })] }); });
+    if ((S.actor && S.actor !== token) || points(card) < D.settings.move.explore) return;
+    for (const f of map.explorable(Sim.s, from)) if (!tiles.has(f)) { const o = play(a, { cell: from, path: [], frag: f }); tiles.set(f, o); D.frag.forEach((x, c) => { if (x === f && !D.open[c]) cell(c, { options: [o] }); }); }
   };
   if (has('moveShip').length) {
     if (S.actor === 'ship') for (const [c, n] of ways('ship', points(card))) cell(c, { options: [play('moveShip', { cell: c, path: n.path, foot: n.foot })], sea: !n.foot, foot: n.foot, site: n.foot && !map.colonyProblem(Sim.s, c) });
     if (P.ship >= 0) { cell(P.ship, { own: 'ship', options: [pickIt('ship')] }); out['mv:ship'] = { options: [pickIt('ship')] }; }
-    if (S.actor === 'ship' && P.ship >= 0) { out['mv:here'] = { options: [play('moveShip', { cell: P.ship, path: [] })] }; clouds('moveShip', 'ship', P.ship); }
+    if (S.actor === 'ship' && P.ship >= 0) out['mv:here'] = { options: [play('moveShip', { cell: P.ship, path: [] })] };
+    if (P.ship >= 0) clouds('moveShip', 'ship', P.ship);
   } else out['mv:ship'] = { why: only ? gathers : why('moveShip', t('why')) };
   if (has('moveInfantry').length && typeof P.inf === 'number') {
     if (S.actor === 'infantry') for (const [c, n] of ways('infantry', points(card))) cell(c, { options: [play('moveInfantry', { cell: c, path: n.path, foot: true })], foot: true, site: !map.colonyProblem(Sim.s, c) });
     cell(P.inf, { own: 'infantry', options: [pickIt('infantry')] }); out['mv:infantry'] = { options: [pickIt('infantry')] };
-    if (S.actor === 'infantry') { out['mv:here'] = { options: [play('moveInfantry', { cell: P.inf, path: [] })] }; clouds('moveInfantry', 'infantry', P.inf); }
+    if (S.actor === 'infantry') out['mv:here'] = { options: [play('moveInfantry', { cell: P.inf, path: [] })] };
+    clouds('moveInfantry', 'infantry', P.inf);
   } else out['mv:infantry'] = { why: only ? gathers : P.inf === 'ship' ? t('places.pawn_aboard') : why('moveInfantry', t('why')) };
+  // The Tokens row Explore, there while a piece touches clouds: the only tile is explored at once; with several, the move starts where the piece stands and the clouds are clicked.
+  const first = [...tiles.values()][0];
+  if (first) out['mv:explore'] = { options: [tiles.size === 1 ? first : play(first.a, { cell: first.cell, path: [] })], cell: first.cell };
   // The hand and the piles.
   out.deck = has('supply').length ? { options: has('supply') } : { why: only ? gathers : why('supply', t('places.needs_1')), need: !only && P.wh.food < 1 ? [[1, 'food']] : null };
   if (has('smuggle').length) out.smuggle = { options: has('smuggle') };
