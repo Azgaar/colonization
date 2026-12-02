@@ -952,9 +952,14 @@
   .step.bar .ttl {
     font-size: 16px;
   }
-  .step.bar .tip {
+  .step.bar .tip,
+  .step.bar:has(> .go) > .tip {
     font-size: 13.5px;
     flex: 1 1 150px;
+    overflow: visible;
+  }
+  .step.bar:has(> .go) {
+    width: auto;
   }
   .step .whos {
     margin-left: 0;
@@ -1350,6 +1355,9 @@
     right: max(6px, env(safe-area-inset-right));
     transform: none;
     max-width: none;
+  }
+  .step.bar:has(> .go) {
+    width: auto;
   }
   .epic {
     max-height: none;

@@ -50,8 +50,8 @@ const fought = (e: Entry) => {
   return stage(fight(e.target, e.cell, e.defender), left, my.map((k) => card(k, { w: 62, power: power(mine, k) })).join(''), center, right, their.map((k, i) => (i < seen ? card(k, { w: 62, power: power(theirs, k) }) : flip(foe, k, 62, power(theirs, k), 'turn', i - seen))).join(''));
 };
 export function results(l: Entry[]): string {
-  // A raid at the end of the log may still wait for the player's choice: what it takes is told once chosen.
-  const open = Sim.s.pending?.kind === 'raid' && l.at(-1) === Sim.s.log.at(-1);
+  // A raid at the end of the log may still wait for the player's choice, then for the goods paid one by one: what it takes is told once paid.
+  const k = Sim.s.pending?.kind, open = (k === 'raid' || k === 'payResource') && l.at(-1) === Sim.s.log.at(-1);
   const { by, ref, tribes: tr } = lines(l, open), tribes = tr.map(({ v, p, what, lost }) => `<li class="tr"><img class="chf" src="${art.tribe(v.tribe)}" alt=""><span><b>${pick(D.names.tribes[v.tribe])}</b> ${what} <b class="pl">${name(p)}</b>${lost ? `<span>${lost}</span>` : ''}</span></li>`);
   const rows = [...by].map(([p, xs]) => `<li><b class="pl">${name(p)}</b><span>${xs.join(', ')}</span></li>`).join('');
   return rows || tribes.length || ref ? `<ul class="who">${rows}${tribes.join('')}${ref ? `<li><span class="kg">${icon('king', 22)}</span><b>${t('ref')}</b><span>${Places.plus(ref, 'redcoat', 17)}</span></li>` : ''}</ul>` : '';

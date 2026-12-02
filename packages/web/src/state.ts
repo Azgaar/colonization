@@ -2,9 +2,9 @@
 
 export type Screen = 'map' | 'colony' | 'europe';
 /** The agent in hand and the one dragged, the place under the pointer, where a list of options is open (`pickAt`), the open screen, the clicked cell (`look`), the cell under the pointer (`hov`), the colony shown in the war (-1: none),
- *  the piece picked to move in a move (`actor`: null for the one the engine moves now; the other takes over only when it is moved). */
-export const S: { card: string | null; drag: string | null; over: string | null; pickAt: { x: number; y: number; id: string } | null; view: Screen; look: number | null; hov: number | null; war: number; actor: 'ship' | 'infantry' | null } =
-  { card: null, drag: null, over: null, pickAt: null, view: 'map', look: null, hov: null, war: -1, actor: null };
+ *  the piece picked to move in a move (`actor`: null for the one the engine moves now; the other takes over only when it is moved), the cells of the advisor's suggestions in their order (`advised`: -1 for one with no cell). */
+export const S: { card: string | null; drag: string | null; over: string | null; pickAt: { x: number; y: number; id: string } | null; view: Screen; look: number | null; hov: number | null; war: number; actor: 'ship' | 'infantry' | null; advised: number[] } =
+  { card: null, drag: null, over: null, pickAt: null, view: 'map', look: null, hov: null, war: -1, actor: null, advised: [] };
 
 /** Pages of the title screen; `null` while playing. */
 export type TitlePage = 'main' | 'new' | 'load' | 'options' | 'about' | 'bench';

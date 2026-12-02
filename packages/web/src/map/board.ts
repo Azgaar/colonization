@@ -1,6 +1,6 @@
 /* The map: a tilted plane of fixed pictures, with everything that stands on it as separate upright elements. */
 import { map, type Move } from '@col/engine';
-import { $, ACT, art, at, CELL, colonyAt, colonyName, column, D, lang, me, P, pick, RES, settlementAt, SIZE, syncWidth, t, tokenAt, W } from '../data.ts';
+import { $, ACT, art, at, cap, CELL, colonyAt, colonyName, column, D, lang, me, P, pick, RES, settlementAt, SIZE, syncWidth, t, tokenAt, W } from '../data.ts';
 import { DEFS, roundel, SHAPES } from '../icons.ts';
 import { Bonus } from './bonus.ts';
 import { stage, type Pitch, type Stage } from './camera.ts';
@@ -51,6 +51,8 @@ function look() { B.stage.tilt(view.tilt, lens(), (view.shift / 100) * innerHeig
 let fid = 0;
 const face = (x: number, y: number, card: string, r = 15) => { const id = `f${fid++}`; return `<clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r - 2}"/></clipPath><circle cx="${x}" cy="${y}" r="${r}" fill="#f7f1e1"/><image href="${art.agent(card)}" x="${x - r}" y="${y - r + 1}" width="${r * 2}" height="${r * 2.9}" preserveAspectRatio="xMidYMin slice" clip-path="url(#${id})"/>`; };
 const SVG = (x: number, y: number, s: number, body: string) => `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 64 64">${body}</svg>`;
+/** The player's own ship or pawn, with an agent in hand: a click on its picture is a click on its cell, not on the cell behind it that it stands up into (its sails, its flag). */
+const tok = (mine: boolean, cell: number, body: string) => (mine && S.card ? `<g class="tok" data-space="cell:${cell}">${body}</g>` : body);
 const pill = (x: number, y: number, text: string) => { const w = text.length * 8.2 + 18; return `<rect x="${x - w / 2}" y="${y - 10}" width="${w}" height="22" rx="11" fill="#f7f1e1"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="15" font-weight="800" fill="#1c2a2a">${text}</text>`; };
 /** A colony in the war: the attack against its defence as far as the player knows them (`?` while cards hide part), and once its cards are turned over, whether it held. */
 function warPlate(c: Colony, x: number, y: number) {
@@ -201,10 +203,10 @@ function things(sp: Spaces) {
   for (const c of D.colonies) { const s = sp[`cell:${c.cell}`]; put(`c${c.cell}`, c.cell, 32, 56, (x, y) => (s?.attack ? glow(x + 32, y + 50) : '') + SVG(x - 2, y - 6, 68, Sprite.colony(c)) + (warPlate(c, 0, 0) ? '' : roundel(x + 20, y + 52, c.owner, 24)) + (s?.attack ? pill(x + 32, y - 12, pick(ACT.attack)) : '')); /* In the war its plate stands over the soldiers around it. */ if (warPlate(c, 0, 0)) put(`w${c.cell}`, c.cell, 32, 56, (x, y) => warPlate(c, x, y)!, 2500, true); if (near(c.cell) && !warPlate(c, 0, 0)) put(`h${c.cell}`, c.cell, 32, 56, (x, y) => colonyPlate(c, x + 32, y + 57), 3000); }
   D.players.forEach((p, i) => {
     const mine = i === me;
-    if (p.ship >= 0) { const s = sp[`cell:${p.ship}`], hit = s?.attack && !mine; put(`s${i}`, p.ship, 32, 54, (x, y) => (hit ? glow(x + 32, y + 52) : mine ? own(x + 32, y + 54, 30, moving === 'ship') : '') + SVG(x, y - 3, 64, Sprite.ship(i)) + (p.damage ? `<text x="${x + 10}" y="${y + 14}" font-size="17" font-weight="800" fill="#ff6a52" stroke="#1c2a2a" stroke-width="3" paint-order="stroke">−${p.damage}</text>` : '') + (hit ? pill(x + 32, y + 66, pick(ACT.attack)) : '')); if (near(p.ship) && !hit && !(S.card && mine)) put(`hs${i}`, p.ship, 32, 54, (x, y) => cargoPlate(i, x + 32, y + 58), 3000); }
+    if (p.ship >= 0) { const s = sp[`cell:${p.ship}`], hit = s?.attack && !mine; put(`s${i}`, p.ship, 32, 54, (x, y) => (hit ? glow(x + 32, y + 52) : mine ? own(x + 32, y + 54, 30, moving === 'ship') : '') + tok(mine, p.ship, SVG(x, y - 3, 64, Sprite.ship(i))) + (p.damage ? `<text x="${x + 10}" y="${y + 14}" font-size="17" font-weight="800" fill="#ff6a52" stroke="#1c2a2a" stroke-width="3" paint-order="stroke">−${p.damage}</text>` : '') + (hit ? pill(x + 32, y + 66, pick(ACT.attack)) : '')); if (near(p.ship) && !hit && !(S.card && mine)) put(`hs${i}`, p.ship, 32, 54, (x, y) => cargoPlate(i, x + 32, y + 58), 3000); }
     // With an agent in hand the player's own ship shows no cargo plate under the pointer: it would cover the move chip.
     // Infantry is drawn a little smaller than its 64-unit picture, with its feet where they were.
-    if (typeof p.inf === 'number') { const c = colonyAt(p.inf), s = sp[`cell:${p.inf}`], hit = s?.attack && !mine && !c; put(`i${i}`, p.inf, c ? 6 : 32, 58, (x, y) => (hit ? glow(x + 32, y + 54) : mine ? own(x + (c ? 6 : 32), y + (c ? 52 : 57), c ? 14 : 16, moving === 'infantry') : '') + SVG(x + (c ? -18 : 5), y + 9, c ? 48 : 54, Sprite.infantry(i)) + (hit ? pill(x + 32, y + 68, pick(ACT.attack)) : ''), 2); }
+    if (typeof p.inf === 'number') { const at = p.inf, c = colonyAt(at), s = sp[`cell:${at}`], hit = s?.attack && !mine && !c; put(`i${i}`, at, c ? 6 : 32, 58, (x, y) => (hit ? glow(x + 32, y + 54) : mine ? own(x + (c ? 6 : 32), y + (c ? 52 : 57), c ? 14 : 16, moving === 'infantry') : '') + tok(mine, at, SVG(x + (c ? -18 : 5), y + 9, c ? 48 : 54, Sprite.infantry(i))) + (hit ? pill(x + 32, y + 68, pick(ACT.attack)) : ''), 2); }
   });
   muster();
   const men = new Map<number, number>(), last = ARMY.plan[ARMY.shown - 1];
@@ -219,6 +221,8 @@ function things(sp: Spaces) {
     // The ship and the pawn carry a move chip, with the agent's points, until one is picked: then its ways are the chips.
     if (s.own && !S.actor) { const n = Places.points(S.card!), dy = 66; put(`m${c}${s.own}`, c, 32, dy, (x, y) => `<rect x="${x + 32 - 24}" y="${y + dy - 13}" width="48" height="27" rx="13.500" fill="${S.over === id ? '#fff08a' : '#f7f1e1'}"/><svg x="${x + 32 - 19}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24" color="#1c2a2a">${SHAPES.move}</svg><text x="${x + 32 + 1}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${n}</text>`, 2000); }
   }
+  // The advisor's suggestions, numbered as in its list, on the cells they are about (two on one cell side by side).
+  S.advised.forEach((c, i) => { if (c < 0) return; const k = S.advised.slice(0, i).filter((x) => x === c).length, cx = 16 + k * 26; put(`ad${i}`, c, cx, 14, (x, y) => `<circle cx="${x + cx}" cy="${y + 14}" r="12" fill="#e8c35a" stroke="#1c2a2a" stroke-width="2.500"/><text x="${x + cx}" y="${y + 20}" text-anchor="middle" font-size="16" font-weight="800" fill="#1c2a2a">${i + 1}</text>`, 3500); });
   // Agents stay where they were placed until the round ends.
   const home = Places.homes()[0]?.cell; fid = 0;
   if (home !== undefined) Sim.placed.filter((p) => p.space?.startsWith('lot:') || p.space?.startsWith('build:') || p.space === `cell:${home}`).forEach((p, i) => put(`a${p.card}`, home, 60 + i * 27, 18, (x, y) => face(x + 60 + i * 27, y + 4, p.card, 14), 1000));
@@ -333,8 +337,9 @@ const rest = (n: number, dy: number) => tag(t('board.left', { n }), dy);
 /** What the pointer over cell `c` would do in a move, said in the bubble by it: the points it costs of those left, or null. */
 function tip(c: number): string | null {
   const m = B.moving(), w = m.ways.get(c), ship = m.actor === 'ship';
-  // The points are on the cell itself; the bubble only names what is not plain going there.
-  if (w) return w.foot && ship ? `<b>${t('places.land_infantry')}</b>` : null;
+  // The points are on the cell itself; the bubble only names what is not plain going there, and the land the pawn steps on.
+  const tr = D.open[c] ? D.terrain[c] : undefined, ter = tr ? cap(pick(D.names.terrain[tr])) : '';
+  if (w) return w.foot && ship ? `<b>${t('places.land_infantry')}</b> ${ter}` : !ship && ter ? `<b>${ter}</b>` : null;
   const other = ship ? (typeof P.inf === 'number' ? P.inf : null) : P.ship;
   if (other === c && B.canPick(ship ? 'infantry' : 'ship')) return `<b>${t(ship ? 'board.use_pawn' : 'board.use_ship')}</b>`;
   return null;

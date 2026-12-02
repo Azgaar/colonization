@@ -66,6 +66,9 @@
 .step.bar { display:flex;align-items:center;gap:14px;background:#0f3436f7;border-radius:99px;padding:9px 12px 9px 24px;box-shadow:0 10px 34px #000b;white-space:nowrap;bottom:26px }
 .step.bar .ttl { font-size:19px }
 .step.bar .tip { opacity:.82;font-size:16px }
+/* A move's bar keeps its width and End move its place at the right end, so that a button that comes (Take the pawn aboard) never lands under the pointer. */
+.step.bar:has(> .go) { width:min(1000px,96vw);max-width:none }
+.step.bar:has(> .go) > .tip { flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis }
 .step.bar .ttl .ic { vertical-align:-3px }
 .step .whos { display:inline-flex;gap:3px;padding:3px;margin-left:-14px;border-radius:99px;background:#00000040 }
 .step .whos .who { display:inline-flex;align-items:center;gap:6px;padding:6px 14px 6px 10px;border-radius:99px;background:none;font:700 16px var(--ui);color:var(--bone) }

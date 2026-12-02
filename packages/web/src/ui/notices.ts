@@ -20,7 +20,7 @@ interface Part { kind: 'turn' | 'event' | 'tax'; at: number; p?: number; l: Entr
 
 /** A settlement that raided or was called by an event, the log entry, what it did, and what the raid destroyed or stole, or that it found nothing (`lost`, said as a phrase). */
 interface Tribe { v: (typeof D.settlements)[number]; x: Entry; p: number; what: string; burned: string[]; took: string[]; lost: string }
-/** Who got what from a stretch of the log: per player, per settlement, and the King's army. `open`: the stretch ends in a raid still waiting for its victim's choice, so what it takes is not known yet. */
+/** Who got what from a stretch of the log: per player, per settlement, and the King's army. `open`: the stretch ends in a raid still waiting for its victim's choice or payment, so what it takes is not all known yet. */
 export function lines(l: Entry[], open = false) {
   const by = new Map<number, string[]>(), tribes: Tribe[] = [], add = (p: number | null | undefined, x: string) => { if (p === undefined || p === null) return; if (!by.has(p)) by.set(p, []); by.get(p)!.push(x); };
   let ref = 0, raid: Tribe | null = null;
@@ -45,8 +45,9 @@ export function lines(l: Entry[], open = false) {
     if (x.e === 'raid' || x.e === 'activate') { const v = D.settlements.find((q) => q.n === x.settlement); if (!v || (x.e === 'activate' && x.hostility >= 4)) continue; const tr: Tribe = { v, x, p: x.p!, what: x.e === 'raid' ? t(x.stopped ? 'reports.raid_stopped' : 'reports.raid') : x.hostility <= 2 ? t('reports.bring_1') : t('reports.stay_calm'), burned: [], took: [], lost: '' }; tribes.push(tr); if (x.e === 'raid' && !x.stopped) raid = tr; }
   }
   for (const [k, m] of paid) for (const [r, n] of m) { if (typeof k === 'number') add(k, Places.plus(-n, r, 17)); else k.took.push(`${n} ${icon(r, 17)}`); }
-  const waiting = open ? tribes.findLast((tr) => tr.x.e === 'raid' && !tr.x.stopped) : undefined;
-  for (const tr of tribes) if (tr !== waiting) tr.lost = [...(tr.burned.length ? [t('reports.raid_destroyed', { x: tr.burned.join(', ') })] : []), ...(tr.took.length ? [t('reports.raid_stole', { x: tr.took.join(', ') })] : [])].join(', ') || (tr.x.e === 'raid' && !tr.x.stopped ? (tr.x.kept ? t('reports.raid_nothing_kept', { b: pick(D.buildings[D.settings.raid.keptBy]) }) : t('reports.raid_nothing')) : '');
+  // The raid still taking (its choice, or the goods paid one by one) tells what it took so far, and never that it found nothing.
+  const waiting = open ? raid : null;
+  for (const tr of tribes) tr.lost = [...(tr.burned.length ? [t('reports.raid_destroyed', { x: tr.burned.join(', ') })] : []), ...(tr.took.length ? [t('reports.raid_stole', { x: tr.took.join(', ') })] : [])].join(', ') || (tr !== waiting && tr.x.e === 'raid' && !tr.x.stopped ? (tr.x.kept ? t('reports.raid_nothing_kept', { b: pick(D.buildings[D.settings.raid.keptBy]) }) : t('reports.raid_nothing')) : '');
   return { by, tribes, ref };
 }
 
@@ -58,7 +59,7 @@ export const year = (n: number) => D.settings.rounds.firstYear + (n - 1) * D.set
 const turnStart = (x: Entry, cur: Part | null) => x.e === 'play' || x.e === 'pass'
   || (x.e === 'crosses' && x.why === 'recruit' && !(cur?.kind === 'turn' && cur.p === x.p && cur.l[0]?.e === 'play' && cur.l[0].a === 'recruit'));
 /** Is this stretch still going on (the last one of the log)? A raid after the event card (natives stirring) is still the event's: what it takes is told with it, once paid. */
-const going = (k: Part['kind'], live: Live) => (k === 'turn' ? live.pending !== null && live.pending !== 'turn' : k === 'event' ? live.event || live.pending === 'raid' : live.pending === 'tax');
+const going = (k: Part['kind'], live: Live) => (k === 'turn' ? live.pending !== null && live.pending !== 'turn' : k === 'event' ? live.event || live.pending === 'raid' || live.pending === 'payResource' : live.pending === 'tax');
 
 /** Notices told at once, from one entry. */
 function single(x: Entry, at: number): Omit<Note, 'key'>[] {

@@ -7,6 +7,7 @@ import { Board } from '../map/board.ts';
 import { paint } from '../paint.ts';
 import { Places } from '../places.ts';
 import { Sim, type Advice, type Opt, type Pending } from '../sim.ts';
+import { S } from '../state.ts';
 import { look, where } from './decisions.ts';
 import { esc } from './md.ts';
 import type { Pair } from '../view.ts';
@@ -88,10 +89,21 @@ function describe(a: Advice): string {
   return who + what;
 }
 
+/** The cell a suggestion is about, marked on the map with its number: where it gathers, attacks, deals with a village, founds, or heads. */
+function cellOf(a: Advice): number {
+  const c = a.choice as Opt;
+  if (c.c !== 'play') return -1;
+  if (c.a === 'moveShip' || c.a === 'moveInfantry') return a.to ?? -1;
+  if (c.a === 'found') return typeof P.inf === 'number' ? P.inf : -1;
+  if (typeof c.settlement === 'number') return D.settlements[c.settlement - 1]?.cell ?? -1;
+  return c.a === 'produce' || c.a === 'attack' ? c.cell : -1;
+}
+
 export function advisor() {
   const el = $('advice'), mine = Sim.mine() && !Sim.busy;
   if (!mine || (advice && advice !== 'thinking' && advice.at !== Sim.s.log.length)) advice = null;
   el.hidden = !advice;
+  S.advised = advice && advice !== 'thinking' ? advice.list.map(cellOf) : [];
   if (!advice) return;
   el.innerHTML = advice === 'thinking' ? `<p>${t('advisor.thinking')}</p>` : `<h4>${t('advisor.advisor')}</h4>${advice.list.map((x, i) => `<div class="adv"><span>${i + 1}. ${describe(x)}</span><button data-adv-do="${i}">${t('advisor.play')}</button></div>`).join('') || `<p>${t('advisor.nothing_suggest')}</p>`}<button class="x" data-adv-close>${t('close')}</button>`;
 }
