@@ -65,7 +65,7 @@ function float(x: number, z: number, bearing: number, time: number, sea: Env['se
 export interface ShotDef { key: string; s: number; frag: string; q: number; tex?: 'charter' | 'chart'; view(t: number, k: number, ctx: Ctx): View }
 export interface Ctx { color: V3; others: V3[]; aspect: number; chartAt(k: number): [number, number] }
 
-const BASE: Finish = { exposure: 1, bloom: 0.6, threshold: 1.2, sun: [0.5, 0.5], shafts: 0, shaftColor: [1, 0.8, 0.6], lift: [0, 0, 0], gain: [1, 1, 1], saturation: 1, contrast: 1, vignette: 0.35, grain: 0.035, aberration: 0.6, fade: 0, flash: 0 };
+const BASE: Finish = { exposure: 1, bloom: 0.6, threshold: 1.2, sun: [0.5, 0.5], shafts: 0, shaftColor: [1, 0.8, 0.6], lift: [0, 0, 0], gain: [1, 1, 1], saturation: 1, contrast: 1, vignette: 0.35, grain: 0.035, aberration: 0.6, fade: 0, flash: 0, fresh: 0.3 };
 export const finish = (f: Partial<Finish>): Finish => ({ ...BASE, ...f });
 
 const dawn = (k: number): Env => ({
@@ -75,7 +75,7 @@ const dawn = (k: number): Env => ({
 
 export const SHOTS: ShotDef[] = [
   {
-    key: 'harbour', s: 8.5, q: 0.57, frag: HARBOUR,
+    key: 'harbour', s: 8.5, q: 0.7, frag: HARBOUR,
     view(t, k, c) {
       const env = dawn(k), sea = env.sea;
       const hd = dir(205, 0), sx = hd[0] * t * 2.4, sz = -34 + hd[2] * t * 2.4;
@@ -109,7 +109,7 @@ export const SHOTS: ShotDef[] = [
     },
   },
   {
-    key: 'storm', s: 7.5, q: 0.67, frag: STORM,
+    key: 'storm', s: 7.5, q: 0.8, frag: STORM,
     view(t, k, c) {
       const strikes = [1.3, 1.42, 3.6, 5.4, 5.5];
       const flash = Math.max(0, ...strikes.map((s) => (t > s ? Math.exp(-(t - s) * 9) * (t - s < 0.05 ? 1 : 0.8) : 0)));
@@ -121,11 +121,11 @@ export const SHOTS: ShotDef[] = [
       const hero = float(0, 0, 240, t, env.sea, { color: c.color, furl: 0.55, heel: 0.12, damp: 1.05, lamps: 1, sink: 1 });
       const sh = 0.25 + flash * 0.6;
       const cam: Cam = { pos: [lerp(-42, -50, k) + Math.sin(t * 13) * 0.06 * sh, 9 + seaHeight(-46, 70, t, env.sea, 5) * 0.6 + Math.sin(t * 1.3) * 0.8, lerp(76, 68, k)], at: [hero.pos[0] + 2, 13 + hero.pos[1] * 0.5, 0], fov: 50, roll: Math.sin(t * 0.9) * 0.08 + Math.sin(t * 17) * 0.004 * sh };
-      return { cam, env, ships: [hero], u: { uP: [flash, Math.floor(t / 2) * 7.3 + 1, 1, 0], uQ: [...fdir, flash > 0.1 ? 1 : 0] }, finish: { exposure: 1.4, bloom: 0.8, threshold: 1, lift: [0.01, 0.025, 0.04], gain: [0.9, 0.98, 1.08], saturation: 0.75, contrast: 1.12, vignette: 0.65, grain: 0.05, flash: flash * 0.12 } };
+      return { cam, env, ships: [hero], u: { uP: [flash, Math.floor(t / 2) * 7.3 + 1, 1, 0], uQ: [...fdir, flash > 0.1 ? 1 : 0] }, finish: { exposure: 1.4, bloom: 0.8, threshold: 1, lift: [0.01, 0.025, 0.04], gain: [0.9, 0.98, 1.08], saturation: 0.75, contrast: 1.12, vignette: 0.65, grain: 0.05, flash: flash * 0.12, fresh: 0.55 } };
     },
   },
   {
-    key: 'landfall', s: 8.5, q: 0.42, frag: LANDFALL,
+    key: 'landfall', s: 8.5, q: 0.55, frag: LANDFALL,
     view(t, k, c) {
       const env: Env = {
         sun: dir(58, 24), sunCol: lin('#fff0d8', 4.2), zen: lin('#3d78c0', 0.9), hor: lin('#c6dcea', 1.25), fog: lin('#c4d4dc', 1.1),
@@ -137,17 +137,19 @@ export const SHOTS: ShotDef[] = [
     },
   },
   {
-    key: 'colony', s: 9.5, q: 0.4, frag: COLONY,
+    key: 'colony', s: 9.5, q: 0.55, frag: COLONY,
     view(t, k, c) {
       const night = ease((k - 0.45) / 0.5);
       const env: Env = {
-        sun: dir(-96, lerp(3.5, -1.5, k)), sunCol: mix3(lin('#ffb070', 6), lin('#ff7040', 1.4), night), zen: mix3(lin('#2a3a70'), lin('#070b1c'), night), hor: mix3(lin('#f09060', 1.3), lin('#4a3050', 0.7), night), fog: mix3(lin('#c08070'), lin('#2a2038', 0.6), night),
-        sky: [0.8, 2.2, 0.55, 0.6], sea: [0.5, 1 / 8, 1, 0.25], deep: lin('#0a1a2a', 0.5), sss: lin('#30506a', 0.3), density: 0.0006,
+        sun: dir(-96, lerp(3.5, -1.5, k)), sunCol: mix3(lin('#ffb070', 6), lin('#ff7040', 1.4), night), zen: mix3(lin('#2a3a70'), lin('#0a1430', 0.9), night), hor: mix3(lin('#f09060', 1.3), lin('#8a4a48', 0.75), night), fog: mix3(lin('#c08070'), lin('#2a2038', 0.6), night),
+        sky: [lerp(0.8, 0.45, night), 2.2, 0.55, 0.6], sea: [0.5, 1 / 8, 1, 0.25], deep: lin('#0a1a2a', 0.5), sss: lin('#30506a', 0.3), density: 0.0006,
       };
       const ship = float(-240, -40, 0, t, env.sea, { color: c.color, furl: 1, lamps: 0.6 + night, sink: 3.8 });
       const a = lerp(0.5, 0.2, ease(k)), r = lerp(48, 38, ease(k));
       const cam: Cam = { pos: [Math.cos(a) * r, lerp(13, 9, ease(k)), Math.sin(a) * r], at: [-3, lerp(3, 5.5, ease(k)), 0], fov: 46 };
-      return { cam, env, ships: [ship], u: { uP: [1, ease((k - 0.18) / 0.55), night, 0.4 + night * 0.8] }, finish: { exposure: lerp(0.95, 1.3, night), bloom: 0.3, threshold: 2.5, shafts: 0.3 * (1 - night), shaftColor: [1, 0.7, 0.45], lift: [0.03, 0.02, 0.05], gain: [1.05, 0.97, 0.9], saturation: 1.08, contrast: 1.06 } };
+      // the grade cools with the night: warm sunset first, then the blue hour with the fire and windows the only warm light
+      const gain = mix3([1.05, 0.97, 0.9], [0.94, 0.97, 1.06], night), lift = mix3([0.03, 0.02, 0.05], [0.01, 0.02, 0.05], night);
+      return { cam, env, ships: [ship], u: { uP: [1, ease((k - 0.18) / 0.55), night, 0.4 + night * 0.8] }, finish: { exposure: lerp(0.95, 1.4, night), bloom: lerp(0.3, 0.45, night), threshold: lerp(2.5, 1.6, night), shafts: 0.3 * (1 - night), shaftColor: [1, 0.7, 0.45], lift, gain, saturation: lerp(1.08, 0.95, night), contrast: 1.06 } };
     },
   },
 ];

@@ -176,6 +176,8 @@ float halfBeam(float x, float y){
   // the tumblehome: the sides lean in as they rise
   return b * (1. - .26 * pow(sat((y - y0) / 9.), 1.3));
 }
+/** The tuck: under the transom the stern narrows to the sternpost, so the run of the hull meets the rudder, not a flat board. */
+float tuck(float x, float y){ return mix(1., .38, smoothstep(-13.5, -19.3, x) * pow(sat((3.4 - y) / 6.), .8)); }
 /** The top of the side: the waist low amidships, stepping up to the forecastle forward and the quarterdeck and poop aft. */
 float sideTop(float x){
   float t = 5.1 + .0035 * x * x;
@@ -190,7 +192,7 @@ float sheerLine(float x){ return 3.2 + .0045 * x * x + .05 * max(-x, 0.); }
 float stemX(float y){ return 20.6 + 1.6 * sat(y / 6.); }
 float sternX(float y){ return 19.3 + .17 * max(y - 1., 0.); }
 float hullD(vec3 p){
-  float w = halfBeam(p.x, p.y);
+  float w = halfBeam(p.x, p.y) * tuck(p.x, p.y);
   float sl = sheerLine(p.x);
   // the wales stand out along the sheer
   w += .1 * (smoothstep(.2, .0, abs(p.y - sl + .2)) + smoothstep(.18, .0, abs(p.y - sl + 1.9)));
@@ -294,7 +296,12 @@ vec2 shipMap(vec3 p){
   float bnd = 1e3;
   vec2 r = vec2(p.y > 12. ? p.y - 10.5 : hullD(p), 1.);
   if (p.x > 18.) r = opU(r, vec2(beakD(p), 1.)); else bnd = min(bnd, 18. - p.x);
-  if (p.x < -12.) r = opU(r, vec2(galleryD(p), 7.)); else bnd = min(bnd, p.x + 12.);
+  if (p.x < -12.) {
+    r = opU(r, vec2(galleryD(p), 7.));
+    // the rudder hung on the sternpost, raked like it, from the keel up to the counter
+    vec3 rq = p - vec3(-sternX(p.y) - .55, 0., 0.);
+    r = opU(r, vec2(sdBox(rq - vec3(0., 1.2, 0.), vec3(.6, 4.6, .14)) - .04, 1.));
+  } else bnd = min(bnd, p.x + 12.);
   float wb = max(abs(p.z) - 1.5, abs(p.x - 3.5) - 4.);
   if (wb < 0.) r = opU(r, vec2(boatD(p), 8.)); else bnd = min(bnd, wb);
   float wc = max(abs(p.z) - 1., abs(p.x + 8.5) - 1.);
@@ -410,7 +417,9 @@ vec3 shipAlbedo(vec3 p, vec3 n, float m, out vec3 glow, out float cloth){
     // above the upper wale: painted in the nation's colour in panels, trimmed in gold
     if (yy > sl + .1 && yy < top - .25) {
       float pan = abs(fract((p.x + 40.) / 2.2) - .5);
-      c = mix(gFlagC * .5, vec3(.5, .36, .14), step(.42, pan) * .9);
+      float wear = noise(vec2(p.x * .9, yy * 6.)) * .5 + noise(vec2(p.x * 4., yy * 14.)) * .5;
+      vec3 paint = mix(gFlagC * .42, vec3(dot(gFlagC, vec3(.3, .5, .2))) * .4, .25) * (.75 + .35 * wear) * (.85 + .15 * plank);
+      c = mix(paint, vec3(.5, .36, .14) * (.8 + .3 * wear), step(.42, pan) * .9);
       if (abs(yy - top + .35) < .1 || abs(yy - sl - .15) < .07) c = vec3(.78, .58, .22);
     }
     // gun ports with their red lids raised, along the line of the deck
@@ -419,8 +428,12 @@ vec3 shipAlbedo(vec3 p, vec3 n, float m, out vec3 glow, out float cloth){
       if (abs(gx) < .14 && abs(gy) < .36) { c = vec3(.025, .02, .015); if (length(vec2(gx * 3.2, gy)) < .16) c = vec3(.12, .11, .1); }
       else if (abs(gx) < .17 && gy > .36 && gy < 1.2) c = vec3(.5, .12, .07);
     }
-    // the transom: windows lit from within, the arms carved and gilt
-    if (p.x < -19. && n.x < -.4) {
+    // the transom: planked, its counter tarred below; windows lit from within, the arms carved and gilt
+    if (p.x < -18.6 && n.x < -.4) {
+      float tp = smoothstep(.0, .04, abs(fract(yy * 2.4) - .5) - .45);
+      c = vec3(.15, .09, .05) * (.75 + .35 * noise(vec2(p.z * 5., yy * 2.))) * (.75 + .25 * tp);
+      if (yy < 3.2) c = vec3(.07, .05, .035) * (.8 + .3 * tp);
+      if (abs(yy - 5.4) < .14 || abs(yy - 3.35) < .1) c = vec3(.78, .58, .22);
       vec2 wq = vec2(p.z, p.y - 6.2);
       vec2 cell = fract(wq * vec2(.7, .9)) - .5;
       if (abs(p.z) < 3.2 && wq.y > -.2 && wq.y < 1.7 && abs(cell.x) < .34 && abs(cell.y) < .37) c = vec3(.75, .55, .2);
@@ -435,7 +448,12 @@ vec3 shipAlbedo(vec3 p, vec3 n, float m, out vec3 glow, out float cloth){
     cloth = 1.;
     float seam = smoothstep(.0, .06, abs(fract(p.z * .8) - .5) - .42);
     float reef = smoothstep(.0, .05, abs(fract(p.y * .5) - .5) - .47);
-    vec3 c = vec3(.86, .8, .68) * (.9 + .1 * seam) * (.94 + .06 * reef) * (.88 + .17 * fbm(p.zy * .3, 4));
+    // cloths sewn side by side, reef bands, long soft folds hanging from the yard, and weathering
+    // folds run straight down from the yard, a few broad ones a sail; each cloth a slightly different shade
+    float fold = noise(vec2(p.z * .55, p.y * .012)) * .7 + noise(vec2(p.z * 1.3 + 7., p.y * .02)) * .3;
+    fold = fold * .8 + .2 * hash12(vec2(floor(p.z * .8), floor(p.x)));
+    vec3 c = vec3(.86, .8, .68) * (.94 + .06 * seam) * (.93 + .07 * reef) * (.84 + .2 * fbm(p.zy * .3, 4)) * (.9 + .12 * fold);
+    c *= mix(vec3(1.), vec3(.93, .9, .84), smoothstep(.4, .9, fbm(p.zy * .08 + 3., 3)));
     // the main course carries the nation's arms
     if (abs(p.x - 2.) < 4.5 && p.y > 6.4 && p.y < 18.4) {
       vec2 e = vec2(-p.z / 10.5 + .5, (p.y - 6.4) / 12.);
@@ -471,7 +489,9 @@ vec3 shipLight(vec3 lp, vec3 ln, mat3 R, vec3 rd, float m, bool cheap){
   float tr = pow(max(dot(rd, uSun), 0.), 3.);
   float thin = .35 + .65 * abs(dot(n, rd));
   // canvas scatters the light through it: what stands between it and the sun only dims the glow a little
-  c += alb * uSunCol * tr * cloth * .75 * thin * (.78 + .22 * sh) * (.75 + .25 * fbm(lp.zy * vec2(.6, .25), 3));
+  // (seen against the light, the seams between the cloths show darker, and the cloths themselves differ a little)
+  float panel = .85 + .15 * hash12(vec2(floor(lp.z * .8), floor(lp.x))), seamL = smoothstep(.0, .08, abs(fract(lp.z * .8) - .5) - .4);
+  c += alb * uSunCol * tr * cloth * .75 * thin * (.78 + .22 * sh) * panel * (.9 + .1 * seamL) * (.85 + .15 * noise(lp.zy * vec2(.3, .1)));
   // a rim of light along the edges against the bright sky, and the wet gleam of the hull
   c += uSunCol * pow(1. - max(dot(n, -rd), 0.), 4.) * .14 * ao * (1. - cloth * .5);
   float sp = pow(max(dot(reflect(rd, n), uSun), 0.), 40.);

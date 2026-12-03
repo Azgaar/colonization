@@ -1,7 +1,8 @@
 /* The film's renderer, on WebGL2. Each shot is a fragment shader that paints the scene in linear light into a half-float picture,
  * a sub-pixel off each frame; temporal anti-aliasing blends it with the frames before (the hero ship carried by its own motion).
  * Then the picture is finished like film: bloom in two sizes, light shafts from the sun, filmic tone, colour grade, vignette and grain.
- * When the machine cannot draw the scene at the screen's size, it is drawn smaller, enlarged (Catmull-Rom) and sharpened (RCAS).
+ * When the machine cannot draw the scene at the screen's size, it is drawn smaller and the temporal pass rebuilds the screen's own
+ * resolution from the frames before (temporal upscaling), then sharpens it (RCAS).
  * The GPU's own timer, where there is one, says how long frames take, so the size can follow. */
 
 export type Value = number | readonly number[];
@@ -14,6 +15,8 @@ export interface Finish {
   /** Lift (shadows), gain (highlights) as colours, saturation, contrast. */
   lift: [number, number, number]; gain: [number, number, number]; saturation: number; contrast: number;
   vignette: number; grain: number; aberration: number; fade: number; flash: number;
+  /** How much each new frame counts in the anti-aliasing: more where much moves on its own (a storm sea), so it does not smear. */
+  fresh: number;
 }
 
 const VERT = `#version 300 es
@@ -42,12 +45,13 @@ void main(){
   o = vec4(c, 1.);
 }`;
 
-/** Temporal anti-aliasing at the scene's own resolution: this frame (drawn a sub-pixel off) blended into the history, found again
- * where this pixel's surface was in the last frame's camera; history far from what this frame shows around the pixel is clipped,
- * and each new frame counts for a good part, so that what moves stays sharp. */
+/** Temporal anti-aliasing and upscaling in one (as FSR 2 or TAAU do): the history is kept at the screen's own resolution, and each frame,
+ * drawn smaller and a sub-pixel off, adds its samples where they fall. Over a few frames the screen's every pixel is found, so a scene
+ * drawn at half the pixels still comes out at the screen's sharpness. Each output pixel finds its surface in the last frame's camera
+ * (the hero ship carried by its own motion); history far from what this frame shows around the pixel is clipped, so what moves stays clean. */
 const TAA = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o;
-uniform sampler2D uCur, uHist; uniform vec2 uRes; uniform float uAlpha;
+uniform sampler2D uCur, uHist; uniform vec2 uRes, uSrc, uJ; uniform float uAlpha, uHas;
 uniform mat3 uCam, uPrevCam; uniform vec3 uCamPos, uPrevPos; uniform float uFov, uPrevFov;
 // the hero ship moves on its own: its pixels (marked by a negative depth) are carried with it from its last pose
 uniform vec3 uShipNow, uShipWas; uniform mat3 uShipRNow, uShipRWas;
@@ -55,39 +59,47 @@ vec3 toY(vec3 c){ return vec3(.25 * c.r + .5 * c.g + .25 * c.b, .5 * c.r - .5 * 
 vec3 fromY(vec3 y){ return vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); }
 vec3 tm(vec3 c){ return c / (1. + max(c.r, max(c.g, c.b))); }
 vec3 itm(vec3 c){ return c / max(1. - max(c.r, max(c.g, c.b)), 1e-3); }
+float sat1(float x){ return clamp(x, 0., 1.); }
+/** A picture read with Catmull-Rom (five taps) at uv: sharp, where bilinear would soften. */
+vec3 cubic(sampler2D t, vec2 uv, vec2 sz){
+  vec2 sp = uv * sz, tp = floor(sp - .5) + .5, f = sp - tp;
+  vec2 w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f);
+  vec2 w12 = w1 + w2, t0 = (tp - 1.) / sz, t3 = (tp + 2.) / sz, t12 = (tp + w2 / w12) / sz;
+  vec3 c = texture(t, vec2(t12.x, t0.y)).rgb * w12.x * w0.y + texture(t, vec2(t0.x, t12.y)).rgb * w0.x * w12.y + texture(t, t12).rgb * w12.x * w12.y
+         + texture(t, vec2(t3.x, t12.y)).rgb * w3.x * w12.y + texture(t, vec2(t12.x, t3.y)).rgb * w12.x * w3.y;
+  return max(c / (w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y), 0.);
+}
 void main(){
-  ivec2 px = ivec2(gl_FragCoord.xy), lim = ivec2(uRes) - 1;
-  vec4 cur = texelFetch(uCur, px, 0);
-  vec3 m1 = vec3(0.), m2 = vec3(0.); float near = abs(cur.a); bool onShip = cur.a < 0.;
+  vec2 uv = gl_FragCoord.xy / uRes, sp = uv * uSrc, scale = uRes / uSrc;
+  // the scene's samples lie at (i + .5 + uJ): the one nearest this output pixel, and how far it is, in output pixels
+  ivec2 ic = ivec2(floor(sp - uJ)), lim = ivec2(uSrc) - 1;
+  ic = clamp(ic, ivec2(0), lim);
+  vec4 c0 = texelFetch(uCur, ic, 0);
+  vec3 m1 = vec3(0.), m2 = vec3(0.), acc = vec3(0.); float near = abs(c0.a), wsum = 0., wmax = 0.; bool onShip = c0.a < 0.;
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
-    vec4 sm = texelFetch(uCur, clamp(px + ivec2(i, j), ivec2(0), lim), 0);
+    ivec2 q = clamp(ic + ivec2(i, j), ivec2(0), lim);
+    vec4 sm = texelFetch(uCur, q, 0);
     vec3 y = toY(tm(sm.rgb)); m1 += y; m2 += y * y;
     if (abs(sm.a) < near) { near = abs(sm.a); onShip = sm.a < 0.; }
+    // each sample weighed by how far it falls from this output pixel, in output pixels (a Gaussian a little under a pixel wide)
+    vec2 d = (sp - (vec2(q) + .5 + uJ)) * scale;
+    float w = exp(-dot(d, d) * 1.4);
+    acc += y * w; wsum += w; wmax = max(wmax, w);
   }
   vec3 mu = m1 / 9., sg = sqrt(max(m2 / 9. - mu * mu, 0.));
+  // this frame alone, enlarged: what is shown where there is no history yet
+  vec3 up = cubic(uCur, (sp - uJ) / uSrc, uSrc);
   vec2 ndc = (gl_FragCoord.xy - .5 * uRes) / uRes.y;
   vec3 rd = normalize(uCam * vec3(ndc * 2. * uFov, 1.));
   vec3 wp = uCamPos + rd * near;
   if (onShip) wp = uShipRWas * (transpose(uShipRNow) * (wp - uShipNow)) + uShipWas;
   vec3 v = transpose(uPrevCam) * (wp - uPrevPos);
   vec2 puv = v.xy / max(v.z, 1e-3) / (2. * uPrevFov) * vec2(uRes.y / uRes.x, 1.) + .5;
-  if (uAlpha >= 1. || v.z <= 0. || any(lessThan(puv, vec2(0.))) || any(greaterThan(puv, vec2(1.)))) { o = cur; return; }
-  vec3 h = clamp(toY(tm(texture(uHist, puv).rgb)), mu - sg, mu + sg);
-  o = vec4(itm(fromY(mix(h, toY(tm(cur.rgb)), uAlpha))), 1.);
-}`;
-
-/** Up to the screen: the scene enlarged with Catmull-Rom (sharp, and true at the scene's own pixels). */
-const UP = `#version 300 es
-precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uSrc;
-void main(){
-  vec2 sz = vec2(textureSize(uSrc, 0)), sp = vUv * sz, tp = floor(sp - .5) + .5, f = sp - tp;
-  vec2 w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f);
-  vec2 w12 = w1 + w2, t0 = (tp - 1.) / sz, t3 = (tp + 2.) / sz, t12 = (tp + w2 / w12) / sz;
-  vec3 r = vec3(0.);
-  r += texture(uSrc, vec2(t0.x, t0.y)).rgb * w0.x * w0.y + texture(uSrc, vec2(t12.x, t0.y)).rgb * w12.x * w0.y + texture(uSrc, vec2(t3.x, t0.y)).rgb * w3.x * w0.y;
-  r += texture(uSrc, vec2(t0.x, t12.y)).rgb * w0.x * w12.y + texture(uSrc, t12).rgb * w12.x * w12.y + texture(uSrc, vec2(t3.x, t12.y)).rgb * w3.x * w12.y;
-  r += texture(uSrc, vec2(t0.x, t3.y)).rgb * w0.x * w3.y + texture(uSrc, vec2(t12.x, t3.y)).rgb * w12.x * w3.y + texture(uSrc, vec2(t3.x, t3.y)).rgb * w3.x * w3.y;
-  o = vec4(max(r, 0.), 1.);
+  if (uHas < .5 || v.z <= 0. || any(lessThan(puv, vec2(0.))) || any(greaterThan(puv, vec2(1.)))) { o = vec4(up, 1.); return; }
+  vec3 h = clamp(toY(tm(cubic(uHist, puv, uRes))), mu - sg, mu + sg);
+  // samples right on this pixel count fully; when they all fall between pixels, less, and the enlarged frame makes up the rest
+  vec3 c = mix(toY(tm(up)), acc / max(wsum, 1e-4), sat1(wmax));
+  o = vec4(itm(fromY(mix(h, c, uAlpha * (.3 + .7 * wmax)))), 1.);
 }`;
 
 const SHAFTS = `#version 300 es
@@ -153,10 +165,10 @@ interface Program { p: WebGLProgram; loc: Map<string, WebGLUniformLocation | nul
 
 export class Film {
   readonly gl: WebGL2RenderingContext;
-  private post: { bright: Program; down: Program; blur: Program; shafts: Program; taa: Program; up: Program; final: Program };
+  private post: { bright: Program; down: Program; blur: Program; shafts: Program; taa: Program; final: Program };
   private scenes: Program[] = [];
   private textures = new Map<string, { tex: WebGLTexture; unit: number; w: number; h: number }>();
-  private t: { scene?: Target; a?: Target; a2?: Target; b?: Target; b2?: Target; s?: Target; h0?: Target; h1?: Target; big?: Target } = {};
+  private t: { scene?: Target; a?: Target; a2?: Target; b?: Target; b2?: Target; s?: Target; h0?: Target; h1?: Target } = {};
   /** The last frame's camera and hero ship, for the anti-aliasing; the frame count drives the jitter. */
   private prev: { cam: Value; pos: Value; fov: Value; ship: Value; shipR: Value; scene: number } | null = null;
   private frame = 0;
@@ -190,7 +202,7 @@ export class Film {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.bindVertexArray(gl.createVertexArray());
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    this.post = { bright: this.program(BRIGHT), down: this.program(DOWN), blur: this.program(BLUR), shafts: this.program(SHAFTS), taa: this.program(TAA), up: this.program(UP), final: this.program(FINAL) };
+    this.post = { bright: this.program(BRIGHT), down: this.program(DOWN), blur: this.program(BLUR), shafts: this.program(SHAFTS), taa: this.program(TAA), final: this.program(FINAL) };
   }
 
   /** Compile a shader program; with the parallel extension it builds in the background and `ready` says when. */
@@ -290,12 +302,14 @@ export class Film {
     T.scene = this.target(sw, sh, T.scene);
     const qw = Math.max(16, sw >> 2), qh = Math.max(9, sh >> 2), ew = Math.max(8, sw >> 3), eh = Math.max(5, sh >> 3);
     T.a = this.target(qw, qh, T.a); T.a2 = this.target(qw, qh, T.a2); T.s = this.target(qw, qh, T.s); T.b = this.target(ew, eh, T.b); T.b2 = this.target(ew, eh, T.b2);
-    const resized = !T.h0 || T.h0.w !== sw || T.h0.h !== sh;
-    T.h0 = this.target(sw, sh, T.h0); T.h1 = this.target(sw, sh, T.h1);
+    // the history is kept at the screen's size, whatever size the scene is drawn at
+    // (a new scene size keeps it: the samples simply land on it more or less densely)
+    const resized = !T.h0 || T.h0.w !== W || T.h0.h !== H;
+    T.h0 = this.target(W, H, T.h0); T.h1 = this.target(W, H, T.h1);
     if (resized || this.prev?.scene !== i) this.prev = null;
     // a Halton (2, 3) sequence of sub-pixel offsets, one per frame
     const n = (this.frame++ % 16) + 1, halton = (k: number, b: number) => { let f = 1, r = 0; while (k > 0) { f /= b; r += f * (k % b); k = Math.floor(k / b); } return r; };
-    const jit = [(halton(n, 2) - 0.5) * 0.6, (halton(n, 3) - 0.5) * 0.6];
+    const jit = [halton(n, 2) - 0.5, halton(n, 3) - 0.5];
     // read back the timings that are ready, and time this frame if no more than a few are still out
     const X = this.timer;
     if (X) {
@@ -318,8 +332,8 @@ export class Film {
     const [hin, hout] = this.frame % 2 ? [T.h0, T.h1] : [T.h1, T.h0];
     const ship = u['uShipP[0]'] ?? [0, 0, 0], shipR = u['uShipR[0]'] ?? [1, 0, 0, 0, 1, 0, 0, 0, 1];
     const prev = this.prev ?? { cam: u.uCam, pos: u.uCamPos, fov: u.uFov, ship, shipR, scene: i };
-    this.pass(P.taa, hout, sw, sh, [['uCur', T.scene], ['uHist', hin]], {
-      uRes: [sw, sh], uAlpha: this.prev ? 0.3 : 1, uShipNow: ship, uShipWas: prev.ship, uShipRNow: shipR, uShipRWas: prev.shipR, uCam: u.uCam, uCamPos: u.uCamPos, uFov: u.uFov, uPrevCam: prev.cam, uPrevPos: prev.pos, uPrevFov: prev.fov,
+    this.pass(P.taa, hout, W, H, [['uCur', T.scene], ['uHist', hin]], {
+      uRes: [W, H], uSrc: [sw, sh], uJ: jit, uHas: this.prev ? 1 : 0, uAlpha: f.fresh, uShipNow: ship, uShipWas: prev.ship, uShipRNow: shipR, uShipRWas: prev.shipR, uCam: u.uCam, uCamPos: u.uCamPos, uFov: u.uFov, uPrevCam: prev.cam, uPrevPos: prev.pos, uPrevFov: prev.fov,
     });
     this.prev = { cam: u.uCam, pos: u.uCamPos, fov: u.uFov, ship, shipR, scene: i };
     const pic = hout;
@@ -333,10 +347,9 @@ export class Film {
     }
     if (f.shafts > 0) this.pass(P.shafts, T.s, qw, qh, [['uSrc', T.a]], { uSunPos: f.sun, uTime: time });
     // enlarge to the screen if the scene was drawn smaller, then the final pass sharpens at the screen's own pixels
-    let shown = pic;
-    if (sw !== W || sh !== H) { T.big = this.target(W, H, T.big); this.pass(P.up, T.big, W, H, [['uSrc', pic]], {}); shown = T.big; }
-    this.pass(P.final, null, W, H, [['uScene', shown], ['uBloomA', T.a], ['uBloomB', T.b], ['uShaft', T.s]], {
-      uSharpen: sw < W ? Math.min(1, 0.35 + (W / sw - 1) * 0.6) : 0.25,
+    // the history is already at the screen's size: the final pass sharpens it a little, a little more where it was drawn smaller
+    this.pass(P.final, null, W, H, [['uScene', pic], ['uBloomA', T.a], ['uBloomB', T.b], ['uShaft', T.s]], {
+      uSharpen: Math.min(0.8, 0.3 + (W / sw - 1) * 0.35),
       uRes: [W, H], uTime: time, uExposure: f.exposure, uBloom: f.bloom, uShafts: f.shafts, uSunPos: f.sun, uShaftColor: f.shaftColor,
       uLift: f.lift, uGain: f.gain, uSat: f.saturation, uContrast: f.contrast, uVignette: f.vignette, uGrain: f.grain, uAberration: f.aberration, uFade: f.fade, uFlash: f.flash,
     });

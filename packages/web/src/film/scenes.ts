@@ -162,7 +162,10 @@ void main(){
     col = seaShade(p, n, rd, tw, env, 1.);
     // wind-torn streaks of foam down the backs of the waves
     float streak = smoothstep(.55, .85, fbm(p.xz * vec2(.035, .22) + vec2(uTime * .3, 0.), 5)) * smoothstep(.2, .7, 1. - n.y + .3);
-    float fm = max(streak * .7, shipFoam(0, p, 1.4));
+    // the crests break: white water where the sea stands highest, torn by the wind into patches
+    float hgt = sat((p.y - SEA_BOT) / (SEA_TOP - SEA_BOT));
+    float crest = smoothstep(.5, .72, hgt + (fbm(p.xz * .06 + vec2(uTime * .25, 0.), 4) - .5) * .35) * smoothstep(.3, .75, fbm(p.xz * vec2(.09, .2) - vec2(uTime * .4, 0.), 4));
+    float fm = max(max(streak * .7, crest * .9), shipFoam(0, p, 1.4));
     vec3 foamC = mix(uZen, uHor, .5) * 1.8 + uSunCol * .6;
     col = mix(col, foamC, fm * .75);
     col = mix(col, uFogC * (1. + uP.x * 2.5), 1. - exp(-tw * uFog));
@@ -219,6 +222,22 @@ float terrainMarchN(vec3 ro, vec3 rd, float tmax, int steps, float k, bool coars
   return d < 40. ? t : -1.;
 }
 float terrainMarch(vec3 ro, vec3 rd, float tmax){ return terrainMarchN(ro, rd, tmax, 160, .85, false); }
+/** How much of the land a reflected ray sees, softly: a hit is all of it, a near miss over a ridge some of it (as a cone of rays
+ * from rippled water would), so the hills' image in the sea ends in a soft edge, not a cut-out; th is where it is seen. */
+float landMirror(vec3 ro, vec3 rd, out float th){
+  float t = 2., f, k = 1e3, tk = 0.; th = -1.;
+  for (int i = 0; i < 48; i++) {
+    vec3 q = ro + rd * t;
+    float d = q.y - landH(q.xz, 2, f);
+    if (d < 0.) { th = t; return 1.; }
+    float r = d / (t * .035);
+    if (r < k) { k = r; tk = t; }
+    if (t > 3000. || (rd.y > 0. && q.y > 660.)) break;
+    t += max(d * .9, 1. + t * .004);
+  }
+  th = tk;
+  return sat(1. - k);
+}
 vec3 landShade(vec3 p, float t){
   float f, e = max(.4, t * .0025);
   int o = t < 600. ? 7 : 5;
@@ -232,9 +251,23 @@ vec3 landShade(vec3 p, float t){
   alb = mix(alb, wood * (.7 + .6 * noise(p.xz * .15)), f);
   alb = mix(alb, rock, smoothstep(.75, .55, n.y) * (1. - f * .7));
   if (p.y < .4 && s < 45.) alb = mix(alb, sand * .6, .6);
-  float dif = max(dot(n, uSun), 0.);
-  // soft shading of the forest's crowns
+  // the forest's crowns, one by one where they can still be told apart: each a dome lit on its sunward side, with shade between them
   float ao = mix(1., .55 + .45 * noise(p.xz * .35), f);
+  float near = f * (1. - smoothstep(.35, .9, t * uFov * 2. / uRes.y / 4.5));
+  if (near > .01) {
+    vec2 g = p.xz / 4.5, gi = floor(g), gf = fract(g);
+    float d1 = 9.; vec2 o1 = vec2(0.);
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 c = vec2(i, j), o = c + hash22(gi + c) * .8 + .1 - gf; float dd = dot(o, o);
+      if (dd < d1) { d1 = dd; o1 = o; }
+    }
+    float rad = sqrt(d1), dome = sat(1. - rad / .62);
+    vec3 cn = normalize(vec3(o1.x, .55 + dome, o1.y) * vec3(-1., 1., -1.));
+    n = normalize(mix(n, normalize(n + cn * .6), near * smoothstep(0., .2, dome)));
+    ao *= mix(1., .35 + .65 * smoothstep(.0, .45, dome), near);
+    alb *= mix(1., .8 + .4 * hash12(floor(g + o1 + gf)), near);
+  }
+  float dif = max(dot(n, uSun), 0.);
   vec3 amb = mix(uHor, uZen, .6) * (.5 + .5 * n.y);
   vec3 c = alb * (uSunCol * dif * 1.1 + amb * .6) * ao;
   return c;
@@ -288,8 +321,19 @@ void main(){
     vec3 r = reflect(rd, nr); r.y = abs(r.y);
     vec3 env = skyFull(p, r, 4);
     // the hills mirrored: found coarsely and shaded flat, as a reflection is seen
-    float tr2 = terrainMarchN(p + vec3(0., .5, 0.), r, 3000., 36, .9, true);
-    if (tr2 > 0.) { vec3 q2 = p + r * tr2; vec3 hc = mix(vec3(.03, .06, .025), vec3(.1, .1, .08), smoothstep(150., 450., q2.y)) * (uSunCol * .45 + mix(uHor, uZen, .6) * .5); env = mix(hc, fogColor(r), 1. - exp(-tr2 * uFog)); }
+    // (the mirror is a calmer one than the sky's: ripples only waver the hills' image, they do not break it into islands)
+    // a slightly different calm each frame, which the anti-aliasing averages into the soft vertical streaks of a real reflection
+    float jr = hash12(gl_FragCoord.xy + uJit * 517.);
+    vec3 rf = reflect(rd, normalize(mix(nr, vec3(0., 1., 0.), .6 + .25 * jr))); rf.y = abs(rf.y);
+    float th; vec3 hc;
+    float cover = landMirror(p + vec3(0., .5, 0.), rf, th);
+    if (cover > 0.) {
+      vec3 q2 = p + rf * th;
+      hc = mix(vec3(.035, .07, .03), vec3(.1, .1, .08), smoothstep(150., 450., q2.y)) * (uSunCol * .4 + mix(uHor, uZen, .6) * .55);
+      hc = mix(hc, fogColor(rf), 1. - exp(-th * uFog * 1.4));
+      // the image fades out towards the horizon of the mirror, where the sky's reflection takes over
+      env = mix(env, hc, cover * smoothstep(.0, .02, rf.y) * .92);
+    }
     col = seaShade(p, n, rd, tw, env, .1);
     // shallows: the sand shows through, turquoise, with surf at the edge
     float f; float bed = landH(p.xz, 5, f), depth = -bed;
@@ -354,14 +398,22 @@ vec2 houseD(vec3 p, vec2 c, float a, vec3 hs, float rh, bool church){
   vec2 d2 = p.xz - c; float cs = cos(a), sn = sin(a);
   vec3 q = vec3(cs * d2.x + sn * d2.y, p.y, -sn * d2.x + cs * d2.y);
   if (length(q.xz) > hs.x + hs.z + 3. || q.y > 2. * hs.y + rh + 3.) return vec2(max(length(q.xz) - hs.x - hs.z - 2., q.y - 2. * hs.y - rh - 2.5), 0.);
-  float logs = .055 * abs(fract(q.y / .36) - .5) * 2.;
+  // round logs, one on another, their ends crossing past the corners in alternate rows (saddle-notched)
+  float lf = fract(q.y / .36) * 2. - 1.;
+  float logs = .085 * (1. - sqrt(max(1. - lf * lf, 0.)));
   float wall = sdBox(q - vec3(0., hs.y, 0.), hs) + logs;
+  vec3 cq = vec3(abs(q.x) - hs.x, q.y - hs.y, abs(q.z) - hs.z);
+  bool alongX = mod(floor(q.y / .36), 2.) > .5;
+  float ends = sdBox(cq - (alongX ? vec3(.17, 0., 0.) : vec3(0., 0., .17)), alongX ? vec3(.24, hs.y, .16) : vec3(.16, hs.y, .24)) + logs;
+  wall = min(wall, ends * .9);
   vec3 rq = q - vec3(0., 2. * hs.y, 0.);
   float k = rh / (hs.z + .7), nk = inversesqrt(1. + k * k);
-  float surf = (rq.y - (rh - abs(rq.z) * k)) * nk;
+  // thatch laid in courses, each one's lower edge standing out over the next
+  float course = fract(abs(rq.z) / .5);
+  float surf = (rq.y - (rh - abs(rq.z) * k)) * nk - .09 * course * step(.3, abs(rq.z));
   // the gable ends, logs up to the roof
   float gable = max(surf, max(-rq.y, abs(rq.x) - hs.x)) + logs;
-  float roof = max(max(surf, -surf - .35), max(abs(rq.x) - hs.x - .55, -rq.y - .5));
+  float roof = max(max(surf, -surf - .35), max(abs(rq.x) - hs.x - .55, -rq.y - .5)) * .85;
   vec2 r = vec2(min(wall, gable), 3.);
   if (roof < r.x) r = vec2(roof, 10.);
   float ch = sdBox(q - vec3(hs.x - .7, 2. * hs.y + rh * .8, 0.), vec3(.45, rh * .55 + .6, .45));
@@ -469,7 +521,9 @@ vec3 colonyShade(vec3 p, vec3 rd, float t){
   float flick = noise(vec2(uTime * 9., 1.)) * 2. - 1.;
   if (m < 1.5) {
     float r = length(p.xz);
-    vec3 grass = mix(vec3(.12, .17, .05), vec3(.2, .22, .08), noise(p.xz * .5));
+    // grass in tussocks and patches, with dry stalks catching the low light
+    float gn = noise(p.xz * .5), gf = noise(p.xz * 3.1), gs = noise(p.xz * vec2(14., 3.));
+    vec3 grass = mix(vec3(.1, .15, .045), vec3(.22, .23, .09), gn) * (.75 + .35 * gf) + vec3(.16, .12, .05) * smoothstep(.62, .9, gs) * .6;
     vec3 dirt = vec3(.22, .16, .1) * (.8 + .4 * noise(p.xz * 2.));
     float inside = step(p.x, 10.) * step(-18., p.x) * step(abs(p.z), 14.);
     alb = mix(grass, dirt, max(inside, smoothstep(30., 20., r) * .5));
@@ -485,20 +539,34 @@ vec3 colonyShade(vec3 p, vec3 rd, float t){
     }
   }
   else if (m < 5.5) alb = vec3(.35, .26, .16);
-  else if (m < 6.5) { vec2 e = (fuv - .5) * vec2(1.2, 1.25) + .5; float a = e.x > 0. && e.x < 1. && e.y > 0. && e.y < 1. ? texture(uEmblem, vec2(e.x, 1. - e.y)).a : 0.; alb = mix(uFlag * .8, vec3(.95, .92, .85), a); }
-  else if (m < 7.5) alb = vec3(.3, .29, .26) * (.7 + .5 * noise(p.xz * 6. + p.y * 4.));
+  else if (m < 6.5) { vec2 e = (fuv - .5) * vec2(1.2, 1.25) + .5; float a = e.x > 0. && e.x < 1. && e.y > 0. && e.y < 1. ? texture(uEmblem, vec2(e.x, 1. - e.y)).a : 0.; alb = mix(uFlag * .6, vec3(.85, .82, .75), a); }
+  // fieldstone laid in rough courses with pale mortar, sooted dark towards the chimney's mouth
+  else if (m < 7.5) {
+    vec2 sq = vec2((p.x + p.z) * 2.6 + floor(p.y * 3.4) * .5, p.y * 3.4), si = floor(sq), sf = fract(sq);
+    float mortar = smoothstep(.0, .08, min(min(sf.x, 1. - sf.x) * .8, min(sf.y, 1. - sf.y)));
+    alb = mix(vec3(.36, .33, .28), vec3(.24, .2, .17) * (.65 + .6 * hash12(si)) * (.8 + .3 * noise(p.xz * 9. + p.y * 7.)), mortar);
+    alb *= mix(1., .35, smoothstep(.35, 1., (p.y - 4.) / 6.) * step(1.2, p.y));
+  }
   else if (m < 8.5) alb = vec3(.32, .2, .1);
-  else if (m < 9.5) alb = p.y - groundH(p.xz) > .45 ? vec3(.55, .42, .26) : vec3(.22, .15, .09);
-  else if (m < 10.5) alb = vec3(.42, .33, .17) * (.65 + .55 * noise(vec2((lq.x) * 6., (lq.y + abs(lq.z)) * 1.5)));
+  else if (m < 9.5) alb = p.y - groundH(p.xz) > .45 ? vec3(.26, .2, .14) : vec3(.14, .1, .07);
+  else if (m < 10.5) {
+    // straw in bundles down the slope, each course shadowed under the one above
+    float cs = fract(abs(lq.z) / .5);
+    alb = vec3(.42, .33, .17) * (.6 + .55 * noise(vec2(lq.x * 9., (lq.y + abs(lq.z)) * 1.2))) * (.6 + .4 * smoothstep(.0, .35, cs)) * (.85 + .3 * noise(vec2(lq.x * 40., abs(lq.z) * 3.)));
+  }
   else alb = vec3(.07, .06, .05);
   vec3 fl = FIRE + vec3(0., .8, 0.) - p;
   float fd = length(fl); vec3 fdir = fl / fd;
   float sh = t < 110. && dot(n, uSun) > 0. ? colonyShadow(p + n * .05, uSun, 45.) : 1.;
-  vec3 c = alb * (uSunCol * max(dot(n, uSun), 0.) * sh + mix(uHor, uZen, .6) * (.35 + .35 * n.y));
+  // where walls meet the ground, roofs meet walls and posts stand close, the sky's light is shut out
+  float ao = t < 120. ? .35 + .65 * sat((colonyMap(p + n * .3).x + colonyMap(p + n * .8).x * .5) / .7) : 1.;
+  vec3 c = alb * (uSunCol * max(dot(n, uSun), 0.) * sh + mix(uHor, uZen, .6) * (.35 + .35 * n.y) * ao);
+  // as night falls, a cool moonlight from high in the east keeps the shapes readable
+  c += alb * vec3(.08, .1, .15) * uP.z * uP.z * (.45 + .55 * max(dot(n, normalize(vec3(.4, .8, .45))), 0.)) * ao;
   float fsh = fd < 15. && dot(n, fdir) > 0. ? colonyShadow(p + n * .05, fdir, fd - .8) : 1.;
   c += alb * fireLight(flick) * max(dot(n, fdir), 0.) / (1. + fd * fd) * fsh;
   // the flag glows when the sun is behind it; the thatch catches a rim of sunset
-  if (m > 5.5 && m < 6.5) c += alb * uSunCol * pow(max(dot(rd, uSun), 0.), 3.) * .6;
+  if (m > 5.5 && m < 6.5) c += alb * uSunCol * pow(max(dot(rd, uSun), 0.), 3.) * .4 * (1. - uP.z * .85);
   if (m > 9.5 && m < 10.5) c += uSunCol * .06 * pow(1. - max(dot(n, -rd), 0.), 3.) * alb;
   return c + glow;
 }
@@ -519,6 +587,7 @@ vec3 chimneys(vec3 col, vec3 ro, vec3 rd, float tscene){
   }
   return col;
 }
+float tone2(float c){ return hash12(vec2(c, 5.7)); }
 /** The forest round the clearing: rows of firs, each a jagged spire, nearer rows darker, farther ones in haze. */
 vec3 treeLine(vec3 ro, vec3 rd, vec3 col, float tmax){
   for (int k = 0; k < 3; k++) {
@@ -531,20 +600,28 @@ vec3 treeLine(vec3 ro, vec3 rd, vec3 col, float tmax){
     float g = groundH(p.xz);
     if (g < .5) continue;
     float an = atan(p.z, p.x) * R, y = p.y - g;
-    bool inside = false;
+    bool inside = false; float tier = 0., edge = 0., side = 0., tone = 0.;
     for (int j = 0; j < 3; j++) {
       float w = 5.5 + float(j) * 1.9, sh = float(j) * 2.3 + float(k) * 3.1;
       float cell = floor((an + sh) / w), f = fract((an + sh) / w);
-      float th = 10. + hash12(vec2(cell, float(k * 3 + j))) * 12. + noise(vec2(an * .015, float(k))) * 7.;
+      float th = 9. + pow(hash12(vec2(cell, float(k * 3 + j))), 1.5) * 16. + noise(vec2(an * .015, float(k))) * 7.;
       float cx = (hash12(vec2(cell, 7.)) - .5) * .3;
-      float dx = abs(f - .5 - cx) * w, yr = y / th;
-      // a fir: narrowing upwards, its branches in tiers
-      float hw = (1. - yr) * w * .42 * (.72 + .28 * (1. - fract(y / (1.6 + th * .06))));
-      if (yr < 1. && dx < hw + .15 * step(y, 2.)) inside = true;
+      float sx = f - .5 - cx, dx = abs(sx) * w, yr = y / th, tf = fract(y / (1.6 + th * .06));
+      // a fir: narrowing upwards, its branches in tiers, their tips ragged
+      // each bough droops to a ragged tip: the outline is cut by small notches between the branch ends
+      float hw = (1. - yr) * w * (.46 + .12 * tone2(cell)) * (.72 + .28 * (1. - tf)) * (.85 + .3 * noise(vec2(y * 2.3, cell * 7.)));
+      hw *= 1. - .16 * smoothstep(.3, 1., noise(vec2(y * 6.5 + cell * 3.1, sign(sx) * 5.))) - .08 * fract(y * 2.7 + cell * .37);
+      if (!inside && yr < 1. && dx < hw + .15 * step(y, 2.)) { inside = true; tier = tf; edge = dx / max(hw, .01); side = sign(sx); tone = hash12(vec2(cell, 3.3)); }
     }
-    float top = inside ? 1e3 : -1e3;
-    if (p.y < top) {
-      vec3 tc = vec3(.008, .012, .009) + uHor * .015 * float(k);
+    if (inside) {
+      // each tier lighter along its upper boughs and shadowed under them; the side towards the low sun catches its light
+      // needles in clumps, the trunk showing dark low in the middle
+      float clump = .65 + .7 * noise(vec2(an * 1.9, y * 2.6)) * noise(vec2(an * 4.3 + 9., y * 5.1));
+      vec3 tc = vec3(.012, .02, .014) * (.55 + .9 * tier) * (.8 + .4 * tone) * clump * mix(.6, 1., smoothstep(.0, .35, edge)) + uHor * .015 * float(k);
+      vec2 sd = normalize(uSun.xz + 1e-4), tg = normalize(vec2(-p.z, p.x));
+      float lit = sat(side * dot(tg, sd) * -1.) * smoothstep(.55, 1., edge);
+      tc += uSunCol * .012 * lit * (1. - float(k) * .3) * max(uSun.y + .05, 0.) * 8.;
+      tc += vec3(.022, .028, .04) * uP.z * uP.z * (.4 + .6 * tier) * .3;
       return mix(tc, fogColor(rd), (1. - exp(-t * uFog * 2.2)) * (.35 + .25 * float(k)));
     }
   }
@@ -671,7 +748,8 @@ vec3 lit(vec3 p, vec3 n, vec3 alb, vec3 rd, float spec, float rough){
   vec3 l = uLamp - p; float d2 = dot(l, l), d = sqrt(d2); l /= d;
   float sh = .25 + .75 * objShadow(p + n * .001, l, d - .02);
   float dif = max(dot(n, l), 0.);
-  vec3 c = alb * (LAMP_C * flick() * dif * sh / (1. + d2 * 18.) + vec3(.012, .01, .012));
+  // the flame, and a faint cool moonlight from a window to the right, so that the far side of the desk still reads
+  vec3 c = alb * (LAMP_C * flick() * dif * sh / (1. + d2 * 18.) + vec3(.012, .01, .012) + vec3(.03, .04, .06) * max(dot(n, vec3(.6, .72, .35)), 0.));
   float sp = pow(max(dot(reflect(rd, n), l), 0.), rough);
   c += LAMP_C * flick() * sp * spec * sh / (1. + d2 * 18.);
   return c;
@@ -700,7 +778,8 @@ void main(){
   if (to > 0. && (tRoll < 0. || to < tRoll)) {
     vec3 p = ro + rd * to, n = objNormal(p); float m; objD(p, m); gDepth = to;
     if (m < 1.5) col = lit(p, n, vec3(.55, .38, .16), rd, 1.2, 60.);
-    else if (m < 2.5) { col = lit(p, n, vec3(.85, .8, .68), rd, .2, 20.); col += vec3(1., .55, .2) * .25 * flick() * smoothstep(.12, .19, p.y); }
+    // the wax glows with the light it carries down from the flame, most near the top
+    else if (m < 2.5) { col = lit(p, n, vec3(.85, .8, .68), rd, .2, 20.); col += vec3(1., .6, .28) * flick() * (.05 + .45 * pow(sat((p.y - .02) / .17), 3.)); }
     else if (m < 3.5) col = lit(p, n, vec3(.05, .04, .03), rd, .3, 30.);
     else { col = lit(p, n, vec3(.02, .025, .03), rd, 2., 120.); col += vec3(.02, .03, .03) * pow(1. - max(dot(n, -rd), 0.), 3.); }
   } else if (tRoll > 0.) {
