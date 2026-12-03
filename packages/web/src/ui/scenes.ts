@@ -12,6 +12,8 @@ import { Texts, trait, work } from '../texts.ts';
 import { lore } from './fans.ts';
 import { goods, hull } from './goods.ts';
 
+/** The top line is under these screens: what is spent here (gold, bells, crosses) beside the title. */
+const wallet = () => `<span class="wallet">${(['gold', 'bells', 'crosses'] as const).map((k) => `<span title="${t(k)}">${icon(k, 24)}${P[k]}</span>`).join('')}</span>`;
 /** A card: picture, name, what it does, a note (what is missing), and the story line last, where it may be cut.
  * `flag` is what changes with the agent held (what it lacks here): laid over the foot of the picture, so the card keeps its size. `tip`, why it cannot be played now, is its tooltip. */
 interface Card { id?: string; pic: string; name: string; does?: string; note?: string; flag?: string; story?: string; cost?: string; cls?: string; tip?: string }
@@ -30,9 +32,11 @@ function land(home: Snapshot['colonies'][number], ys: Snapshot['land']) {
   return `<div class="home"><input class="cname" data-rename="${home.cell}" value="${colonyName(home)}" maxlength="24" spellcheck="false" title="${t('scenes.rename')}"${Sim.replay ? ' disabled' : ''}><div class="land"><canvas width="520" height="520" data-home="${home.cell}"></canvas>${cells}</div></div>`;
 }
 /** A colony's defence and where it comes from: the colony itself, its terrain, defensive buildings. */
-function defence(h: { defence: number; parts: { label: string; value: number }[] }) {
+function defence(h: { cell: number; defence: number; parts: { label: string; value: number }[] }) {
   const name = (l: string) => (l === 'colony' ? t('part.colony') : D.names.terrain[l] ? pick(D.names.terrain[l]).toLowerCase() : D.buildings[l] ? pick(D.buildings[l]).toLowerCase() : l);
-  return `${t('defence')} ${icon('power', 14)} <b>${h.defence}</b> = ${h.parts.map((x) => `${name(x.label)} ${x.value}`).join(' + ')}`;
+  // What the King would bring against it if the war came now, as in the King's panel: the war is lost colony by colony, so it is seen where the colony is built up.
+  const A = Places.army(), n = A.loyal === me ? null : A.per[h.cell] ?? 0, threat = n === null ? '' : ` · ${t('scenes.threat_now', { n, k: n * D.settings.war.refStrength, rc: icon('redcoat', 14), power: icon('power', 14) })}`;
+  return `${t('defence')} ${icon('power', 14)} <b>${h.defence}</b> = ${h.parts.map((x) => `${name(x.label)} ${x.value}`).join(' + ')}${threat}`;
 }
 /** A building, built or not. One not built is a project: dim, with its cost and what it still needs. */
 function building(b: string, sp: Spaces) {
@@ -63,7 +67,7 @@ function colony(sp: Spaces) {
   $('sCol').style.backgroundImage = `url(${art.nation(P.nation)})`;
   // A name being typed survives the screen being drawn again.
   const ed = document.activeElement instanceof HTMLInputElement && document.activeElement.dataset.rename ? { cell: document.activeElement.dataset.rename, value: document.activeElement.value, at: document.activeElement.selectionStart } : null;
-  $('sCol').innerHTML = `${back()}<div class="in"><h2>${Places.name(me)}</h2><div class="two">
+  $('sCol').innerHTML = `${back()}<div class="in"><h2>${Places.name(me)}${wallet()}</h2><div class="two">
 <div><div class="lands n${homes.length}">${homes.map((h) => land(h, ys)).join('') || `<p>${t('scenes.no_colony')}</p>`}</div>${homes.length ? `<p class="defs">${homes.map((h) => `${homes.length > 1 ? `${colonyName(h)}: ` : ''}${defence(h)}`).join('<br>')}</p>` : ''}
 <div class="stores"><div data-space="deck" class="wz"><h4>${t('warehouse')} ${Places.sum(P.wh)}/${D.cap} ${supply}</h4><div class="heap wide">${goods(P.wh).map((r) => `<span>${icon(r, 27)}</span>`).join('')}${'<i></i>'.repeat(Math.max(0, D.cap - Places.sum(P.wh)))}</div></div><div><h4>${t('hold')}</h4>${hull()}</div></div>${perils()}</div>
 <div><h4>${t('buildings')} ${P.buildings.length}/${D.settings.buildings.max} <small>${t('scenes.each_building', { vp: vp(D.settings.score.building) })} · ${t('scenes.under_building')}</small></h4><div class="tree">${tree}</div>
@@ -107,12 +111,10 @@ function europe(sp: Spaces) {
   const tip = (id: string) => (why(id) ? ` title="${why(id)}"` : '');
   const market =`<div class="zone" data-space="eu:market"><h4>${t('market')} ${lab('eu:market')}</h4><div class="mk">${RES.map((r) => `${icon(r, 32)}<span class="bar"><i style="width:${D.price[r] * 20}%"></i></span><b>${D.price[r]}</b><span class="dm" title="${t('demand')}">${D.players.map((_, i) => `<i class="${i < D.demand[r] ? 'on' : ''}"></i>`).join('')}</span>`).join('')}</div><p class="note">${t('scenes.circles_good')}</p><div class="hold">${hull()}<span>${Places.sum(P.hold) ? `${t('scenes.worth')} <b>${Places.worth(S.card)} ${icon('gold', 22)}</b>${Places.inEurope() ? '' : `<br><small>${t('scenes.ship_europe')}</small>`}` : t('places.hold_empty')}</span>${Places.tokens('eu:market')}</div></div>`;
   const extra = `${S.card && sp['eu:some']?.options ? `<div class="tls wide"><div class="tl" data-space="eu:some"><img src="art/crate.webp" alt=""><span><b>${t('fans.sell2')}</b></span></div></div>` : ''}${P.damage ? `<div class="tls wide"><div class="tl" data-space="eu:yard"${tip('eu:yard')}><img src="${art.building('shipyard')}" alt=""><span><b>${pick(ACT.repair)}</b></span><span class="rs">${lab('eu:yard')}</span></div></div>` : ''}`;
-  const agents = D.pier.map(([x, n]) => deck({ id: `pier:${x}`, pic: art.agent(x), name: `${pick(D.agents[x])}${n > 1 ? ` ×${n}` : ''}`, does: trait(x) || t('fans.no_talent'), cost: `${icon('gold', 16)}${sp[`pier:${x}`]?.cost ?? D.agents[x].price}`, cls: `ag${(D.agents[x].price ?? 0) > P.gold ? ' dear' : ''}`, tip: why(`pier:${x}`) })).join('') + (S.card ? `<div class="dk newp" data-space="pier:new"${tip('pier:new')}><span class="rot">↻</span><b>${t('fans.new_agents')}</b></div>` : '');
+  const agents = D.pier.map(([x, n]) => deck({ id: `pier:${x}`, pic: art.agent(x), name: pick(D.agents[x]), does: trait(x) || t('fans.no_talent'), note: n > 1 ? t('fans.pile', { n }) : '', cost: `${icon('gold', 16)}${sp[`pier:${x}`]?.cost ?? D.agents[x].price}`, cls: `ag${(D.agents[x].price ?? 0) > P.gold ? ' dear' : ''}`, tip: why(`pier:${x}`) })).join('') + (S.card ? `<div class="dk newp" data-space="pier:new"${tip('pier:new')}><span class="rot">↻</span><b>${t('fans.new_agents')}</b></div>` : '');
   const pier = agents + recruit(sp);
   const salon = D.salon.map((f) => deck({ id: `salon:${f}`, pic: art.father(f), name: pick(D.fathers[f]), does: Texts.father(f, 14), story: lore(f), cost: `${icon('bells', 16)}${D.fathers[f].bells}`, cls: `fa${D.fathers[f].bells > P.bells ? ' dear' : ''}`, tip: why(`salon:${f}`) })).join('');
-  // The top line is under this screen: what is spent here (gold, bells, crosses) beside its title.
-  const purse = (['gold', 'bells', 'crosses'] as const).map((k) => `<span title="${t(k)}">${icon(k, 24)}${P[k]}</span>`).join('');
-  $('sEu').innerHTML = `${back()}<div class="in"><h2>${t('europe')}<span class="wallet">${purse}</span></h2><div class="two eu"><div>${market}${extra}</div><div><h4>${t('pier')} <small>${t('scenes.up_2')} · ${t('scenes.agents_vp', { n: D.settings.score.agentsPerPoint, vp: vp(1) })}</small></h4><div class="row-dk">${pier}</div><h4>${t('salon')} <small>${t('scenes.up_2')} · ${t('scenes.each_father', { vp: vp(D.settings.score.father) })}</small></h4><div class="row-dk">${salon}</div></div></div></div>`;
+  $('sEu').innerHTML = `${back()}<div class="in"><h2>${t('europe')}${wallet()}</h2><div class="two eu"><div>${market}${extra}</div><div><h4>${t('pier')} <small>${t('scenes.up_2')} · ${t('scenes.agents_vp', { n: D.settings.score.agentsPerPoint, vp: vp(1) })}</small></h4><div class="row-dk">${pier}</div><h4>${t('salon')} <small>${t('scenes.up_2')} · ${t('scenes.each_father', { vp: vp(D.settings.score.father) })}</small></h4><div class="row-dk">${salon}</div></div></div></div>`;
 }
 export function scenes(sp: Spaces) {
   if (S.view === 'colony') colony(sp); else $('sCol').innerHTML = '';

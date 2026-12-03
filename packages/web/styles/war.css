@@ -78,7 +78,7 @@ body.atwar .hand,body.atwar .door,body.atwar #heaps,body.atwar .side { display:n
 /* Why the war began, and why the loyalist sides with the King. */
 .rc .wwhy { margin:2px 0 6px;font-size:15.5px;line-height:1.35;text-align:center;text-wrap:balance }
 .rc .wwhy svg { vertical-align:-3px }
-/* The King's tactic, drawn: a face-down deck on the table, its top card lifts off, turns over and shows what the King will do. */
+/* The King's tactic, drawn (its longest text, Hessian Mercenaries, fits the card in both languages): a face-down deck on the table, its top card lifts off, turns over and shows what the King will do. */
 .rc.tdraw { width:min(400px,94vw) }
 .tstage { --w:150px;--h:214px;flex:none;position:relative;height:250px;border-radius:8px;overflow:hidden;perspective:1000px;background:radial-gradient(90% 90% at 50% 40%,#5a2a1e,#2a110c);box-shadow:0 0 0 1.500px var(--a),inset 0 0 40px #000a }
 .tdeck { position:absolute;left:calc(50% - 159px);top:62px;width:100px;height:143px }
@@ -89,11 +89,11 @@ body.atwar .hand,body.atwar .door,body.atwar #heaps,body.atwar .side { display:n
 .tcard>* { position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden }
 .tcard>.tback { transform:rotateY(180deg) }
 .tcard>.tback svg { width:44px;height:44px }
-.tfront { display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 12px 12px;border-radius:12px;text-align:center;background:#f8f0dc;background-image:radial-gradient(130% 80% at 50% 0,#fffaf0 0,#f8f0dc 55%,#efe2c3 100%);box-shadow:inset 0 0 0 4px #7c2419,inset 0 0 0 5.500px #edb443,0 10px 30px #000c;animation:tglow 1.2s 1.75s ease-out both }
-.tcrown { display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#7c2419;box-shadow:0 0 0 2px #edb443 }
-.tfront b { font:800 19px/1.08 var(--sc);color:#7c2419;text-wrap:balance }
+.tfront { display:flex;flex-direction:column;align-items:center;gap:4px;padding:13px 10px 10px;border-radius:12px;text-align:center;background:#f8f0dc;background-image:radial-gradient(130% 80% at 50% 0,#fffaf0 0,#f8f0dc 55%,#efe2c3 100%);box-shadow:inset 0 0 0 4px #7c2419,inset 0 0 0 5.500px #edb443,0 10px 30px #000c;animation:tglow 1.2s 1.75s ease-out both }
+.tcrown { display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#7c2419;box-shadow:0 0 0 2px #edb443 }
+.tfront b { font:800 17px/1.05 var(--sc);color:#7c2419;text-wrap:balance }
 .tfront .rule { display:block;width:90px;height:7px;background:linear-gradient(90deg,#0000,#7c2419 25%,#0000 46%,#0000 54%,#7c2419 75%,#0000) 50%/100% 1.200px no-repeat,radial-gradient(circle,#7c2419 2.400px,#0000 2.900px) 50%/7px 7px no-repeat;opacity:.8 }
-.tfront p { margin:0;font-size:15px;line-height:1.28;color:#2b241b;text-wrap:balance }
+.tfront p { margin:0;font-size:13.500px;line-height:1.22;color:#2b241b;text-wrap:balance }
 /* From the top of the deck (100×143 at its place) to the table, turning face up on the way. */
 @keyframes tdraw {
   0% { transform:translate(-183px,8px) scale(.667) rotateY(180deg) }

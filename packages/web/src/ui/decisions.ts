@@ -31,6 +31,10 @@ export const where = cellName;
 export const cancelable = () => Sim.kind() === 'commit' && D.pending?.side === 'a' && D.pending.player === me && !X.reports.length && Sim.canUndo();
 /** How a choice looks in a decision panel. */
 export function look(c: Opt, d: Pending): Face {
+  // Selling agents or goods at an event: what each choice brings and what it costs, not just its verb.
+  if (d.kind === 'sellAgents') return c.c === 'remove' ? { title: t('decisions.sell_top'), sub: `${Places.plus(d.node.gold, 'gold', 16)}${d.node.refEach ? ` ${Places.plus(d.node.refEach, 'redcoat', 16)}` : ''}` } : { title: t('decisions.keep_rest') };
+  if (d.kind === 'sellOff' && c.c === 'sell') { const r: Resource = c.r, each = Math.max(0, D.price[r] + (d.node.priceAdd ?? 0)), ref = c.n * (d.node.refPerUnit ?? 0) + (d.any ? 0 : d.node.refPerSeller ?? 0); return { title: `${c.n} × ${res(r)}`, sub: `${Places.plus(c.n * each, 'gold', 16)}${ref ? ` ${Places.plus(ref, 'redcoat', 16)}` : ''}` }; }
+  if (d.kind === 'sellOff' && c.c === 'done') return { title: t(d.any ? 'word.done' : 'decisions.sell_none') };
   if (c.c === 'option') { const o = optsOf(d).find((x) => x.id === c.id)!, k = o.cost || {}; return { title: pick([o.en, o.ru]) + (c.card ? `: ${pick(D.agents[c.card])}` : ''), sub: (['gold', 'bells', 'crosses'] as const).filter((q) => k[q]).map((q) => Places.plus(-(k[q] ?? 0), q, 16)).join(' ') + (k.agent && !c.card ? t('decisions.agent') : '') }; }
   if (c.card && D.agents[c.card]) return { img: art.agent(c.card), title: pick(D.agents[c.card]), sub: trait(c.card) };
   if (c.card) return { title: pick(D.names.ruins[c.card] || D.names.wrecks[c.card] || [c.card, c.card]) };
@@ -89,7 +93,7 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
   cargo() {
     X.cargo ??= { wh: { ...P.wh }, hold: { ...P.hold }, was: { ...P.hold } };
     const c = X.cargo, free = 4 - Places.sum(c.hold) - P.damage - (P.inf === 'ship' ? 1 : 0), over = Places.sum(c.wh) - D.cap, list = (x: Record<string, number>, to: 'hold' | 'wh') => goods(x).map((r) => `<button data-cargo="${to}" data-r="${r}" ${to === 'hold' && free <= 0 ? 'disabled' : ''} aria-label="${pick(D.names.resources[r])}">${icon(r, 34)}</button>`).join('') || `<span class="dim">${t('none')}</span>`;
-    return panel(t('decisions.load_unload2'), `<p>${t('decisions.click_good')}</p><div class="crg"><div><h4>${t('warehouse')} ${Places.sum(c.wh)}/${D.cap}</h4><div class="gs">${list(c.wh, 'hold')}</div></div><div><h4>${t('hold')} ${4 - free}/4</h4><div class="gs">${list(c.hold, 'wh')}</div></div></div>${over > 0 ? `<p class="warn">${t('decisions.too_many', { over })}</p>` : ''}`, btn(t('decisions.load'), 'data-cargo="all"') + btn(t('decisions.unload'), 'data-cargo="none"') + btn(t('word.done'), 'data-cargo="ok"', 'go'));
+    return panel(t('decisions.load_unload2'), `<p>${t('decisions.click_good')}</p><div class="crg"><div><h4>${t('warehouse')} ${Places.sum(c.wh)}/${D.cap}</h4><div class="gs">${list(c.wh, 'hold')}</div></div><div><h4>${t('hold')} ${4 - free}/4</h4><div class="gs">${list(c.hold, 'wh')}</div></div></div><p class="warn"${over > 0 ? '' : ' style="visibility:hidden"'}>${t('decisions.too_many', { over: Math.max(1, over) })}</p>`, btn(t('decisions.load'), 'data-cargo="all"') + btn(t('decisions.unload'), 'data-cargo="none"') + btn(t('word.done'), 'data-cargo="ok"', 'go'));
   },
   trade(d) {
     // Europe sells the hold, all of it by default; a custom house sells the warehouse, nothing by default.

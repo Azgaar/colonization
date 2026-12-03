@@ -112,13 +112,20 @@ function pickAt(x: number, y: number) {
   return Sim.legal().find((o) => c !== null && o.cell === c) ?? nearest(x, y);
 }
 /* ---- clicks ---- */
+/** The ship cannot stand on land: a click on your own colony sails it to the colony's water it reaches with the most points left, unless it is there already (then the click picks the pawn). */
+function dock(m: ReturnType<typeof Board.moving>, c: number) {
+  if (m.actor !== 'ship' || colonyAt(c)?.owner !== me) return undefined;
+  const near = Sim.s.map.neighbours[c];
+  if (near.includes(P.ship)) return undefined;
+  return near.map((x) => m.ways.get(x)).filter((w) => w && !w.foot).sort((a, b) => b!.left - a!.left || a!.path.length - b!.path.length)[0];
+}
 /** Picks the piece to move: only a choice on the screen until it moves. */
 function pickActor(k: 'ship' | 'infantry') { S.actor = k; S.over = null; bub().hidden = true; paint(); bring(); }
 export function onCell(c: number | null, x: number, y: number) {
   if (Sim.busy || S.card) return;
   const k = Sim.kind(), picking = k === 'startCell' || k === 'freeColony' || k === 'colonyWater' || k === 'refuge';
   if (c === null) { const o = picking ? nearest(x, y) : undefined; if (o) act(o); return; }
-  if (k === 'move' && !X.reports.length) { const m = Board.moving(), w = m.ways.get(c); if ((w || (m.frags.includes(D.frag[c]) && !D.open[c])) && preview(`cell:${c}`, x, y)) return; S.over = null; bub().hidden = true;
+  if (k === 'move' && !X.reports.length) { const m = Board.moving(), w = m.ways.get(c) ?? dock(m, c); if ((w || (m.frags.includes(D.frag[c]) && !D.open[c])) && preview(`cell:${c}`, x, y)) return; S.over = null; bub().hidden = true;
     // The piece picked takes over the points only now, as it moves: until then the choice is free.
     const take = () => { if (m.actor !== m.move.token) Sim.apply({ c: 'switch' }); S.actor = null; };
     if (m.frags.includes(D.frag[c]) && !D.open[c]) { take(); act({ c: 'explore', frag: D.frag[c] }); return; } if (w) { take(); go(w.path); return; }
@@ -126,7 +133,7 @@ export function onCell(c: number | null, x: number, y: number) {
     const other = m.actor === 'ship' ? 'infantry' : 'ship'; if ((other === 'ship' ? P.ship : P.inf) === c && Board.canPick(other)) pickActor(other); return; }
   if (picking) { const o = Sim.legal().find((l) => l.cell === c) ?? nearest(x, y); if (o) { act(o); return; } }
   if (S.war >= 0) return;
-  if (colonyAt(c)?.owner === me && !deciding()) { S.view = 'colony'; S.look = null; } else S.look = S.look === c ? null : c;
+  if (colonyAt(c)?.owner === me && !deciding()) { S.view = 'colony'; S.look = null; U.menu = false; } else S.look = S.look === c ? null : c;
   paint();
 }
 document.addEventListener('click', async (e: MouseEvent) => {
@@ -174,8 +181,8 @@ document.addEventListener('click', async (e: MouseEvent) => {
   else if (q('[data-sheet]')) { U.sheet = !U.sheet; U.page = null; U.king = U.menu = false; U.vp = null; paint(); }
   else if ((x = q('[data-page]'))) { U.page = x.dataset.page || null; paint(); }
   else if (q('[data-deck]')) { U.deck = !U.deck; U.king = U.sheet = U.menu = false; U.vp = null; paint(); }
-  else if (q('[data-close]')) { S.view = 'map'; paint(); }
-  else if ((x = q('[data-go]'))) { const g = x.dataset.go; if (!deciding() && (g === 'colony' || g === 'europe')) { S.view = S.view === g ? 'map' : g; paint(); } }
+  else if (q('[data-close]')) { S.view = 'map'; U.menu = false; paint(); }
+  else if ((x = q('[data-go]'))) { const g = x.dataset.go; if (!deciding() && (g === 'colony' || g === 'europe')) { S.view = S.view === g ? 'map' : g; U.menu = false; paint(); } }
   else if (document.contains(el) && ((U.menu && !q('.menu')) || ((U.king || U.vp !== null) && !q('.kingbox')))) { U.menu = U.king = false; U.vp = null; paint(); }
 });
 // The map sliders of the game menu: seen at once while dragged, kept when let go; a new tilt grows the trees differently, so the land is painted again.
@@ -191,6 +198,8 @@ addEventListener('keydown', (e: KeyboardEvent) => {
   if (field) { if (e.key === 'Enter') field.blur(); if (e.key !== 'Escape') return; }
   // Esc puts down or closes what is open, one thing at a time; with nothing left open on the map, it opens the options menu, but not in the middle of a move (its bar ends it).
   // In your own attack, before your cards go in, Esc takes the attack back like its Cancel.
+  // The options menu lies over everything else: Esc closes it first.
+  if (e.key === 'Escape' && !U.title && U.menu) { U.menu = false; paint(); return; }
   if (e.key === 'Escape' && !U.title && cancelable()) { undo(); return; }
   if (e.key === 'Escape' && !U.title) { put(); if (S.pickAt) S.pickAt = null; else if (S.card && S.actor) S.actor = null; else if (S.card) S.card = null; else if (S.war >= 0) S.war = -1; else if (U.vp !== null) U.vp = null; else if (U.menu || U.king || U.sheet || U.deck) U.menu = U.king = U.sheet = U.deck = false; else if (S.view !== 'map') S.view = 'map'; else if (!(Sim.mine() && Sim.kind() === 'move')) U.menu = true; bub().hidden = true; paint(); }
   if (e.key === 'Enter' && X.reports.length && !Sim.busy) { e.preventDefault(); read(); }

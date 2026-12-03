@@ -50,9 +50,11 @@ export function top() {
 /** The Chronicle: the notices of the game, a page per round, the latest first shown. */
 function chronicle() {
   const all = pages(Sim.s.log as Entry[], live()).filter((p, i, l) => p.notes.some((n) => n.only !== 'toast') || i === l.length - 1);
-  const i = Math.max(0, U.page === null ? all.length - 1 : all.findIndex((p) => p.id === U.page)), pg = all[i];
+  // A round just begun has nothing to tell yet: the Chronicle opens on the round before, and the new one is a page later.
+  const told = (p: (typeof all)[number] | undefined) => !!p?.notes.some((n) => n.only !== 'toast'), latest = all.length > 1 && !told(all.at(-1)) ? all.length - 2 : all.length - 1;
+  const i = Math.max(0, U.page === null ? latest : all.findIndex((p) => p.id === U.page)), pg = all[i];
   if (!pg) return '';
-  const go = (k: number, back: boolean) => `<button data-page="${k === all.length - 1 ? '' : all[k]?.id ?? ''}"${all[k] ? '' : ' disabled'} aria-label="${back ? t('top.earlier') : t('top.later')}">${mark(back ? 'earlier' : 'later', 18)}</button>`;
+  const go = (k: number, back: boolean) => `<button data-page="${k === latest ? '' : all[k]?.id ?? ''}"${all[k] ? '' : ' disabled'} aria-label="${back ? t('top.earlier') : t('top.later')}">${mark(back ? 'earlier' : 'later', 18)}</button>`;
   const notes = pg.notes.filter((n) => n.only !== 'toast').map((n) => `<li class="toast on ${n.tone ?? ''}${n.slim ? ' slim' : ''}${n.cell === undefined ? '' : ' at'}"${n.cell === undefined ? '' : ` data-look="${n.cell}" title="${t('top.show_map')}"`}>${face(n)}</li>`).join('');
   return `<div class="chron"><h2>${t('log')}</h2><span class="pg">${go(i - 1, true)}<b>${pg.war ? t('war') : `${t('round')} ${pg.round}`}${pg.war ? '' : ` <small>${year(pg.round)}</small>`}</b>${go(i + 1, false)}</span></div><ul class="news">${notes || `<li class="none">${t('top.nothing_yet')}</li>`}</ul>`;
 }

@@ -70,6 +70,8 @@ function count(v: Village, x: number, y: number) {
   const hot = v.hostility >= 4, w = 66, ic = (n: string, cx: number) => `<svg x="${cx}" y="2" width="14" height="14" viewBox="0 0 24 24" color="#f7f1e1">${shape(n)}</svg>`, num = (n: number, cx: number, c = '#f7f1e1') => `<text x="${cx}" y="14" font-size="14.500" font-weight="800" fill="${c}">${n}</text>`;
   return `<g transform="translate(${x - w / 2} ${y - 1})"><rect width="${w}" height="18" rx="9" fill="#0f3436e6"/>${ic('population', 7)}${num(v.pop, 23)}${ic('hostility', 36)}${num(v.hostility, 53, hot ? '#ff8f78' : '#f7f1e1')}</g>`;
 }
+/** At the foot of a village hostile enough to raid: the bare hostility sign, small, with a white stroke, seen without pointing at it. */
+const alarm = (x: number, y: number) => `<svg x="${x - 4.500}" y="${y - 4.500}" width="9" height="9" viewBox="-2 -2 28 28"><g stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${shape('hostility')}</g></svg>`;
 /** A ship under the pointer: what is in its hold, and the infantry if it is aboard; nothing when it carries nothing. */
 function cargoPlate(i: number, x: number, y: number) {
   const p = D.players[i], hold: Record<string, number> = p.hold, l = RES.filter((r) => hold[r]).map((r): [string, number] => [r, hold[r]]);
@@ -195,7 +197,7 @@ function things(sp: Spaces) {
   for (const [c, k] of Object.entries(D.poi)) put(`p${c}`, +c, 32, 50, (x, y) => (k === 'ruin' ? SVG(x + 4, y + 2, 56, Sprite.ruin(+c)) : SVG(x + 10, y + 14, 44, Sprite.wreck(+c))) + hex(x + 32, y + 56, 7, shape(k)));
   // Plates with numbers only for the cell under the pointer or the clicked one; at rest a colony shows whose it is.
   // A village grows with its people: 5 is a little larger than a cell's picture, 1 about two thirds of it. Its ally is told in its note and in the overview.
-  for (const v of D.settlements) if (v.alive) { const k = 0.58 + 0.1 * v.pop, s = sp[`cell:${v.cell}`], on = s?.village || s?.attack, acts = on ? [...new Set((s.options ?? []).map((q) => pick(ACT[q.a] || ['', ''])))].join(' / ') : ''; put(`v${v.cell}`, v.cell, 32, 56, (x, y) => (on ? glow(x + 32, y + 50) : '') + SVG(x + 32 - 32 * k, y + 53 - 57 * k, 64 * k, Sprite.village(v)) + (on ? pill(x + 32, y + 64, acts) : '')); if (!on && near(v.cell)) put(`h${v.cell}`, v.cell, 32, 56, (x, y) => count(v, x + 32, y + 57), 3000); }
+  for (const v of D.settlements) if (v.alive) { const k = 0.58 + 0.1 * v.pop, s = sp[`cell:${v.cell}`], on = s?.village || s?.attack, acts = on ? [...new Set((s.options ?? []).map((q) => pick(ACT[q.a] || ['', ''])))].join(' / ') : ''; put(`v${v.cell}`, v.cell, 32, 56, (x, y) => (on ? glow(x + 32, y + 50) : '') + SVG(x + 32 - 32 * k, y + 53 - 57 * k, 64 * k, Sprite.village(v)) + (v.hostility >= D.settings.activation.raidMinHostility ? alarm(x + 32 + 16 * k, y + 53 - 3 * k) : '') + (on ? pill(x + 32, y + 64, acts) : '')); if (!on && near(v.cell)) put(`h${v.cell}`, v.cell, 32, 56, (x, y) => count(v, x + 32, y + 57), 3000); }
   for (const c of D.colonies) { const s = sp[`cell:${c.cell}`]; put(`c${c.cell}`, c.cell, 32, 56, (x, y) => (s?.attack ? glow(x + 32, y + 50) : '') + SVG(x - 2, y - 6, 68, Sprite.colony(c)) + (warPlate(c, 0, 0) ? '' : roundel(x + 20, y + 52, c.owner, 24)) + (s?.attack ? pill(x + 32, y - 12, pick(ACT.attack)) : '')); /* In the war its plate stands over the soldiers around it. */ if (warPlate(c, 0, 0)) put(`w${c.cell}`, c.cell, 32, 56, (x, y) => warPlate(c, x, y)!, 2500, true); if (near(c.cell) && !warPlate(c, 0, 0)) put(`h${c.cell}`, c.cell, 32, 56, (x, y) => colonyPlate(c, x + 32, y + 57), 3000); }
   D.players.forEach((p, i) => {
     const mine = i === me;
@@ -348,7 +350,9 @@ function siteYields(c: number): string {
   const def = Sim.s.def, cells = [c, ...map.nb(Sim.s, c)].filter((x) => D.open[x] && D.zone[x] === 'map' && (x === c || (!colonyAt(x) && !settlementAt(x))));
   const best = (r: string) => Math.max(0, ...cells.map((x) => { const tr = D.terrain[x]; return (tr && def.terrain[tr].yields.includes(r as never) ? 1 : 0) + (D.bonus[x] === r ? 1 : 0); }));
   const got = (['food', 'timber', 'crops', 'silver'] as const).map((r) => [r, best(r)] as const);
-  return `<span class="sy">${got.map(([r, n]) => `<span class="${n ? '' : 'no'}">${icon(r, 18)}${n || '–'}</span>`).join('')}</span>${got[1][1] ? '' : `<small class="st">${t('board.site_no_timber')}</small>`}`;
+  // Settlements angry enough to raid that would have this colony as their nearest: their raids (and war parties) would come here.
+  const raiders = [...new Set(D.settlements.filter((v) => v.alive && v.hostility >= D.settings.activation.raidMinHostility && D.colonies.every((k) => map.distance(Sim.s, v.cell, c) < map.distance(Sim.s, v.cell, k.cell))).map((v) => pick(D.names.tribes[v.tribe])))];
+  return `<span class="sy">${got.map(([r, n]) => `<span class="${n ? '' : 'no'}">${icon(r, 18)}${n || '–'}</span>`).join('')}</span>${got[1][1] ? '' : `<small class="st">${t('board.site_no_timber')}</small>`}${raiders.length ? `<small class="st">${icon('hostility', 14)}${t('scenes.raids_by', { tribes: raiders.join(', ') })}</small>` : ''}`;
 }
 /* Bonus resources lie on the ground: painted once into their own layer of the map. */
 let grounded = '';

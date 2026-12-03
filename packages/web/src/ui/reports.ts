@@ -26,7 +26,7 @@ const warStart = (e: Entry) => {
 const tacticDraw = (e: Entry) => {
   const left = Math.min(5, Math.max(1, Object.keys(D.names.tactics).length - 1)), back = `<i class="tback">${icon('king', 34)}</i>`;
   return `<article class="rc war tdraw"><div class="in"><div class="tstage"><div class="tdeck">${back.repeat(left)}</div>`
-    + `<div class="tcard">${back}<div class="tfront"><span class="tcrown">${icon('king', 30)}</span><b>${pick(D.names.tactics[e.tactic])}</b><span class="rule"></span><p>${Texts.tactic(e.tactic)}</p></div></div></div>`
+    + `<div class="tcard">${back}<div class="tfront"><span class="tcrown">${icon('king', 24)}</span><b>${pick(D.names.tactics[e.tactic])}</b><span class="rule"></span><p>${Texts.tactic(e.tactic)}</p></div></div></div>`
     + `<h2>${t('tactic')}</h2><div class="rule"></div><div class="tx"><p class="tarmy">${men(Math.min(e.pool, 10))}<b>${e.pool}</b>${t('war.redcoats_n', { n: e.pool })}</p></div><div class="bts">${btn(t('reports.continue'), 'data-ok', 'go')}</div></div></article>`;
 };
 /** A fight the player was in, after the dice: the other side's agents turn over one by one, then the dice and what came of it. */

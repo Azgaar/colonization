@@ -51,7 +51,7 @@ export function fans(sp: Spaces) {
   const work_ = goods + lots.map((x) => bld(x, right(x))).join('') + (sp.smuggle ? tl('smuggle', ico('gold'), pick(ACT.smuggle || msg('act.smuggle'))) : '');
   const build = plans.map((x) => tl(x, img(art.building(id(x))), cap(pick(D.buildings[id(x)])), '', work(id(x)), '', undefined, cost(sp[x].cost, 'timber'))).join('');
   // Europe: always listed, so every choice is seen; without the ship there the rows are off and their tips say why.
-  const hire = D.pier.map(([x, n]) => tl(`pier:${x}`, img(art.agent(x), 'por'), `${pick(D.agents[x])}${n > 1 ? ` ×${n}` : ''}`, '', trait(x), '', undefined, cost(sp[`pier:${x}`].cost, 'gold'))).join('') + tl('pier:new', '<span class="rot">↻</span>', t('fans.new_agents'), '', t('fans.new_agents_sub'));
+  const hire = D.pier.map(([x, n]) => tl(`pier:${x}`, img(art.agent(x), 'por'), `${pick(D.agents[x])}${n > 1 ? ` <small>${t('fans.pile', { n })}</small>` : ''}`, '', trait(x), '', undefined, cost(sp[`pier:${x}`].cost, 'gold'))).join('') + tl('pier:new', '<span class="rot">↻</span>', t('fans.new_agents'), '', t('fans.new_agents_sub'));
   const salon = D.salon.map((f) => tl(`salon:${f}`, img(art.father(f), 'por'), pick(D.fathers[f]), '', `${Texts.father(f, 13)}${lore(f) ? `<em class="lore">${lore(f)}</em>` : ''}`, '', undefined, cost(D.fathers[f].bells, 'bells'))).join('');
   // Last, Agents: hired at the pier (above), one drawn from the deck for food, or recruited for crosses (anywhere).
   const agents = tl('deck', ico('cards'), pick(ACT.supply), '', t('fans.draw_1'), '', undefined, Places.plus(-1, 'food', 15))
