@@ -20,12 +20,14 @@
       ><a href="ru.html">Русский</a>
     </nav>
     <main class="book">
-      <section class="cover" style="background-image: url(../../packages/web/art/europe.webp)">
-        <div class="rose"></div>
-        <h1>Colonization</h1>
+      <section class="cover" style="background-image: url(../cover.webp)">
+        <div class="brand">
+          <h1>Colonization</h1>
+          <p class="subtitle">The New World</p>
+        </div>
         <p class="sub">
-          A board game of the New World, <rv p="year.first"></rv> to <rv p="year.last"></rv>. Explore, settle and trade,
-          and choose where your loyalty lies.
+          From the first landing in <rv p="year.first"></rv> to the War of Independence. Play your agent cards to explore,
+          settle, trade, build and fight.
         </p>
         <p class="facts">
           <span><rv p="settings.players.min"></rv>–<rv p="settings.players.max"></rv> players</span
@@ -55,7 +57,7 @@
         <div class="cols">
           <p>
             Over <rv p="settings.rounds.max"></rv> rounds, from <rv p="year.first"></rv> to <rv p="year.last"></rv>, you
-            explore an unknown coast, found colonies, gather and sell resources, raise buildings, hire new people in
+            explore an unknown coast, found colonies, produce and sell resources, raise buildings, hire new people in
             Europe and win great men and women to your cause. Each round ends with an event and the King’s tax. Refuse
             the tax and the King’s army grows.
           </p>
@@ -100,7 +102,7 @@
           <rv-table of="resources"></rv-table>
           <p>
             Resources are kept in one <b>warehouse</b> that serves all your colonies, and sold in Europe for gold. Crops
-            🌿 are cash crops and fur alike: one resource and one icon wherever they are gathered.
+            🌿 are cash crops and fur alike: one resource and one icon wherever they are produced.
           </p>
           <p>Three more things are counted with tokens:</p>
           <ul>
@@ -122,10 +124,18 @@
           <h3>Playing alone or with two</h3>
           <p>
             A game of one or two players plays like any other, but with no loyalist: the King’s army attacks every
-            colony. Refusing the tax adds <rv p="settings.tax.refuseRefSolo"></rv> 🟥 in a solo game and
-            <rv p="settings.tax.refuseRefTwo"></rv> 🟥 with two players. In the sieges, roll the dice for the King
+            colony. Refusing the tax adds <rv p="settings.tax.refuseExtraSolo"></rv> 🟥 more in a solo game and
+            <rv p="settings.tax.refuseExtraTwo"></rv> 🟥 more with two players. In the sieges, roll the dice for the King
             yourselves. Alone, you win if you hold at least one colony after the war; your score tells you how well you
             did.
+          </p>
+
+          <h3>The King’s power</h3>
+          <p>
+            Before the game, agree how strong the King is. A refused tax adds <rv p="settings.tax.kingPower.0"></rv> 🟥 in an easy game,
+            <rv p="settings.tax.kingPower.1"></rv> 🟥 in a normal one (the standard rule), <rv p="settings.tax.kingPower.2"></rv> 🟥 in a hard one and
+            <rv p="settings.tax.kingPower.3"></rv> 🟥 in an extreme one; a solo or 2-player game adds its extra 🟥 on top. Wherever these
+            rules count the 🟥 of a refusal, they mean the number you chose.
           </p>
         </div>
       </section>
@@ -146,13 +156,13 @@
               Europe cells.
             </li>
             <li>
-              <b>Europe.</b> Place the Europe board. Put the round marker on <rv p="year.first"></rv> and a cube of each resource on its start price.
+              <b>Europe.</b> Place the Europe board. Put the round marker on <rv p="year.first"></rv> and a cube of each resource on its start price. Cards lie around the board, at the tabs on its edges.
             </li>
             <li>
               <b>The agent deck.</b> Each player chooses a nation (see Players below) and takes from the common agents
               the ones its starting deck lists; the nation’s unique agent is its own card. Shuffle the remaining common
-              agents into one deck, so its make-up depends on the nations in play. Common agents are the ones with a price in
-              the bottom right corner; set every other agent card aside until a rule calls for it. Deal agents onto the <b>pier</b> until
+              agents into one deck, so its make-up depends on the nations in play, and put it at the right of the Europe board. Common agents are the ones with a price in
+              the bottom right corner; set every other agent card aside until a rule calls for it. Deal agents onto the <b>pier</b>, the tabs below the board, until
               <rv p="settings.pier.slots"></rv> different agents show; a repeat goes on top of its own stack and you
               keep dealing.
             </li>
@@ -161,22 +171,23 @@
               tribe cards.
             </li>
             <li>
-              <b>The salon.</b> Shuffle the Founding Fathers and lay <rv p="settings.fathers.salon"></rv> of them face
-              up.
+              <b>The salon.</b> Shuffle the Founding Fathers into a deck above the Europe board and lay
+              <rv p="settings.fathers.salon"></rv> of them face up beside it.
             </li>
             <li>
-              <b>Buildings.</b> Sort the building cards into stacks: <rv p="buildings.basicCopies"></rv> of each basic
-              building and one of each improvement.
+              <b>Buildings.</b> Sort the building cards into stacks on the Europe board’s building places:
+              <rv p="buildings.basicCopies"></rv> of each basic building and one of each improvement.
             </li>
             <li>
-              <b>Decks.</b> Shuffle the events, the ruins, the wrecks and the King’s tactics into four face-down decks.
+              <b>Decks.</b> Shuffle the events, the ruins, the wrecks and the King’s tactics into four face-down decks. The events go at the left of the Europe board, with room below for their discard.
             </li>
             <li>
               <b>Players.</b> Each player chooses a nation; two nations share each colour, and no two players may have
               the same colour. Each takes their nation’s board, ship, pawn, colony markers and unique agent, and
-              shuffles it with the common agents they took into their own deck. Everyone takes <rv p="settings.players.startGold"></rv> 🟡, and starts with no bells, crosses or resources. For a
+              shuffles it with the common agents they took into their own deck, at the left of their nation board; their discard goes at its right and their Founding Fathers below it. Gold, bells and crosses are tokens kept by the board. Everyone starts with no bells, crosses or resources. For a
               first game, choose a nation with one ★: they are the easiest. Choose a first player at random and give them
-              the first-player marker. In turn order, each player puts their ship on a free Europe cell, with the pawn
+              the first-player marker and <rv p="settings.players.startGold"></rv> 🟡; going clockwise, each next player takes
+              <rv p="settings.players.seatGold"></rv> 🟡 more than the one before. In turn order, each player puts their ship on a free Europe cell, with the pawn
               aboard: in the hold on their nation board.
             </li>
           </ol>
@@ -241,13 +252,13 @@
           <p>
             Every round the King demands a tax: as many 🟡 as the round number. Each player either pays it and gains <rv p="settings.tax.payBells"></rv> 🔔, or
             <b>refuses</b>. A refusal adds <rv p="settings.tax.refuseRef"></rv> 🟥 to the barracks
-            (<rv p="settings.tax.refuseRefSolo"></rv> 🟥 in a solo game, <rv p="settings.tax.refuseRefTwo"></rv> 🟥 in a
+            (<rv p="settings.tax.refuseExtraSolo"></rv> 🟥 more in a solo game, <rv p="settings.tax.refuseExtraTwo"></rv> 🟥 more in a
             2-player game, which have no loyalist). If you cannot pay, you must refuse.
           </p>
           <div class="example" data-title="Example">
             <p>
               In round 4 the tax is <rv p="tax.round4"></rv> 🟡. Anna has 9 🟡, pays and gains
-              <rv p="settings.tax.payBells"></rv> 🔔. Boris has 3 🟡, so he must refuse, and one more 🟥 joins the
+              <rv p="settings.tax.payBells"></rv> 🔔. Boris has 3 🟡, so he must refuse, and <rv p="settings.tax.refuseRef"></rv> more 🟥 join the
               barracks. Today Boris only misses the bells, but every cube in the barracks will attack a patriot’s colony
               in the war.
             </p>
@@ -400,7 +411,7 @@
 
           <h3>Build</h3>
           <p>
-            Pay the building’s cost in timber 🟫 from your warehouse and put its card by your nation board. You may own
+            Pay the building’s cost in timber 🟫 from your warehouse and put its card on a free building place of your nation board. You may own
             up to <rv p="settings.buildings.max"></rv> buildings, never two of a kind. An <b>improvement</b> needs its
             basic building, which stays and keeps its place. There is only one of each improvement, so only one player
             can build it. A building destroyed in an attack or a raid goes back to the supply.
@@ -533,13 +544,14 @@
             If the attacker is not stronger, the attack fails; only an attack on a settlement still angers its tribe
             (see <i>Natives</i>). Otherwise the attacker rolls one die 🎲 for each point of difference. Every
             <rv p="success"></rv> is a success, and every success does 1 damage. A victory with at least one success
-            gives the winner +<rv p="settings.combat.victoryBells"></rv> 🔔.
+            gives the winner +<rv p="settings.combat.victoryBells"></rv> 🔔. Only battles before the war give bells: sieges in the
+            War of Independence give none.
           </p>
           <div class="example" data-title="Example">
             <p>
               Eva attacks Fiona’s pawn in a forest with a soldier (1 for the card, +2 🗡️) and adds a colonist from her
               hand: 4. Fiona adds one card, 1, and the forest gives her +1: 2. Eva rolls 2 dice and gets a 6: one
-              success. Fiona’s pawn goes back aboard its ship, and Eva gains 1 🔔.
+              success. Fiona’s pawn goes back aboard its ship, and Eva gains <rv p="settings.combat.victoryBells"></rv> 🔔.
             </p>
           </div>
 
@@ -598,7 +610,7 @@
             </li>
             <li>
               <b>Attack:</b> the settlement defends with its terrain plus <rv p="settings.natives.settlementDefence"></rv>, as a colony does; its population does not fight, and it never adds cards. If you
-              win, you may take a Convert, you gain +1 🔔, and population falls by 1, however much damage you did.
+              win, you may take a Convert, you gain +<rv p="settings.combat.victoryBells"></rv> 🔔, and population falls by 1, however much damage you did.
               Taking the last of them gives you the tribe’s loot (gold, or resources straight into your warehouse) and
               removes the settlement. Any attack, won or lost, sets the hostility to
               <rv p="settings.natives.afterAttack"></rv>.
@@ -689,7 +701,7 @@
             </li>
             <li>A scout ignores effects marked 💀.</li>
             <li>
-              “The nearest 🛖” is counted in steps from your token, diagonal steps included; you break ties.
+              💢 on these cards is the hostility of the nearest 🛖, counted in steps from your token, diagonal steps included; you break ties.
               With no settlement on the map, skip that part.
             </li>
             <li>
@@ -732,9 +744,8 @@
             round <rv p="settings.rounds.max"></rv> is over. The war is one phase, played in five steps.
           </p>
           <p>
-            It is fought on the <b>colony slots</b> along the bottom of the nation boards, numbered 1 to
-            <rv p="settings.colony.max"></rv> like your colony markers: whatever is sent to a colony goes on its slot,
-            not on the map. From step 2 on, players act clockwise, starting with the loyalist; with no loyalist, start
+            It is fought on the <b>colony slots</b> above the nation boards, each named after one of your colonies, in
+            the order you founded them: whatever is sent to a colony goes on its slot, not on the map. From step 2 on, players act clockwise, starting with the loyalist; with no loyalist, start
             with the first player.
           </p>
 
@@ -1200,10 +1211,6 @@
         <header>
           <img src="../../packages/web/art/role/rivalry.webp" alt="" />
           <h2>Nations</h2>
-          <p>
-            From the easiest, one ★, to the hardest. Each starts with its own small deck, which holds the nation’s
-            unique agent.
-          </p>
         </header>
         <rv-table of="nations"></rv-table>
       </section>
@@ -1313,7 +1320,7 @@
             <dd>Your town on the map, founded by your pawn. You may have <rv p="settings.colony.max"></rv>.</dd>
             <dt>Colony slot</dt>
             <dd>
-              A space at the bottom of your nation board, one for each colony marker. In the war, redcoats and cards sent
+              A tab above your nation board with a colony’s name; your colonies take the names in the order you found them. In the war, redcoats and cards sent
               to that colony go there.
             </dd>
             <dt>Common discard</dt>
@@ -1377,8 +1384,8 @@
             <li>Resolve the event.</li>
             <li>
               Tax: pay and gain <rv p="settings.tax.payBells"></rv> 🔔, or refuse and add
-              <rv p="settings.tax.refuseRef"></rv> 🟥 (<rv p="settings.tax.refuseRefTwo"></rv> with two players,
-              <rv p="settings.tax.refuseRefSolo"></rv> solo).
+              <rv p="settings.tax.refuseRef"></rv> 🟥 (+<rv p="settings.tax.refuseExtraTwo"></rv> with two players,
+              +<rv p="settings.tax.refuseExtraSolo"></rv> solo; see the King’s power).
             </li>
             <li>
               <rv p="settings.war.bells"></rv> 🔔, or round <rv p="settings.rounds.max"></rv>: the war. Otherwise, the

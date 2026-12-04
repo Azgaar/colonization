@@ -157,14 +157,20 @@ export interface ResourceDef extends Named { price: number }
 
 export interface Settings {
   players: { min: number; max: number;
-    /** 🟡 each player starts with. */
-    startGold: number };
+    /** 🟡 the first player starts with. */
+    startGold: number;
+    /** 🟡 more for each seat after the first, clockwise: seat k (from 0) starts with startGold + k × seatGold. */
+    seatGold: number };
   hand: { size: number };
   rounds: { max: number; firstYear: number; yearStep: number };
   tax: {
-    track: number[]; refuseRef: number; refuseRefSolo: number;
-    /** Cubes a refusal adds in a 2-player game, which has no loyalist either. */
-    refuseRefTwo: number;
+    track: number[];
+    /** Cubes a refusal adds at 3+ players: the King's power at normal, the default. */
+    refuseRef: number;
+    /** The King's power a table may choose instead, from easy to extreme (refuseRef is one of them). */
+    kingPower: number[];
+    /** Cubes a refusal adds on top of the King's power in a solo game and in a 2-player game, which have no loyalist. */
+    refuseExtraSolo: number; refuseExtraTwo: number;
     refuseBells: number; payBells: number;
   };
   map: { size: number };
@@ -233,6 +239,8 @@ export interface Settings {
   combat: {
     successFaces: number[]; diceCap: number | null; countPlayedCard: boolean; supportFromCriminalSlave: boolean;
     landingPenalty: number; infantryVsShipPenalty: number; colonyDefence: number; victoryBells: number;
+    /** Test switch, off in the rules: victoryBells for each success instead of once a won attack. */
+    victoryBellsPerHit: boolean;
   };
   europe: { safe: boolean };
   war: {

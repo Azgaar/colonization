@@ -1,6 +1,6 @@
 import type { ChoiceOption, Resource } from '@col/data';
 import { RESOURCES } from '@col/data';
-import type { Choice } from '@col/engine';
+import type { Choice, State } from '@col/engine';
 import {
   buildingYield, buildPrice, cardStrength, deployTargets, refuseCubes, cellYield, fatherLimit, foundCost, map, mercenaryMax, militiaMax, nextU32, recruitCost, scorePlayer, seedRng, sellPrice, settlementDefence, siegeStrength, taxRate, util, warStrength,
 } from '@col/engine';
@@ -174,9 +174,14 @@ function giftValue(x: Situation, n: number, r?: Resource): number {
 const preachAnger = (x: Situation, tribe: string) => (x.s.players[x.me].fathers.includes('john_eliot') ? 0 : Math.max(0, raidExposure(x, tribe, x.s.hostility[tribe] + 1) - raidExposure(x)));
 const allyValue = (x: Situation) => x.w.alliance * 3 * x.strength * (1 - x.loyal) + x.s.players[x.me].fathers.reduce((n, f) => n + allyPoints(x.s, f), 0);
 const preachValue = (x: Situation, cost: number) => x.w.native * 1.2 + (x.last ? 0 : agentValue(x, 'indian')) - cost * x.w.cross * 0.6 - 0.1;
+/** Bells a won attack is expected to bring, with the chance `p` of winning it and the strength gap. */
+function victoryBells(s: State, p: number, gap: number): number {
+  const set = s.def.settings.combat;
+  return set.victoryBells * (set.victoryBellsPerHit ? Math.max(0, gap) * set.successFaces.length / 6 : p);
+}
 function conquestValue(x: Situation, n: number, strength: number): number {
   const { s, w } = x, z = s.settlements[n - 1], t = s.def.tribes[z.tribe];
-  const p = success(strength - settlementDefence(s, z.pop) - s.def.terrain[s.map.terrain[z.cell]!].defence);
+  const gap = strength - settlementDefence(s, z.pop) - s.def.terrain[s.map.terrain[z.cell]!].defence, p = success(gap);
   const f = util.mods(s, x.me, 'lootFactor').reduce((n, m) => Math.max(n, m.value), 1), bonus = util.mods(s, x.me, 'lootGold').reduce((n, m) => n + m.add, 0);
   const gold = (t.loot.gold ?? 0) * f + bonus;
   const loot = z.pop === 1 ? gold * x.gold + (t.loot.res ? t.loot.amount! * f * x.res[t.loot.res] : 0) : (gold * x.gold * 0.5) / z.pop;
@@ -191,7 +196,7 @@ function conquestValue(x: Situation, n: number, strength: number): number {
   const gone = z.pop > 1 ? (p * Math.max(0, warPathGain(x, { hostility: angrier, pop: (k) => (k === n ? 0 : pop(k)) }) - angered + gold * x.gold * 0.5 + raidExposure(x) - raidExposure(x, undefined, undefined, undefined, 0, z.n))) / z.pop : 0;
   // A distant tribe, angered, marches on the colonies nearest it: perhaps a rival's.
   const rivals = 0.6 * rivalWarPathLoss(x, { hostility: angrier });
-  return w.native * (p * (x.bell + 0.5 + loot)) - angry * (1 - x.loyal) + war + gone + rivals;
+  return w.native * (victoryBells(s, p, gap) * x.bell + p * (0.5 + loot)) - angry * (1 - x.loyal) + war + gone + rivals;
 }
 
 // --- Turn ------------------------------------------------------------------------
@@ -322,9 +327,9 @@ function attackValue(x: Situation, c: Choice): number {
   const guard = terrain + Math.min(2, foe.hand.length * 0.5) * 1.3 + 0.8 + (col ? 1 + (util.has(foe, 'fort') ? 2 : util.has(foe, 'stockade') ? 1 : 0) : 0);
   const gap = a - guard, p = success(gap);
   if (p <= 0) return -0.5;
-  if (col) return w.raid * (p * x.bell + Math.max(0, gap) * 0.33 * 0.9) - 0.6;
-  if (t.kind === 'ship') return w.raid * p * (x.bell + cargoValue(x, foe.hold) + 1) - 0.4;
-  return w.raid * p * (x.bell + 0.6) - 0.4;
+  if (col) return w.raid * (victoryBells(s, p, gap) * x.bell + Math.max(0, gap) * 0.33 * 0.9) - 0.6;
+  if (t.kind === 'ship') return w.raid * (victoryBells(s, p, gap) * x.bell + p * (cargoValue(x, foe.hold) + 1)) - 0.4;
+  return w.raid * (victoryBells(s, p, gap) * x.bell + p * 0.6) - 0.4;
 }
 
 // --- Moving ------------------------------------------------------------------------

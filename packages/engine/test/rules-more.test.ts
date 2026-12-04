@@ -115,7 +115,7 @@ describe('Combat', () => {
     act(s, { c: 'leave' });
     expect(P(s).hold).toMatchObject({ silver: 2, food: 2 });
     expect([P(s, 1).damage, s.map.zone[P(s, 1).ship], P(s, 1).hold.goods]).toEqual([2, 'europe', 1]);
-    expect(P(s).bells).toBe(1);
+    expect(P(s).bells).toBe(s.def.settings.combat.victoryBells);
     // Cargo beyond the damaged hold is lost. Infantry takes no cargo.
     const t = duel();
     P(t, 1).inf = 'europe';
@@ -192,13 +192,13 @@ describe('Combat', () => {
     expect(attackOptions(s, 0, 'corsair').some((o) => o.token === 'ship' && o.mode === 'bombard')).toBe(true);
     expect(attackOptions(s, 0, 'soldier').some((o) => o.token === 'infantry' && o.mode === 'bombard')).toBe(false);
   });
-  it('[C-11] a victory gives one bell whatever the damage', () => {
+  it('[C-11] a victory gives its bells once, whatever the damage', () => {
     const s = duel();
     turn(s, 0, 'dragoon', 'farmer');
     play(s, 'dragoon', 'attack');
     rig(s, 5, 5, 5, 5);
     act(s, { c: 'done' });
-    expect(P(s).bells).toBe(1);
+    expect(P(s).bells).toBe(s.def.settings.combat.victoryBells);
   });
   it('[C-12] tokens in Europe are safe', () => {
     const s = game(2);
@@ -501,7 +501,7 @@ describe('Natives', () => {
     play(s, 'soldier', 'attack');
     rig(s, 5, 5);
     act(s, { c: 'done' }, { c: 'yes' });
-    expect([s.settlements[0].alive, P(s).bells, P(s).discard.includes('indian'), P(s).wh.crops]).toEqual([false, 1, true, 3]);
+    expect([s.settlements[0].alive, P(s).bells, P(s).discard.includes('indian'), P(s).wh.crops]).toEqual([false, s.def.settings.combat.victoryBells, true, 3]);
     const m = village({ pop: 2 });
     s.settlements = [];
     settle(m, 'inca', at(9, 9), { pop: 4 });
@@ -1130,7 +1130,7 @@ describe('War', () => {
   it('[W-20] colonies and bells by side', () => {
     const s = eve(2);
     passAll(start(s));
-    expect(scorePlayer(s, 0).parts).toEqual(expect.arrayContaining([{ label: 'colonies', value: 6 }, { label: 'bells', value: Math.floor(10 / s.def.settings.score.bellsPerPoint) }]));
+    expect(scorePlayer(s, 0).parts).toEqual(expect.arrayContaining([{ label: 'colonies', value: s.def.settings.score.patriotColony }, { label: 'bells', value: Math.floor(10 / s.def.settings.score.bellsPerPoint) }]));
     expect(scorePlayer(s, 1).parts).toEqual([{ label: 'colonies', value: s.def.settings.score.loyalistColony }]); // DD-104, DD-149
     s.war!.sieges[0].fell = true;
     s.war!.sieges[0].takenBy = 1;

@@ -30,7 +30,7 @@ const words = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\{(\w+)\}/g, (m:
 /** What an agent can do, in signs (the hand, the pier, lists): its card's lines, in words, as the tooltip. */
 export const traits = (id: string) => {
   const a = Sim.s.def.agents[id], tip = CT().agent(a, L()).map(words).join('; ');
-  return CT().agentShort(a, L()).map((x) => `<span class="trt" title="${tip}">${draw(x, 15)}</span>`);
+  return CT().agentShort(a, L()).filter(Boolean).map((x) => `<span class="trt" title="${tip}">${draw(x, 15)}</span>`);
 };
 /** What an agent can do, as its card says it, "action: effect" (the Almanac). */
 export const talent = (id: string) => CT().agent(Sim.s.def.agents[id], L()).map((x) => draw(x, 15));

@@ -12,11 +12,11 @@ export function readme(all: Component[], sheets: Record<string, number>, l: Lang
   });
   const pop = Math.max(...Object.values(R.tribes).map(t => t.population));
   const black = S.natives.maxSettlements * pop + 10,
-    red = Object.keys(R.tribes).length + S.rounds.max * (S.players.max - 1) * S.tax.refuseRef,
+    red = Object.keys(R.tribes).length + S.rounds.max * (S.players.max - 1) * Math.max(...S.tax.kingPower), // enough for the strongest King
     res = S.players.max * 6;
   const pages = Object.values(sheets).reduce((a, b) => a + b, 0);
   if (l === "ru")
-    return `# Колонизация — файлы для печати
+    return `# Колонизация: Новый Свет — файлы для печати
 
 Собрано командой \`pnpm print\` из правил (\`rules/\`) и рисунков игры. Поменяли карту, правило или число — запустите команду снова, и все файлы обновятся.
 
@@ -35,8 +35,8 @@ ${rows.join("\n")}
 - Масштаб 100 % (без «вписать в страницу»). Детали стоят вплотную, с зазором 2 мм; метки реза — по краям листа.
 - Двусторонние детали: за листом лиц идёт лист оборотов, уже зеркальный. Двусторонняя печать с переворотом по длинному краю.
 - Карты: 59 × 92 мм (евро-покер, протекторы 61 × 94), по 9 на листе. Отцы-основатели: 44 × 68 мм (евро-мини), по 16. Постройки: плитки 36 × 30 мм, без оборота.
-- Планшет Европы — один лист A4. Планшеты колоний — по 3 на листе. Игровое поле разрезано на части с запасом 2 мм за линией реза: обрежьте по меткам и состыкуйте по порядку (ряд и столбец внизу листа).
-- Места вне планшетов отмечены язычками по краю: салон и причал у планшета Европы; осада колоний 1–3 (сверху), колода и сброс (по бокам), отцы-основатели (снизу) у планшета колонии.
+- Планшет Европы — лист A4; планшеты наций — по два на листе A4. Карты лежат рядом с планшетами, у язычков на краях шириной в карту: у Европы — колода отцов-основателей и салон сверху, причал снизу, колода агентов справа, события и их сброс слева; у нации — колонии 1–3 сверху, колода слева, сброс справа, отцы-основатели снизу. Игровое поле разрезано на части с запасом 2 мм за линией реза: обрежьте по меткам и состыкуйте по порядку (ряд и столбец внизу листа).
+- Каждое место на планшетах — в настоящий размер жетона постройки или кубика 10 мм. Золото, колокола и кресты — жетоны: у них место в казне планшета нации, треков нет.
 - Фрагменты карты — два варианта: \`01-map-tiles\` (живописная земля, основной) и \`02-map-tiles-vector\` (плоский стиль, для сравнения на тестах). Нужен один комплект. Так же и игровое поле: \`03-map-board\` и \`04-map-board-vector\`.
 
 ## Жетоны на 3D-принтере
@@ -55,7 +55,7 @@ ${rows.join("\n")}
 
 Папка \`gallery/\`: картинка каждого компонента — все разные детали и обороты по одной, обрезанные по линии реза, со скруглёнными углами, на белом.
 `;
-  return `# Colonization — print files
+  return `# Colonization: The New World — print files
 
 Built by \`pnpm print\` from the rules (\`rules/\`) and the game's art. Change a card, a rule or a number, run the command again, and every file follows.
 
@@ -74,8 +74,8 @@ ${rows.join("\n")}
 - Print at 100 % (no "fit to page"). Pieces sit 2 mm apart; the crop marks are at the sheet's edges.
 - Two-sided pieces: each sheet of fronts is followed by its backs, already mirrored. Print duplex, flipping on the long edge.
 - Cards: 59 × 92 mm (euro poker, 61 × 94 sleeves), nine to a sheet. Founding Fathers: 44 × 68 mm (euro mini), sixteen. Buildings: 36 × 30 mm tiles, no back.
-- The Europe board is one A4 sheet. Colony boards: three to a sheet. The map board is cut into parts with 2 mm beyond each cut line: trim to the marks and butt the parts in order (row and column under each sheet).
-- Places off the boards are tabs on their edges: the salon and the pier by the Europe board; colonies 1–3 under siege (above), the deck and the discard (sides), the Founding Fathers (below) by a colony board.
+- The Europe board is one A4 sheet; nation boards are two to an A4 sheet. Cards lie beside the boards, at tabs on their edges as wide as the card: by the Europe board the Fathers' deck and the salon above, the pier below, the agent deck on the right, the events and their discard on the left; by a nation board colonies 1–3 above, the deck on the left, the discard on the right, the Founding Fathers below. The map board is cut into parts with 2 mm beyond each cut line: trim to the marks and butt the parts in order (row and column under each sheet).
+- Every place on the boards is the real size of its building tile or 10 mm cube. Gold, bells and crosses are tokens: they pile in the nation board's treasury, with no tracks.
 - Map tiles come in two sets: \`01-map-tiles\` (painted ground, the main set) and \`02-map-tiles-vector\` (flat style, to compare in playtests). One set is needed. The map board likewise: \`03-map-board\` and \`04-map-board-vector\`.
 
 ## 3D-printed tokens

@@ -22,8 +22,6 @@ import { Toast } from "./toasts.ts";
 
 /** The year a round falls in. */
 const year = (round: number) => D.settings.rounds.firstYear + (round - 1) * D.settings.rounds.yearStep;
-/** A compass rose: the ornament under the title. */
-const ROSE = `<svg viewBox="0 0 120 24" aria-hidden="true"><path d="M2 12h44M74 12h44" stroke="currentColor" stroke-width="1.200"/><circle cx="60" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="1.200"/><path d="M60 0l3 12-3 12-3-12Z" fill="currentColor"/><path d="M48 12l12-3 12 3-12 3Z" fill="currentColor" opacity=".6"/><circle cx="46" cy="12" r="1.800" fill="currentColor"/><circle cx="74" cy="12" r="1.800" fill="currentColor"/></svg>`;
 
 /** The saved game, as a card with what it is. */
 function savedCard() {
@@ -112,7 +110,7 @@ export function title() {
     fresh = was !== page;
   el.dataset.page = page;
   el.innerHTML = `<div class="veil" aria-hidden="true"><div class="mist a"></div><div class="mist b"></div></div>
-<header class="brand${first ? " enter" : ""}"><h1>${t('title.colonization')}</h1><span class="rose">${ROSE}</span><p>${t('title.new_world')}</p></header>
+<header class="brand${first ? " enter" : ""}"><h1>${t('title.colonization')}</h1><p>${t('title.new_world')}</p><div class="tag">${t('title.tagline', { year: year(1) })}</div></header>
 <nav class="menu-t${first ? " enter" : ""}">${items.map(([a, n, off], i) => `<button ${a} class="${page !== "main" && a.includes(`"${page}"`) ? "on" : ""}" ${off ? "disabled" : ""} style="--i:${i}"><b>${n}</b></button>`).join("")}</nav>
 ${page === "main" ? "" : `<section class="page${fresh ? " anim" : ""}">${PAGES[page]()}<button class="pback" data-t-page="main">${t('back')}</button></section>`}
 <small class="ver">v${version}${Pwa.update ? `<button data-sw-update>${t('pwa.update_now')}</button>` : ""}</small>`;

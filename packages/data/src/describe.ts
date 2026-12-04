@@ -72,13 +72,13 @@ export function describe(R: GameDef) {
       case 'moves': return `${sign(n.add)} 💨`;
       case 'toEurope': return `⛵ to Europe${skull}`;
       case 'damage': return `${n.amount} damage${skull}`;
-      case 'hostilityNearest': return `${sign(n.add)} 💢 at the nearest 🛖`;
+      case 'hostilityNearest': return `${sign(n.add)} 💢`; // the nearest 🛖's, as the rulebook says
       case 'discardCards': return `discard ${n.amount} {cards}`;
-      case 'loseTopAgent': return `remove your deck’s top {cards}${skull}`;
+      case 'loseTopAgent': return `remove your top {cards}${skull}`;
       case 'discardHand': return `discard your hand${skull}`;
       case 'pierLeftmost': return 'the pier’s leftmost agent to your discard';
       case 'drawPoi': return `1 more {${deck}}`;
-      case 'guide': return `look at the top ${n.look} {${deck}}, play one, discard the other`;
+      case 'guide': return `play 1 of the top ${n.look} {${deck}}, discard the other`;
       case 'revealAdjacent': return 'reveal every fragment around';
       case 'freeBasicBuilding': return 'a free basic {building}';
       case 'toColonyWater': return '⛵ next to your {colony}';
@@ -95,10 +95,10 @@ export function describe(R: GameDef) {
     if (c.agent) out.push(c.agent === 'scout' ? `<i>${agent('scout')}</i>` : '🗡️ agent');
     for (const q of ['gold', 'bells'] as const) if (c[q]) out.push(`${m}${c[q]} ${RES[q]}`);
     if (c.cards) out.push(`discard ${c.cards} {cards}`);
-    if (c.anyFood) out.push(`−${c.anyFood} 🟦 from ⛵ or the warehouse`);
-    if (c.anyResource) out.push(`−${c.anyResource} {anyResource}`);
+    if (c.anyFood) out.push(`${c.anyFood} 🟦 from ⛵ or the warehouse`);
+    if (c.anyResource) out.push(`${c.anyResource} {anyResource}`);
     if (c.holdResource) out.push(`discard ${c.holdResource} {anyResource} from ⛵`);
-    if (c.wholeHold) out.push(`discard the whole cargo, ${c.wholeHold} or more`);
+    if (c.wholeHold) out.push(`all of it, ${c.wholeHold} or more`);
     if (needs === 'sea-colony') out.push('{colony} by the sea');
     return out.join('; ');
   }
@@ -120,35 +120,35 @@ export function describe(R: GameDef) {
   const resList = (rs: string[]) => (rs.length === Object.keys(R.resources).length ? '{anyResource}' : list(rs.map((r) => RES[r]!)));
   /** A card's name in italics, with its article: "a <i>fort</i>". */
   const ai = (w: string) => a(w).replace(/^(an?) (.*)$/, '$1 <i>$2</i>');
-  function eventStep(n: Any): string {
+  function eventStep(n: Any): string | string[] {
     switch (n.n) {
-      case 'gainIfStock': return `Players with ${RES[n.res]} in the warehouse: +${n.bells} 🔔.`;
-      case 'sellOff': return `Players may sell ${resList(n.res)} to smugglers at once${n.priceAdd ? `, price ${sign(n.priceAdd)} 🟡` : ''}; demand holds. ${n.refPerUnit ? `+${n.refPerUnit} 🟥 for each one sold.` : `+${n.refPerSeller} 🟥 for each player who sold.`}`;
+      case 'gainIfStock': return `With ${RES[n.res]} in the warehouse: +${n.bells} 🔔.`;
+      case 'sellOff': return [`Each player may sell ${resList(n.res)} to smugglers${n.priceAdd ? ` at price ${sign(n.priceAdd)} 🟡` : ''}; demand holds.`, n.refPerUnit ? `+${n.refPerUnit} 🟥 for each one sold.` : `+${n.refPerSeller} 🟥 for each player who sold.`];
       case 'activate': return `Natives stir: 🛖 ${n.settlement}.`;
       case 'firstMayTake': return `The first player may take ${ai(agent(n.agent))} to their discard ${n.gold ? `for ${n.gold} 🟡` : 'for free'}.`;
-      case 'mostPays': return `Most ${RES[n.res]}: ${n.goldPerUnit ? `${n.goldPerUnit} 🟡 for each ${RES[n.res]}` : `${n.gold} 🟡`}, or +${n.ref} 🟥${n.bells ? ` and +${n.bells} 🔔` : ''}.`;
+      case 'mostPays': return `Most ${RES[n.res]} pays ${n.goldPerUnit ? `${n.goldPerUnit} 🟡 for each ${RES[n.res]}` : `${n.gold} 🟡`}, or +${n.ref} 🟥${n.bells ? ` and +${n.bells} 🔔` : ''}.`;
       case 'refreshPier': return n.which === 'military' ? 'Replace every 🗡️ agent on the pier.' : 'Discard the pier and deal a new one.';
       case 'sellAgents': return `Each player may remove up to ${n.max} top {cards} of their deck: +${n.gold} 🟡${n.refEach ? ` and +${n.refEach} 🟥` : ''} for each.`;
-      case 'gainPerBuilding': { const e = Object.entries(n.buildings as Record<string, number>), w = RES[n.what]; return n.once ? `Players with ${list(e.map(([x]) => ai(building(x))), 'or')}: +${e[0]![1]} ${w}.` : `Each player: ${e.map(([x, v]) => `+${v} ${w} for ${ai(building(x))}`).join(', ')}.`; }
+      case 'gainPerBuilding': { const e = Object.entries(n.buildings as Record<string, number>), w = RES[n.what]; return n.once ? `With ${list(e.map(([x]) => ai(building(x))), 'or')}: +${e[0]![1]} ${w}.` : `Each player: ${e.map(([x, v]) => `+${v} ${w} for ${ai(building(x))}`).join(', ')}.`; }
       case 'jointCrosses': return `All secretly discard any ✝️. For every ${n.per} ✝️ together: −1 🟥 (${n.max} at most).`;
       case 'populationAll': return `Every 🛖: ${sign(n.add)} 👥.`;
-      case 'payPerBuilding': return `Each player pays ${n.gold} 🟡 for each {building}, or +${n.ref} 🟥 for each one unpaid.`;
-      case 'storm': return 'Every ⛵ outside Europe loses its cargo; with an empty hold, it takes 1 damage instead.';
+      case 'payPerBuilding': return `Each player pays ${n.gold} 🟡 per {building}; +${n.ref} 🟥 for each one unpaid.`;
+      case 'storm': return 'Every ⛵ outside Europe loses its cargo; an empty one takes 1 damage.';
       case 'fewestColoniesGain': return `Fewest {colony}: ${gains(n, 1)}.`;
       case 'raidAll': return `Every 🛖 with 💢 ${S.activation.raidMinHostility}+ raids the nearest {colony}.`;
       case 'ref': return n.perPlayer ? `+${n.perPlayer} 🟥 for each player.` : `+${n.add} 🟥 for every ${n.perBells} 🔔 all players hold together.`;
       case 'breakAlliances': return `Alliances with 🛖 at 💢 ${n.min}+ end.`;
       case 'nativeGifts': return `Every 🛖 with 💢 ${n.min}–${n.max} gives ${n.food} 🟦 to the player with the nearest {colony}.`;
-      case 'winter': return `Each player discards ${n.food} 🟦 for each {colony}; for each hungry {colony}, they remove their deck’s top {cards}.`;
+      case 'winter': return `Each player discards ${n.food} 🟦 per {colony}; for each hungry one, removes their deck’s top {cards}.`;
       case 'refreshSalon': return 'Refresh the Founding Fathers in the salon.';
-      case 'cheapBuild': return `In turn, players may build ${list((n.options as string[]).map((x) => ai(building(x))), 'or')} at once for ${n.timber} 🟫.`;
+      case 'cheapBuild': return `In turn, each player may build ${list((n.options as string[]).map((x) => ai(building(x))), 'or')} for ${n.timber} 🟫.`;
       case 'witchTrial': return `Most ✝️ picks a player, who removes a 🎓 agent, or gains ${n.crosses} ✝️ without one.`;
-      case 'payOrRemove': return `Each player pays ${n.gold} 🟡 for each ${n.which === 'military' ? '🗡️ agent' : `<i>${agent(n.which)}</i>`} they own, or removes it. +${n.refEach} 🟥 for each one removed.`;
-      case 'sacredForest': return `Most 🟫 (with none, most {building}) pays the natives ${n.goods} 🟧 or ${n.gold} 🟡, or 💢 of every 🛖 +${n.hostility}.`;
+      case 'payOrRemove': return [`Each player pays ${n.gold} 🟡 for each ${n.which === 'military' ? '🗡️ agent' : `<i>${agent(n.which)}</i>`} they own, or removes it.`, `+${n.refEach} 🟥 for each card removed.`];
+      case 'sacredForest': return [`Most 🟫 (if none, most {building}) pays the natives ${n.goods} 🟧 or ${n.gold} 🟡.`, `Unpaid: 💢 of every 🛖 +${n.hostility}.`];
       case 'priceReset': return `Price of ${resList(n.res)} back to start.`;
       case 'hostilityAll': return `💢 of every 🛖 ${sign(n.add)}.`;
-      case 'boycott': return `Each player with ${RES[n.res]} pays ${n.goldPerUnit} 🟡 for each one, or boycotts: discards them all, +1 🔔 for each. +${n.refPerUnit} 🟥 for each one discarded.`;
-      case 'blockade': return `Every ⛵ outside Europe pays a ransom of ${n.byRound ? '🟡 equal to the round' : `${n.gold} 🟡`}, or takes 1 damage and loses its cargo. +${n.refEach} 🟥 for each damaged ⛵.`;
+      case 'boycott': return [`Each player with ${RES[n.res]} pays ${n.goldPerUnit} 🟡 for each ${RES[n.res]}, or discards them all: +1 🔔 for each.`, `+${n.refPerUnit} 🟥 for each ${RES[n.res]} discarded.`];
+      case 'blockade': return [`Every ⛵ outside Europe pays ${n.byRound ? '🟡 equal to the round' : `${n.gold} 🟡`}, or takes 1 damage and loses its cargo.`, `+${n.refEach} 🟥 for each damaged ⛵.`];
       default: return '';
     }
   }
@@ -156,7 +156,7 @@ export function describe(R: GameDef) {
     const prices = e.do.filter((n) => n.n === 'price');
     const all = (n: Any) => n.res.length === Object.keys(R.resources).length;
     const price = !prices.length ? '' : prices.length === 1 && all(prices[0]!) ? `All prices ${sign(prices[0]!.add)} 🟡.` : `Price of ${prices.map((n) => `${list(n.res.map((r: string) => RES[r]!))} ${sign(n.add)} 🟡`).join(', ')}.`;
-    return [price, ...e.do.filter((n) => n.n !== 'price').map(eventStep)].filter(Boolean).map((s) => `<span>${s}</span>`).join('');
+    return [price, ...e.do.filter((n) => n.n !== 'price').flatMap(eventStep)].filter(Boolean).map((s) => `<span>${s}</span>`).join('');
   }
 
   /** A King's tactic. */

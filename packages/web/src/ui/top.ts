@@ -41,12 +41,24 @@ export function top() {
   $('purse').innerHTML = (['gold', 'bells', 'crosses'] as const).map((k) => `<span title="${t(k)}">${icon(k, 26)}${P[k]}</span>`).join('');
   // The final scores wait until the war has been told siege by siege.
   const told = scoresTold(), vp = (i: number) => (told ? D.players[i]!.score : '?');
-  $('court').innerHTML = D.players.map((_, i) => `<button class="${i === me ? 'me' : ''}${i === who ? ' now' : ''}" data-sheet title="${Places.plain(i)}. ${t('vp')}: ${vp(i)}${i === A.loyal ? `. ${t('top.likely_loyalist')}` : ''}" aria-label="${Places.plain(i)}. ${t('vp')}: ${vp(i)}${i === A.loyal ? `. ${t('top.likely_loyalist')}` : ''}">${Places.em(i, 38)}${i === A.loyal ? `<span class="loy">${icon('king', 11)}</span>` : ''}<b data-vp="${i}">${icon('vp', 17)}${vp(i)}</b></button>`).join('') + `<button class="gear book" data-guide title="${t('guide.almanac')} (F1)" aria-label="${t('guide.almanac')}">${mark('almanac', 22)}</button><button class="gear" data-menu title="${t('title.options')}" aria-label="${t('title.options')}">${mark('options', 22)}</button>`;
+  $('court').innerHTML = D.players.map((_, i) => `<button class="${i === me ? 'me' : ''}${i === who ? ' now' : ''}" data-sheet data-hvp="${i}" aria-label="${Places.plain(i)}. ${t('vp')}: ${vp(i)}${i === A.loyal ? `. ${t('top.likely_loyalist')}` : ''}">${Places.em(i, 38)}${i === A.loyal ? `<span class="loy" title="${t('top.likely_loyalist')}">${icon('king', 11)}</span>` : ''}<b>${icon('vp', 17)}${vp(i)}</b></button>`).join('') + `<button class="gear book" data-guide title="${t('guide.almanac')} (F1)" aria-label="${t('guide.almanac')}">${mark('almanac', 22)}</button><button class="gear" data-menu title="${t('title.options')}" aria-label="${t('title.options')}">${mark('options', 22)}</button>`;
   $('king').hidden = !U.king || S.war >= 0 || !!S.card; $('king').innerHTML = `<h3>${t('top.estimate')}</h3><dl>${army()}</dl><p>${t('loyalist')}: <b>${A.loyal === null ? t('none') : Places.name(A.loyal)}</b>${A.loyal === me ? ` (${t('you')})` : ''}${fewest(A.loyal)}.</p>${hasLoyalist(Sim.s) ? `<p class="loyx">${t('top.loyalist_means', { loyal: D.settings.score.loyalistColony, patriot: D.settings.score.patriotColony, vp: icon('vp', 15), bells: icon('bells', 15) })}</p>` : ''}`;
-  $('vpbox').hidden = U.vp === null || S.war >= 0 || !!S.card || !told; $('vpbox').classList.toggle('by-sheet', U.sheet); if (U.vp !== null) $('vpbox').innerHTML = points(U.vp);
+  vpBox();
   $('sheet').className = `sheet${U.sheet ? ' on' : ''}`;
   $('sheet').innerHTML = `<button class="x" data-sheet>${t('close')}</button><h2>${t('rivals')}</h2>${D.players.map((p, i) => `<div class="riv${i === me ? ' me' : ''}"><span>${Places.name(i)}${i === me ? ` <small>(${t('you')})</small>` : ''}<small class="two-l"><span title="${t('top.agents')}">${icon('population', 15)}${p.agents}</span> <span title="${t('gold')}">${icon('gold', 15)}${p.gold}</span> <span title="${t('buildings')}">${icon('colony', 15)}${p.buildings.length}</span> <span title="${t('fathers')}">${icon('fathers', 15)}${p.fathers.length}</span> <span title="${t('bells')}">${icon('bells', 15)}${p.bells}</span> <span title="${t('crosses')}">${icon('crosses', 15)}${p.crosses}</span></small></span><button class="v" data-vp="${i}" title="${t('vp')}">${icon('vp', 26)}${vp(i)}</button></div>`).join('')}${U.sheet && Dev.forecast ? foresight() : ''}${U.sheet ? chronicle() : ''}`;
 }
+/** One player's victory points, where they come from: shown while the pointer is on their emblem, or for the points clicked in the Governors sheet. */
+function vpBox() {
+  const box = $('vpbox');
+  box.hidden = U.vp === null || S.war >= 0 || !!S.card || !scoresTold(); box.classList.toggle('by-sheet', U.sheet); if (U.vp !== null) box.innerHTML = points(U.vp);
+}
+// A mouse resting on an emblem shows that player's points; a click on it opens the Governors sheet. A touch has no hover: the sheet's points open the same box.
+// The box comes and goes after a moment, so a pointer passing over the emblems does not flash it; once open, it follows from emblem to emblem at once.
+let hover: ReturnType<typeof setTimeout> | undefined;
+const hoverTo = (i: number | null) => { clearTimeout(hover); if (U.vp === i) return; const go = () => { U.vp = i; vpBox(); }; if (i !== null && U.vp !== null) go(); else hover = setTimeout(go, 300); };
+$('court').addEventListener('pointerover', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-hvp]'); if (e.pointerType === 'mouse' && b) hoverTo(+b.dataset.hvp!); });
+$('court').addEventListener('pointerout', (e) => { const b = (e.target as Element).closest('[data-hvp]'); if (e.pointerType === 'mouse' && b && !b.contains(e.relatedTarget as Node | null)) hoverTo(null); });
+$('court').addEventListener('pointerdown', () => clearTimeout(hover));
 /** The Chronicle: the notices of the game, a page per round, the latest first shown. */
 function chronicle() {
   const all = pages(Sim.s.log as Entry[], live()).filter((p, i, l) => p.notes.some((n) => n.only !== 'toast') || i === l.length - 1);

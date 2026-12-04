@@ -2,7 +2,8 @@
   "players": {
     "min": 1,
     "max": 5,
-    "startGold": 5
+    "startGold": 4,
+    "seatGold": 1
   },
   "hand": {
     "size": 5
@@ -25,9 +26,15 @@
       9,
       10
     ],
-    "refuseRef": 1,
-    "refuseRefSolo": 3,
-    "refuseRefTwo": 2,
+    "refuseRef": 2,
+    "kingPower": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "refuseExtraSolo": 2,
+    "refuseExtraTwo": 1,
     "refuseBells": 0,
     "payBells": 2
   },
@@ -142,7 +149,8 @@
     "landingPenalty": -1,
     "infantryVsShipPenalty": -1,
     "colonyDefence": 1,
-    "victoryBells": 1
+    "victoryBells": 2,
+    "victoryBellsPerHit": false
   },
   "europe": {
     "safe": true
@@ -165,8 +173,8 @@
     "nativeWarPath": true
   },
   "score": {
-    "patriotColony": 6,
-    "loyalistColony": 4,
+    "patriotColony": 8,
+    "loyalistColony": 6,
     "perBell": 1,
     "agentsPerPoint": 5,
     "goldPerPoint": 4,

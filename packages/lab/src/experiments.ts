@@ -120,7 +120,7 @@ for (const bots of [[tuned], mixed]) {
 }
 await compare('read', 'Unclear rules read differently', 4, 600, READ, mixed);
 for (const n of [2, 3]) await compare(`tax${n}`, 'Taxes', n, 600, TAX, mixed);
-await compare('solo', 'Solo', 1, 600, [...TAX.slice(0, 3), ['refusal adds 2', S({ 'tax.refuseRefSolo': 2 })], ['a cube is 1 🗡️', S({ 'war.refStrength': 1 })]], [patriot]);
+await compare('solo', 'Solo', 1, 600, [...TAX.slice(0, 3), ['refusal adds 2', S({ 'tax.refuseExtraSolo': 0 })], ['a cube is 1 🗡️', S({ 'war.refStrength': 1 })]], [patriot]);
 
 // --- 3. Combined proposal -----------------------------------------------------------------
 if (want('seek')) {

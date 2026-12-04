@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, legal, problems, apply, applyInPlace, IllegalChoice, map, scorePlayer, taxRate, year } from '../src/index.ts';
+import { createGame, legal, problems, apply, applyInPlace, IllegalChoice, map, refuseCubes, scorePlayer, taxRate, util, year } from '../src/index.ts';
 import { act, at, boardWith, build, can, canPlay, colony, def, defWith, event, father, game, NATIONS, P, play, poi, rig, runTasks, settle, stock, total, turn, world } from './h.ts';
 
 const fresh = (n = 2, seed = 'x', d = def) => createGame({ def: d, seed, nations: NATIONS.slice(0, n) });
@@ -9,8 +9,9 @@ describe('Setup', () => {
     const s = fresh(5);
     for (const p of s.players) {
       expect([...p.deck].sort()).toEqual([...def.nations[p.nation].deck].sort());
-      expect([p.gold, p.bells, p.crosses, total(p.wh), total(p.hold), p.inf]).toEqual([def.settings.players.startGold, 0, 0, 0, 0, 'ship']); // 5 🟡 (DD-156)
+      expect([p.bells, p.crosses, total(p.wh), total(p.hold), p.inf]).toEqual([0, 0, 0, 0, 'ship']);
     }
+    expect(util.turnOrder(s).map((p) => s.players[p].gold)).toEqual([4, 5, 6, 7, 8]); // +1 🟡 a seat from the first player (DD-214)
     expect(() => fresh(0)).toThrow();
     expect(() => createGame({ def, seed: 'x', nations: ['english', 'english'] })).toThrow();
   });
@@ -128,16 +129,20 @@ describe('Round', () => {
     expect(s.pending).toMatchObject({ kind: 'tax', player: 0 });
     act(s, { c: 'pay' });
     expect([P(s, 0).gold, P(s, 0).bells]).toEqual([6, 2]);
-    // Player 1 cannot pay: still asked, with refusing the only choice; 2 cubes in a 2-player game (DD-148).
+    // Player 1 cannot pay: still asked, with refusing the only choice; 3 cubes in a 2-player game (DD-215).
     expect(s.pending).toMatchObject({ kind: 'tax', player: 1 });
     expect(legal(s)).toEqual([{ c: 'refuse' }]);
     act(s, { c: 'refuse' });
-    expect([P(s, 1).gold, P(s, 1).bells, s.ref]).toEqual([3, 0, 2]);
+    expect([P(s, 1).gold, P(s, 1).bells, s.ref]).toEqual([3, 0, 3]);
     const solo = game(1);
     solo.round = 2;
     runTasks(solo, { t: 'taxPhase' });
     act(solo, { c: 'refuse' });
-    expect([solo.ref, P(solo).bells]).toEqual([3, 0]);
+    expect([solo.ref, P(solo).bells]).toEqual([4, 0]); // 4 cubes solo (DD-215)
+  });
+  it('[T-5b] the King\'s power sets the cubes of a refusal, with the extra ones of small tables on top (DD-216)', () => {
+    expect([4, 2, 1].map((n) => refuseCubes(game(n)))).toEqual([2, 3, 4]);
+    expect([4, 2, 1].map((n) => refuseCubes(createGame({ def, seed: 'x', nations: NATIONS.slice(0, n), king: 4 })))).toEqual([4, 5, 6]);
   });
   it('[T-6] round, year and first player advance', () => {
     const s = game(3);

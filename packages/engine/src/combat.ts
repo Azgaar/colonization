@@ -156,7 +156,7 @@ task('resolveCombat', (s) => {
   s.combat = null;
   if (st) setHostility(s, st.tribe, s.def.settings.natives.afterAttack);
   if (hits === 0) return;
-  addBells(s, c.attacker, set.victoryBells, 'victory');
+  addBells(s, c.attacker, set.victoryBells * (set.victoryBellsPerHit ? hits : 1), 'victory');
   const p = c.attacker;
   if (c.target === 'settlement') {
     const loot = s.def.tribes[st!.tribe].loot, f = mods(s, p, 'lootFactor').reduce((n2, m) => Math.max(n2, m.value), 1);

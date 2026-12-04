@@ -60,12 +60,14 @@ function alliances(l: Lang) {
   );
 }
 
-/** The round marker and the first-player marker. */
-function big(l: Lang) {
-  return round("19-round-markers", { en: "Round and first-player markers", ru: "Маркеры тура и первого игрока" }, 30, [
-    { id: "round", front: disc("#1d3a57", `${ic("almanac")}<span class="cap">${esc(L(l, "Round", "Тур"))}</span>`, "big"), back: disc("#1d3a57", `${ic("almanac")}<span class="cap">${esc(L(l, "Round", "Тур"))}</span>`, "big") },
-    { id: "first", front: disc("#7c2419", `${ic("king")}<span class="cap">${esc(L(l, "First player", "Первый игрок"))}</span>`, "big"), back: disc("#7c2419", `${ic("king")}<span class="cap">${esc(L(l, "First player", "Первый игрок"))}</span>`, "big") }
-  ]);
+/** The first-player marker; the round marker, a 16 mm picture for a glass cabochon that sits in a round's well on the Europe board. */
+function big(l: Lang): Component[] {
+  return [
+    round("19-first-player", { en: "First-player marker", ru: "Маркер первого игрока" }, 30, [
+      { id: "first", front: disc("#7c2419", `${ic("king")}<span class="cap">${esc(L(l, "First player", "Первый игрок"))}</span>`, "big"), back: disc("#7c2419", `${ic("king")}<span class="cap">${esc(L(l, "First player", "Первый игрок"))}</span>`, "big") }
+    ]),
+    round("19-round-marker", { en: "Round marker", ru: "Маркер тура" }, 16, [{ id: "round", front: disc("#1d3a57", ic("almanac")), back: disc("#1d3a57", ic("almanac")) }])
+  ];
 }
 
 /** Coins: the value large, the icon small; each value has its own size, so they sort by touch. */
@@ -102,4 +104,4 @@ function coins(l: Lang): Component[] {
   ];
 }
 
-export const tokens = (l: Lang): Component[] => [ships(l), markers(l), alliances(l), big(l), ...coins(l)];
+export const tokens = (l: Lang): Component[] => [ships(l), markers(l), alliances(l), ...big(l), ...coins(l)];

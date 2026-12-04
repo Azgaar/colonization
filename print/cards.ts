@@ -64,7 +64,7 @@ const body = (b: Body) =>
                   ? `<span class="rolls">${o.rolls
                       .map(r => {
                         const m = /^(\d+(?:[–-]\d+)?)\s*:?\s*(.*)$/.exec(r);
-                        return m ? `<span><i>${m[1]!.replace("-", "–")}</i>${tx((m[2]!))}</span>` : `<span>${tx((r))}</span>`;
+                        return m ? `<span><i>${ic("die")}${m[1]!.replace("-", "–")}</i><span>${tx((m[2]!))}</span></span>` : `<span><i>${ic("die")}</i><span>${tx((r))}</span></span>`;
                       })
                       .join("")}</span>`
                   : ""
@@ -75,7 +75,7 @@ const body = (b: Body) =>
   }`;
 
 /* ---- backs ---- */
-const GAME = { en: "Colonization", ru: "Колонизация" };
+const GAME = { en: "Colonization<small>The New World</small>", ru: "Колонизация<small>Новый Свет</small>" };
 /** A compass drawn in fine lines behind the backs' disc: rings, 32 rays, a star of eight points. */
 const COMPASS = (() => {
   const r = 100,

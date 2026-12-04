@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "sourceHash": "8aab1ab47c71fbb8",
+ "sourceHash": "107f61f455ad6f5c",
  "resources": {
   "food": {
    "id": "food",
@@ -828,7 +828,7 @@
     "soldier",
     "criminal"
    ],
-   "stars": 2,
+   "stars": 3,
    "color": "#233e8b"
   },
   "curonian": {
@@ -842,7 +842,7 @@
     "soldier",
     "criminal"
    ],
-   "stars": 3,
+   "stars": 4,
    "color": "#306312"
   },
   "russian": {
@@ -870,7 +870,7 @@
     "sailor",
     "criminal"
    ],
-   "stars": 4,
+   "stars": 5,
    "color": "#623b72"
   },
   "danish": {
@@ -884,7 +884,7 @@
     "preacher",
     "criminal"
    ],
-   "stars": 5,
+   "stars": 2,
    "color": "#cc5805"
   }
  },
@@ -2658,7 +2658,7 @@
       {
        "id": "take",
        "en": "Take what is left",
-       "ru": "Забрать, что осталось",
+       "ru": "Забрать остатки",
        "do": [
         {
          "n": "gain",
@@ -2704,7 +2704,7 @@
      "options": [
       {
        "id": "dismantle",
-       "en": "Dismantle the totems",
+       "en": "Dismantle",
        "ru": "Разобрать тотемы",
        "do": [
         {
@@ -2745,7 +2745,7 @@
       {
        "id": "offer",
        "en": "Make an offering",
-       "ru": "Принести подношения",
+       "ru": "Принести дары",
        "do": [
         {
          "n": "hostilityNearest",
@@ -2816,7 +2816,7 @@
       {
        "id": "leave",
        "en": "Decline",
-       "ru": "Отказаться от услуг",
+       "ru": "Отказаться",
        "do": [
         {
          "n": "moves",
@@ -2841,7 +2841,7 @@
       {
        "id": "loot",
        "en": "Loot",
-       "ru": "Разграбить погребение",
+       "ru": "Разграбить",
        "do": [
         {
          "n": "gain",
@@ -2962,7 +2962,7 @@
      "options": [
       {
        "id": "dig",
-       "en": "Dismantle the wall",
+       "en": "Dismantle",
        "ru": "Разобрать кладку",
        "do": [
         {
@@ -3005,7 +3005,7 @@
       {
        "id": "leave",
        "en": "Turn back",
-       "ru": "Развернуться и уйти",
+       "ru": "Уйти",
        "do": [
         {
          "n": "moves",
@@ -3152,8 +3152,8 @@
      "options": [
       {
        "id": "open",
-       "en": "Try to open",
-       "ru": "Попытаться вскрыть",
+       "en": "Open it",
+       "ru": "Вскрыть",
        "do": [
         {
          "n": "hostilityNearest",
@@ -3195,8 +3195,8 @@
       },
       {
        "id": "record",
-       "en": "Record and leave",
-       "ru": "Сделать записи и уйти",
+       "en": "Take notes",
+       "ru": "Записать и уйти",
        "do": [
         {
          "n": "gain",
@@ -3317,8 +3317,8 @@
      "options": [
       {
        "id": "deck",
-       "en": "Search the upper deck",
-       "ru": "Обыскать верхнюю палубу",
+       "en": "Search the deck",
+       "ru": "Обыскать палубу",
        "do": [
         {
          "n": "gain",
@@ -3332,7 +3332,7 @@
       {
        "id": "dive",
        "en": "Dive into the hold",
-       "ru": "Нырнуть в затопленный трюм",
+       "ru": "Нырнуть в трюм",
        "do": [
         {
          "n": "endMove"
@@ -3478,7 +3478,7 @@
       {
        "id": "leave",
        "en": "Leave it",
-       "ru": "Оставить в воде",
+       "ru": "Оставить",
        "do": [
         {
          "n": "moves",
@@ -3659,7 +3659,7 @@
       {
        "id": "ransom",
        "en": "Pay ransom",
-       "ru": "Откупиться золотом",
+       "ru": "Откупиться",
        "do": [],
        "cost": {
         "gold": 5
@@ -3668,7 +3668,7 @@
       {
        "id": "flee",
        "en": "Full sail",
-       "ru": "Уходить на всех парусах",
+       "ru": "Полный ход",
        "do": [
         {
          "n": "moves",
@@ -3682,7 +3682,7 @@
       {
        "id": "surrender",
        "en": "White flag",
-       "ru": "Вывесить белый флаг",
+       "ru": "Белый флаг",
        "do": [
         {
          "n": "dropHold"
@@ -3765,7 +3765,7 @@
       {
        "id": "report",
        "en": "Report it",
-       "ru": "Сдать тайник властям",
+       "ru": "Сдать властям",
        "do": [
         {
          "n": "ref",
@@ -3836,8 +3836,8 @@
      "options": [
       {
        "id": "careful",
-       "en": "Manoeuvre carefully",
-       "ru": "Осторожно маневрировать",
+       "en": "Manoeuvre",
+       "ru": "Маневрировать",
        "do": [
         {
          "n": "moves",
@@ -3850,7 +3850,7 @@
       },
       {
        "id": "straight",
-       "en": "Go straight through",
+       "en": "Push through",
        "ru": "Идти напролом",
        "do": [
         {
@@ -3914,7 +3914,7 @@
       {
        "id": "chain",
        "en": "Chain them",
-       "ru": "Заковать в цепи",
+       "ru": "Заковать",
        "do": [
         {
          "n": "takeAgent",
@@ -3982,8 +3982,8 @@
       },
       {
        "id": "search",
-       "en": "Search thoroughly",
-       "ru": "Тщательно обыскать",
+       "en": "Search",
+       "ru": "Обыскать",
        "do": [
         {
          "n": "endMove"
@@ -4055,8 +4055,8 @@
       },
       {
        "id": "cabin",
-       "en": "Give up the captain's cabin",
-       "ru": "Отдать каюту капитана",
+       "en": "Give up the cabin",
+       "ru": "Отдать каюту",
        "do": [],
        "cost": {
         "bells": 2
@@ -4175,7 +4175,7 @@
       {
        "id": "discard",
        "en": "Throw it back",
-       "ru": "Выбросить назад в море",
+       "ru": "Выбросить",
        "do": []
       }
      ]
@@ -7126,7 +7126,8 @@
   "players": {
    "min": 1,
    "max": 5,
-   "startGold": 5
+   "startGold": 4,
+   "seatGold": 1
   },
   "hand": {
    "size": 5
@@ -7149,9 +7150,15 @@
     9,
     10
    ],
-   "refuseRef": 1,
-   "refuseRefSolo": 3,
-   "refuseRefTwo": 2,
+   "refuseRef": 2,
+   "kingPower": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "refuseExtraSolo": 2,
+   "refuseExtraTwo": 1,
    "refuseBells": 0,
    "payBells": 2
   },
@@ -7266,7 +7273,8 @@
    "landingPenalty": -1,
    "infantryVsShipPenalty": -1,
    "colonyDefence": 1,
-   "victoryBells": 1
+   "victoryBells": 2,
+   "victoryBellsPerHit": false
   },
   "europe": {
    "safe": true
@@ -7289,8 +7297,8 @@
    "nativeWarPath": true
   },
   "score": {
-   "patriotColony": 6,
-   "loyalistColony": 4,
+   "patriotColony": 8,
+   "loyalistColony": 6,
    "perBell": 1,
    "agentsPerPoint": 5,
    "goldPerPoint": 4,

@@ -116,8 +116,8 @@ export function addBuilding(s: State, p: number, b: string) {
   const pl = s.players[p];
   if (s.def.settings.damage.repairOnBuild && building(s, b).work?.kind === 'repair' && pl.damage) { pl.damage = 0; log(s, { e: 'repaired', p }); }
 }
-/** Cubes a tax refusal adds to the barracks: more in the games with no loyalist. */
-export const refuseCubes = (s: State) => { const t = s.def.settings.tax, n = s.players.length; return n === 1 ? t.refuseRefSolo : n === 2 ? t.refuseRefTwo : t.refuseRef; };
+/** Cubes a refusal adds: the King's power chosen for the game (the rules' default if none), more with one or two players. */
+export const refuseCubes = (s: State) => { const t = s.def.settings.tax, n = s.players.length; return (s.king ?? t.refuseRef) + (n === 1 ? t.refuseExtraSolo : n === 2 ? t.refuseExtraTwo : 0); };
 export function foundCost(s: State, p: number): { resource: Resource; value: number } | null {
   if (coloniesOf(s, p).length === 0 || (s.players[p].freeFound ?? 0) > 0) return null;
   const alt = mods(s, p, 'foundCost')[0];

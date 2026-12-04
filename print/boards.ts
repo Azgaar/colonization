@@ -1,34 +1,28 @@
 /**
- * The boards, drawn from the rules: the map board (the Europe ring, the open sea, the places of the tiles); the Europe board, one A4
- * piece (the rounds, every building's pile, the market, the barracks; the salon and the pier as card rows along its edges); and a
- * colony board for each nation, three to an A4 sheet (its crosses, six building places, the warehouse, the hold; the war's colony
- * slots, the deck and discard, and the Founding Fathers as card places along its edges).
- * Illustrated, not boxed: the game's art fills each board and is softened behind the play areas; card and tile places are framed
- * windows the art shows through; places off the board are tabs on its edge that point to them.
+ * The boards, drawn from the rules: the map board (the Europe ring, the open sea, the places of the tiles); the Europe board, one
+ * A4 piece (the rounds, every building's pile, the market, the barracks; the salon and the pier lie beside it); and a board for
+ * each nation, two to an A4 sheet (the treasury, six building places, the warehouse, the hold). Gold, bells and crosses are
+ * tokens, so no board has a track for them.
+ * Every place is the real size of the tile or 10 mm cube that goes on it; cards lie beside the boards, at tabs their own width.
  */
 import { BUILDING, CARD, MINI } from "./cards.ts";
 import type { Component } from "./layout.ts";
-import { art, cap, esc, icons, img, L, type Lang, name, nationName, R, S, url, year } from "./model.ts";
+import { art, cap, esc, img, L, type Lang, name, nationName, R, S, year } from "./model.ts";
 import { rose } from "./ornaments.ts";
 import { CELL_MM } from "./tiles.ts";
+import enText from "../packages/web/locales/en.json" with { type: "json" };
+import ruText from "../packages/web/locales/ru.json" with { type: "json" };
 
 const mm = (n: number) => `${+n.toFixed(2)}mm`;
 const at = (x: number, y: number, w: number, h: number) => `left:${mm(x)};top:${mm(y)};width:${mm(w)};height:${mm(h)}`;
 const ic = (k: string, cls = "ic") => `<svg class="${cls}"><use href="#i-${k}"/></svg>`;
 const put = (x: number, y: number, w: number, h: number, html: string, cls = "", style = "") => `<div class="${cls}" style="position:absolute;${at(x, y, w, h)};${style}">${html}</div>`;
-/** A title set on the board between two fine rules. */
-const title = (x: number, y: number, w: number, t: string) => put(x, y, w, 8, `<i></i><span>${t}</span><i></i>`, "ttl");
-/** A small note in the board's light italic. */
-const note = (x: number, y: number, w: number, t: string, cls = "") => put(x, y, w, 9, icons(t), `bnote ${cls}`);
 const STOCK = {
   en: "Board or 2 mm greyboard laminated both sides, or 300 gsm card mounted on board; matt",
   ru: "Переплётный картон 2 мм, оклеенный с двух сторон, или картон 300 г/м², наклеенный на основу; матовый"
 };
 const RES = ["food", "timber", "crops", "goods", "silver"] as const;
 const EDU = ["eduNone", "eduBasic", "eduHigher"];
-/** The board's picture, full bleed and softened, under a wash of the board's colour. */
-const backdrop = (src: string, x = 50, y = 50, blur = 1.2, wash = ".62") =>
-  `<div class="bg" style="background-image:${url(src)};background-position:${x}% ${y}%;filter:blur(${blur}mm)"></div><div class="wash" style="opacity:${wash}"></div>`;
 
 /* ---- the map board: a sea chart; Europe is its margin ---- */
 function mapBoard(l: Lang, style: "painted" | "vector"): Component {
@@ -86,7 +80,7 @@ function mapBoard(l: Lang, style: "painted" | "vector"): Component {
     [0, 90, 180, 270].map(r => `<text transform="rotate(${r} ${W / 2} ${W / 2}) translate(${W / 2} ${W - off})" text-anchor="middle" dominant-baseline="central" class="${cls}" font-size="${size}">${txt}</text>`).join("");
   svg.push(side(esc(L(l, "Europe", "Европа")), F + (e * C) / 2, "eu", 7.5));
   svg.push(side(esc(L(l, "Open sea", "Открытое море")), F + e * C + (o * C) / 2, "sea", 5.6));
-  svg.push(`<text x="${W / 2}" y="${W - F / 2}" text-anchor="middle" dominant-baseline="central" class="frame" font-size="3.6">${esc(L(l, "Colonization", "Колонизация"))}</text>`);
+  svg.push(`<text x="${W / 2}" y="${W - F / 2}" text-anchor="middle" dominant-baseline="central" class="frame" font-size="3.6">${esc(L(l, "Colonization · The New World", "Колонизация · Новый Свет"))}</text>`);
   // the sea under it all: the tiles' own ocean, so board and tiles meet as one sea
   // the sea under it all: the tiles' own ocean, mirrored at every repeat so it has no seams, under the same tint the tiles use
   const T = 86,
@@ -110,147 +104,217 @@ function mapBoard(l: Lang, style: "painted" | "vector"): Component {
   };
 }
 
-/** A tab on the board's edge for a place off the board: a half pill with an icon and a word, on the given side. */
-const edge = (side: "top" | "bottom" | "left" | "right", c: number, len: number, icon: string, label: string) => {
-  const d = 5.6,
-    box = side === "top" ? at(c - len / 2, 0, len, d) : side === "bottom" ? at(c - len / 2, -d, len, d) : side === "left" ? at(0, c - len / 2, d, len) : at(-d, c - len / 2, d, len);
-  return `<div class="etab ${side}" style="position:absolute;${box}${side === "bottom" ? ";top:auto;bottom:0" : side === "right" ? ";left:auto;right:0" : ""}"><span>${ic(icon)}${label}</span></div>`;
+/* ---- the Europe and nation boards, in the cards' own look: the board's picture fills it under a veil of its colour; each play
+ * area is a tinted panel with a dark name tab on its top edge, as on a card; on the panels, places the real size of their tiles
+ * and cells for 10 mm cubes. Cards lie off the board: a tab on its edge, the card's own width, marks where each one goes. ---- */
+/** A cell for one 10 mm cube. */
+const CUBE = 12;
+/** Room a panel keeps above its places for its tab, and around them; how far a card's tab reaches in from the edge. */
+const TOP = 5.2,
+  PAD = 3,
+  TAB = 5.5;
+/** The resources' own colours, for the market's rows. */
+const RES_COLOR: Record<string, string> = { food: "#3a7fb4", timber: "#8a5a33", crops: "#4c8a35", goods: "#cf762a", silver: "#7d8794" };
+/** A place for a tile, its own size and corners: a picture or a faint icon, and its name. */
+const place = (x: number, y: number, s: { w: number; h: number; radius: number }, inner: string, cls = "") => put(x, y, s.w, s.h, inner, `place ${cls}`, `border-radius:${mm(s.radius)}`);
+const cube = (x: number, y: number, inner = "", cls = "", style = "") => put(x, y, CUBE, CUBE, inner, `cell ${cls}`, style);
+/** A panel with its name on a tab across its top edge. */
+const panel = (x: number, y: number, w: number, h: number, name: string, cls = "") =>
+  put(x, y, w, h, "", `panel ${cls}`) + `<div class="ptab ${cls}" style="position:absolute;left:${mm(x + w / 2)};top:${mm(y)}"><span>${name}</span></div>`;
+/** Where a card lies off the board: a tab on the edge, as long as the card is wide (or tall, on the sides), reaching into the bleed. */
+const ext = (side: "top" | "bottom" | "left" | "right", c: number, len: number, icon: string, label: string) => {
+  const b = 3,
+    box =
+      side === "top" ? at(c - len / 2, -b, len, TAB + b) : side === "bottom" ? `left:${mm(c - len / 2)};bottom:${mm(-b)};width:${mm(len)};height:${mm(TAB + b)}` : side === "left" ? at(-b, c - len / 2, TAB + b, len) : `right:${mm(-b)};top:${mm(c - len / 2)};width:${mm(TAB + b)};height:${mm(len)}`;
+  return `<div class="ext ${side}" style="position:absolute;${box}"><span>${ic(icon)}${label}</span></div>`;
 };
-/** A place for a building tile: its frame, and the building's name faintly, for when the pile is empty. */
-const tilePlace = (x: number, y: number, label = "", icon = "building") => put(x, y, BUILDING.w, BUILDING.h, `${ic(icon, "ic ghost")}${label ? `<span>${label}</span>` : ""}`, "place tp");
-/** A place for a cube. */
-const cell = (x: number, y: number, s: number, inner = "", cls = "") => put(x, y, s, s, inner, `cell ${cls}`);
+/** Positions of n equal things of length len, gap apart, centred on c. */
+const row = (n: number, len: number, gap: number, c: number) => Array.from({ length: n }, (_, i) => c + (i - (n - 1) / 2) * (len + gap));
+/** A pocket of the 3D-printed overlay (print/three/overlays.ts): where a piece sits, in board millimetres; holes of one group make one printed piece. */
+export interface Hole {
+  group: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  r: number;
+  /** Where the ties to its side neighbours run (board y), when the board draws them: the round track's two gilt lines. */
+  tieY?: number[];
+}
+let HOLES: Hole[] | null = null;
+const hole = (h: Hole) => HOLES?.push(h);
+/** A 10 mm cube's pocket, 10.3 mm, centred in its printed cell. */
+const CUBE_POCKET = 10.3;
+const cubeHole = (group: string, x: number, y: number) => hole({ group, x: x + (CUBE - CUBE_POCKET) / 2, y: y + (CUBE - CUBE_POCKET) / 2, w: CUBE_POCKET, h: CUBE_POCKET, r: 1 });
+/** A building tile's pocket: 0.4 mm larger all round than the tile (cut cardboard varies). */
+const tileHole = (group: string, x: number, y: number) => hole({ group, x: x - 0.4, y: y - 0.4, w: BUILDING.w + 0.8, h: BUILDING.h + 0.8, r: BUILDING.radius + 0.4 });
+const board = (deck: string, pic: string, parts: string[], cls = "") =>
+  `<div class="nb ${cls}" style="--deck:${deck}"><div class="ground"><img src="${encodeURI(`file://${pic}`)}" alt=""></div>${parts.join("")}</div>`;
 
-/* ---- the Europe board: one A4 piece. The rounds across its head, every building's pile in two rows (each improvement under the
- * building it improves), the market and the barracks below; the salon's Founding Fathers along the top edge, the pier's agents
- * along the bottom. ---- */
+/* The Europe board, one A4 piece: the name and the rounds across its head; every building's pile, with its picture (each
+ * improvement under the building it improves); the market's rows with their demand cells; the barracks. Off the board: the
+ * Founding Fathers' deck and the salon's five above it; the pier's five stacks below it; the agent deck on its right; the events
+ * and their discard on its left. */
 const EUROPE = { w: 285, h: 198 };
+const NAVY = "#1d3a57";
 function europeBoard(l: Lang): Component {
   const { w: W, h: H } = EUROPE,
-    rounds = S.rounds.max;
-  const parts: string[] = [backdrop(art.file("Boards/back raw.png"), 50, 55, 1.2, ".6")];
-  // off the board: the salon above, the pier below
-  const fs = MINI.w + 6,
-    as = CARD.w + 2;
-  for (let i = 0; i < S.fathers.salon; i++) parts.push(edge("top", W / 2 + (i - (S.fathers.salon - 1) / 2) * fs, MINI.w - 6, "fathers", esc(L(l, "Salon", "Салон"))));
-  for (let i = 0; i < S.pier.slots; i++) parts.push(edge("bottom", W / 2 + (i - (S.pier.slots - 1) / 2) * as, 34, "pawn", esc(L(l, "Pier", "Причал"))));
-  // the name, and the rounds: medallions on a line with their years
-  parts.push(put(9, 10, 70, 24, `${ic("king")}<div><b>${esc(L(l, "Europe", "Европа"))}</b><small>${esc(L(l, "The Old World", "Старый Свет"))}</small></div>`, "hero"));
-  const rx = 84,
-    rw = W - 9 - rx,
-    step = rw / rounds,
-    d = 11.5;
-  parts.push(put(rx + step / 2, 16 + d / 2 - 0.3, step * (rounds - 1), 0.6, "", "line"));
+    m = 8;
+  const parts: string[] = [];
+  // off the board
+  const fx = row(S.fathers.salon + 1, MINI.w, 3, W / 2);
+  fx.forEach((c, i) => parts.push(ext("top", c, MINI.w, i ? "fathers" : "cards", esc(i ? L(l, "Salon", "Салон") : L(l, "Fathers", "Отцы")))));
+  // the pier along the foot (the end stacks reach past the corners), the agent deck on the right, the events on the left
+  row(S.pier.slots, CARD.w, 4, W / 2).forEach(c => parts.push(ext("bottom", c, CARD.w, "card", esc(L(l, "Pier", "Причал")))));
+  parts.push(ext("right", H / 2, 40, "cards", esc(L(l, "Agent deck", "Колода агентов"))));
+  const ey = row(2, CARD.h, 3, H / 2);
+  parts.push(ext("left", ey[0]!, 40, "almanac", esc(L(l, "Events", "События"))));
+  parts.push(ext("left", ey[1]!, 40, "cards", esc(L(l, "Events discard", "Сброс событий"))));
+  // the head: the name, the rounds in a track
+  parts.push(put(m + 1, 7, 74, 24, `${ic("king", "ic crown")}<div><b>${esc(L(l, "Europe", "Европа"))}</b><small>${esc(L(l, "The Old World", "Старый Свет"))}</small></div>`, "title"));
+  const rounds = S.rounds.max,
+    tx = 84,
+    tw = W - m - tx,
+    d = 16.5, // a well for the round marker, a 16 mm glass cabochon
+    cy = 18,
+    step = tw / rounds;
+  parts.push(put(tx, cy - 5, tw, 10, "", "track"));
   for (let i = 0; i < rounds; i++) {
-    const cx = rx + step * i + step / 2;
-    parts.push(put(cx - d / 2, 16, d, d, `<b>${i + 1}</b>`, "medal-r"));
-    parts.push(put(cx - 10, 16 + d + 1.4, 20, 3.6, `${year(i + 1)}`, "yr"));
+    const cx = tx + step * i + step / 2;
+    parts.push(put(cx - d / 2, cy - d / 2, d, d, `<b>${i + 1}</b>`, "round"));
+    // the track's gilt edge lines run .35 mm inside its 10 mm bar: the ties between the wells follow them
+    hole({ group: "rounds", x: cx - 8.15, y: cy - 8.15, w: 16.3, h: 16.3, r: 8.15, tieY: [cy - 5 + 0.175, cy + 5 - 0.175] });
+    parts.push(put(cx - step / 2, cy + d / 2 + 2, step, 3.4, `${year(i + 1)}`, "yr"));
   }
-  parts.push(note(rx, 33.4, rw, L(l, `Tax: the round's number in 🟡. Pay: +${S.tax.payBells} 🔔. Refuse: +${S.tax.refuseRef} 🟥 to the barracks (2 players +${S.tax.refuseRefTwo}, solo +${S.tax.refuseRefSolo})`, `Налог — 🟡 по номеру тура. Заплатить: +${S.tax.payBells} 🔔. Отказ: +${S.tax.refuseRef} 🟥 в казармы (вдвоём +${S.tax.refuseRefTwo}, соло +${S.tax.refuseRefSolo})`)));
-  // the buildings' piles: the plain buildings in a row, each improvement under the building it improves
+  // the buildings' piles
   const all = Object.values(R.buildings),
     base = all.filter(b => !b.improvement).sort((a, b) => a.timber - b.timber),
     k = base.length,
-    g = 2.5,
-    bw = k * BUILDING.w + (k - 1) * g,
-    bx = (W - bw) / 2,
-    by = 44;
-  parts.push(title(bx, by - 8.6, bw, esc(L(l, "Buildings", "Постройки"))));
+    py = 39,
+    bg = (W - 2 * m - 2 * PAD - k * BUILDING.w) / (k - 1),
+    by = py + TOP,
+    ph = TOP + 2 * BUILDING.h + 2.6 + PAD;
+  parts.push(panel(m, py, W - 2 * m, ph, esc(L(l, "Buildings", "Постройки"))));
+  const pile = (b: (typeof all)[number], up = false) => `${img(art.building(b.id), "pic")}<b>${up ? ic("up") : ""}${esc(name(b, l))}</b>`;
   base.forEach((b, i) => {
-    const x = bx + i * (BUILDING.w + g),
+    const x = m + PAD + i * (BUILDING.w + bg),
       up = all.find(u => u.requires === b.id);
-    parts.push(tilePlace(x, by, esc(name(b, l))));
-    if (up) parts.push(tilePlace(x, by + BUILDING.h + 3, esc(name(up, l)), "up"));
+    parts.push(place(x, by, BUILDING, pile(b), "tile"));
+    // the overlay in two pieces besides the rounds, each fitting a 180 mm bed: the left piles with the market, the right piles with the demand cells and the barracks
+    const half = i < Math.ceil(k / 2) ? "left" : "right";
+    tileHole(half, x, by);
+    if (up) parts.push(place(x, by + BUILDING.h + 2.6, BUILDING, pile(up, true), "tile up")), tileHole(half, x, by + BUILDING.h + 2.6);
   });
-  // the market: a row per resource, its prices left to right, the start price in gold; the demand places after
-  const my = by + 2 * BUILDING.h + 3 + 12,
-    c = 10.2,
-    cg = 1.2,
+  // the market: a row per resource in its colour, prices left to right, the start price ringed; the demand cells after a rule
+  const qy = py + ph + 5.4,
+    my = qy + TOP,
+    rg = 1.2,
+    pg = 1.6,
     prices = S.market.maxPrice + 1,
     demand = S.players.max - 1,
-    mx = bx,
-    rowH = c + 2;
-  const pw = prices * (c + cg) - cg,
-    dx = mx + 12 + pw + 5;
-  parts.push(title(mx, my - 8.6, dx - 5 - mx, esc(L(l, "Market", "Рынок"))));
-  parts.push(title(dx, my - 8.6, demand * (c + cg) - cg, esc(L(l, "Demand", "Спрос"))));
+    px = m + PAD + CUBE + 3.5,
+    dx = px + prices * (CUBE + pg) - pg + 8,
+    mEnd = dx + demand * (CUBE + pg) - pg,
+    mh = RES.length * (CUBE + rg) - rg,
+    qh = TOP + mh + PAD;
+  parts.push(panel(m, qy, mEnd + PAD - m, qh, esc(L(l, "Market", "Рынок"))));
+  parts.push(put(dx - 4.6, my, 0.3, mh, "", "vrule"));
+  parts.push(`<div class="ptab sub" style="position:absolute;left:${mm((dx + mEnd) / 2)};top:${mm(qy)}"><span>${esc(L(l, "Demand", "Спрос"))}</span></div>`);
   RES.forEach((r, j) => {
-    const y = my + j * rowH,
-      start = (R.resources as Record<string, { price: number }>)[r]?.price ?? 0;
-    parts.push(put(mx, y - 0.4, c + 0.8, c + 0.8, ic(r), "resdisc"));
-    for (let v = 0; v < prices; v++) parts.push(put(mx + 12 + v * (c + cg), y, c, c, `${v}`, `price sq${v === start ? " start" : ""}`));
-    for (let i = 0; i < demand; i++) parts.push(cell(dx + i * (c + cg), y, c, `${i + 1}`, "demand"));
+    const y = my + j * (CUBE + rg),
+      start = (R.resources as Record<string, { price: number }>)[r]?.price ?? 0,
+      st = `--rc:${RES_COLOR[r]}`;
+    parts.push(put(m + PAD, y, CUBE, CUBE, ic(r), "res", st));
+    for (let v = 0; v < prices; v++) parts.push(cube(px + v * (CUBE + pg), y, `${v}`, `price${v === start ? " start" : ""}`, st)), cubeHole("left", px + v * (CUBE + pg), y);
+    for (let i = 0; i < demand; i++) parts.push(cube(dx + i * (CUBE + pg), y, "", "demand", st)), cubeHole("right", dx + i * (CUBE + pg), y);
   });
-  const mEnd = my + RES.length * rowH;
-  parts.push(note(mx, mEnd + 0.6, dx + demand * (c + cg) - mx, L(l, "A sold cube goes on demand; when it would fill, the price falls by 1 and the cubes leave. In gold: the start price", "Проданный кубик ложится на спрос; когда он заполнится, цена падает на 1, кубики уходят. Золотом — начальная цена")));
-  // the barracks: the King's soldier on a seal; the Royal Army's cubes gather in the yard beside it
-  const kx = dx + demand * (c + cg) + 8,
-    kw = W - 9 - kx;
-  parts.push(title(kx, my - 8.6, kw, esc(L(l, "Barracks", "Казармы"))));
-  parts.push(put(kx, my - 1, kw, RES.length * rowH + 1, `<div class="seal" style="${at(kw / 2 - 12, 4, 24, 24)};position:absolute"><svg viewBox="0 0 64 64" data-art="ART.redcoat()"></svg></div>`, "yard"));
-  parts.push(note(kx, mEnd + 0.6, kw, L(l, "The Royal Army: every 🟥 here", "Королевская армия — все 🟥 здесь")));
-  const front = `<div class="board europe" style="--deck:#1d3a57">${parts.join("")}</div>`;
-  return { id: "05-europe-board", title: { en: "Europe board", ru: "Планшет Европы" }, ...EUROPE, radius: 3, stock: STOCK, pieces: [{ id: "europe-board", front }] };
+  // the barracks: the yard for the Royal Army's cubes
+  const kx = mEnd + PAD + 5,
+    kw = W - m - kx;
+  parts.push(panel(kx, qy, kw, qh, esc(L(l, "Barracks", "Казармы"))));
+  parts.push(put(kx + PAD, my, kw - 2 * PAD, mh, "", "yard"));
+  hole({ group: "right", x: kx + PAD, y: my, w: kw - 2 * PAD, h: mh, r: 2 });
+  return { id: "05-europe-board", title: { en: "Europe board", ru: "Планшет Европы" }, ...EUROPE, radius: 3, stock: STOCK, pieces: [{ id: "europe-board", front: board(NAVY, art.file("Boards/Europe.png"), parts, "europe") }] };
 }
 
-/* ---- the colony boards, 194 × 93 mm, three to an A4 sheet: the nation's colour and colony; crosses across the head; six building
- * places, the warehouse and the hold. Off the board, by tabs on its edges: the war's colony slots above (the cards of a siege go
- * there), the deck on the left and the discard on the right, the Founding Fathers below. ---- */
-export const COLONY = { w: 194, h: 93 };
-function nationBoards(l: Lang): Component {
-  const { w: W, h: H } = COLONY;
-  const board = (id: string) => {
+/* A nation board, two to an A4 sheet: crest, name and starting deck; six building places; the warehouse and the hold. Off the
+ * board, by tabs on its edges (the sides' only marks, not a card's height): the war's three colony slots above, the deck on the left and the discard on the right, the
+ * Founding Fathers below. */
+export const NATION = { w: 198, h: 112 };
+function nationBoards(l: Lang, only?: string): Component {
+  const { w: W, h: H } = NATION,
+    m = 8;
+  const one = (id: string) => {
     const n = R.nations[id]!,
-      pic = art.nation(id),
-      parts: string[] = [backdrop(pic.src, 50, 60, 0, ".18")];
-    // the head: the nation's band with its crest and name, and the crosses track
-    const hb = 21;
-    parts.push(put(-3, -3, W + 6, hb + 3, "", "hband"));
-    for (let i = 0; i < S.colony.max; i++) parts.push(edge("top", W / 2 + (i - 1) * (CARD.w + 4), 40, "power", `${esc(L(l, "Colony", "Колония"))} ${i + 1}`));
-    parts.push(put(7, 7.6, 12, 12, `<svg viewBox="0 0 40 40" data-art="ART.emblemDisc('${id}',0,0,40,'${n.color}')"></svg>`, "crest"));
-    parts.push(put(22, 7.2, 56, 13, `<b>${esc(nationName(id, l))}</b><small>${"★".repeat(n.stars)}<em>${"★".repeat(Math.max(0, 4 - n.stars))}</em></small>`, "nname"));
-    const tx = 80,
-      tn = S.crosses.max + 1,
-      ts = (W - 6 - tx - 7) / tn;
-    parts.push(put(tx, 9.2, 6, 6, ic("crosses"), "tcap"));
-    for (let i = 0; i < tn; i++) parts.push(cell(tx + 7 + i * ts, 9.4 - 0.2, ts - 0.7, `${i}`, `track${i % 5 === 0 ? " five" : ""}`));
-    // six building places
-    const bx = 8.5,
-      by = hb + 3.2,
-      g = 2.5;
-    for (let i = 0; i < S.buildings.max; i++) parts.push(tilePlace(bx + (i % 3) * (BUILDING.w + g), by + Math.floor(i / 3) * (BUILDING.h + g)));
-    const bEnd = bx + 3 * BUILDING.w + 2 * g;
-    // the warehouse: the first places always, the dashed ones with a warehouse building; the hold beside it; the starting deck under them
+      parts: string[] = [];
+    // off the board
+    const towns = ((l === "ru" ? ruText : enText) as Record<string, string>)[`colonies.${id}`]?.split(", ") ?? [];
+    row(S.colony.max, CARD.w, 4, W / 2).forEach((c, i) => parts.push(ext("top", c, CARD.w, "colony", esc(towns[i] ?? `${L(l, "Colony", "Колония")} ${i + 1}`))));
+    parts.push(ext("left", H / 2, 40, "cards", esc(L(l, "Deck", "Колода"))));
+    parts.push(ext("right", H / 2, 40, "cards", esc(L(l, "Discard", "Сброс"))));
+    row(S.fathers.max, MINI.w, 4, W / 2).forEach(c => parts.push(ext("bottom", c, MINI.w, "fathers", esc(L(l, "Founding Father", "Отец-основатель")))));
+    // the head
+    parts.push(put(m + 1, 8.4, 19, 19, `<svg viewBox="0 0 40 40" data-art="ART.emblemDisc('${id}',0,0,40,'${n.color}')"></svg>`, "crest"));
+    parts.push(put(m + 25, 8, 150, 10, `<b>${esc(nationName(id, l))}<small>${"★".repeat(n.stars)}<em>${"★".repeat(Math.max(0, 5 - n.stars))}</em></small></b>`, "nname"));
+    const deck = [...n.deck].sort((a, b) => Number(!R.agents[b]!.nation) - Number(!R.agents[a]!.nation));
+    parts.push(
+      `<div class="chips" data-fitw style="position:absolute;${at(m + 25, 19.4, 150, 7)}"><span>${deck.map(a => `<i class="${R.agents[a]!.nation ? "own" : ""}">${ic(EDU[R.agents[a]!.edu]!)}${esc(cap(name(R.agents[a]!, l)))}</i>`).join("")}</span></div>`
+    );
+    // six building places; the warehouse and the hold
+    const g = 1.8,
+      bw = 3 * BUILDING.w + 2 * g + 2 * PAD,
+      sy = 33,
+      sh = TOP + 2 * BUILDING.h + g + PAD;
+    parts.push(panel(m, sy, bw, sh, esc(L(l, "Buildings", "Постройки"))));
+    for (let i = 0; i < S.buildings.max; i++) {
+      const x = m + PAD + (i % 3) * (BUILDING.w + g),
+        y = sy + TOP + Math.floor(i / 3) * (BUILDING.h + g);
+      parts.push(place(x, y, BUILDING, ic("building", "ic gh"), "tile"));
+      tileHole("buildings", x, y);
+    }
     const base = S.warehouse.base,
-      cs = 10.4,
-      cg = 1.2,
-      cols = 3,
-      gw = cols * (cs + cg) - cg + 4 + cs,
-      wx = bEnd + (W - 7 - bEnd - gw) / 2,
-      wy = by + 4.4,
-      slots = base + ((R.buildings.warehouse as { storage?: number } | undefined)?.storage ?? 6);
-    parts.push(put(wx, by - 0.6, cols * (cs + cg) - cg, 4, esc(L(l, "Warehouse", "Склад")), "lab"));
-    for (let i = 0; i < slots; i++) parts.push(cell(wx + (i % cols) * (cs + cg), wy + Math.floor(i / cols) * (cs + cg), cs, i >= base ? ic("building") : "", i >= base ? "more" : ""));
-    const hx = wx + cols * (cs + cg) + 2.8;
-    parts.push(put(hx - 2, by - 0.6, cs + 4, 4, esc(L(l, "Hold", "Трюм")), "lab"));
-    for (let i = 0; i < S.hold.size; i++) parts.push(cell(hx, wy + i * (cs + cg), cs, "", "hold"));
-    const dy = wy + Math.ceil(slots / cols) * (cs + cg) + 0.4,
-      deck = [...n.deck].sort((a, b) => Number(!R.agents[b]!.nation) - Number(!R.agents[a]!.nation));
-    parts.push(put(wx - 3, dy, gw + 6, H - 6.4 - dy, `${deck.map(a => `<span class="${R.agents[a]!.nation ? "own" : ""}">${ic(EDU[R.agents[a]!.edu]!)}${esc(cap(name(R.agents[a]!, l)))}</span>`).join("")}`, "deckchips"));
-    // off the board: deck and discard at the sides, the Founding Fathers below
-    parts.push(edge("left", by + 31, 40, "cards", esc(L(l, "Deck", "Колода"))));
-    parts.push(edge("right", by + 31, 40, "cards", esc(L(l, "Discard", "Сброс"))));
-    for (let i = 0; i < S.fathers.max; i++) parts.push(edge("bottom", W / 2 + (i - (S.fathers.max - 1) / 2) * (MINI.w + 6), MINI.w - 4, "fathers", esc(L(l, "Founding Father", "Отец-основатель"))));
-    return `<div class="board nation" style="--deck:${n.color}">${parts.join("")}</div>`;
+      slots = base + ((R.buildings.warehouse as { storage?: number } | undefined)?.storage ?? 6),
+      wg = (2 * BUILDING.h + g - 4 * CUBE) / 3,
+      hx0 = m + bw + 3.6,
+      hx = W - m - PAD - CUBE,
+      wx = hx0 + PAD;
+    parts.push(panel(hx0, sy, W - m - hx0, sh, `${esc(L(l, "Warehouse", "Склад"))} · ${esc(L(l, "Hold", "Трюм"))}`));
+    for (let i = 0; i < slots; i++) {
+      const x = wx + (i % 3) * (CUBE + 1),
+        y = sy + TOP + Math.floor(i / 3) * (CUBE + wg);
+      parts.push(cube(x, y, i >= base ? ic("building") : "", i >= base ? "more" : "store"));
+      cubeHole("warehouse", x, y);
+    }
+    parts.push(put(hx - 2.6, sy + TOP, 0.3, 4 * CUBE + 3 * wg, "", "vrule"));
+    for (let i = 0; i < S.hold.size; i++) parts.push(cube(hx, sy + TOP + i * (CUBE + wg), ic("ship"), "hold")), cubeHole("warehouse", hx, sy + TOP + i * (CUBE + wg));
+    return board(n.color, art.nation(id).src, parts, "nation");
   };
   return {
-    id: "06-colony-boards",
-    title: { en: "Colony boards", ru: "Планшеты колоний" },
-    ...COLONY,
-    radius: 2,
+    id: "06-nation-boards",
+    title: { en: "Nation boards", ru: "Планшеты наций" },
+    ...NATION,
+    radius: 3,
     stock: STOCK,
-    pieces: Object.keys(R.nations).map(id => ({ id: `nation-${id}`, front: board(id) }))
+    pieces: Object.keys(R.nations)
+      .filter(id => !only || id === only)
+      .map(id => ({ id: `nation-${id}`, front: one(id) }))
   };
 }
 
 export const boards = (l: Lang): Component[] => [mapBoard(l, "painted"), mapBoard(l, "vector"), europeBoard(l), nationBoards(l)];
+
+/** The overlays' pockets: the Europe board's, and one nation board's (every nation board is laid out alike). */
+export function overlayHoles() {
+  HOLES = [];
+  europeBoard("en");
+  const europe = HOLES;
+  HOLES = [];
+  const first = Object.keys(R.nations)[0]!;
+  nationBoards("en", first);
+  const nation = HOLES;
+  HOLES = null;
+  return [
+    { id: "europe", title: "Europe board", ...EUROPE, holes: europe },
+    { id: "nation", title: "Nation board", ...NATION, holes: nation }
+  ];
+}

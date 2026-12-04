@@ -4,10 +4,12 @@
 .card+.card { margin-left:min(0px,calc((100vw - 2*(var(--door) + 36px) - 174px - 162px - var(--n)*(var(--cw) + 8px))/(var(--n) - 1))) }
 .card { position:relative;flex:none;width:var(--cw);height:calc(var(--ch) + var(--skirt));border-radius:15px 15px 0 0;overflow:hidden;background:var(--bone);color:var(--ink);box-shadow:0 -3px 16px #000a;transition:transform .16s,filter .16s,height .16s;transform-origin:50% 100% }
 .card .b { position:absolute;z-index:1;left:0;right:0;top:0;box-sizing:border-box;height:var(--rib);overflow:hidden;padding:5px 6px 4px;background:#f7f1e1e8;box-shadow:0 2px 6px #0005 }
-.card .tr.two { white-space:normal;line-height:1.08;top:calc(var(--rib) + 1px);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2 }
+.card .tr.two { white-space:normal;line-height:1.08;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2 }
 .card .nm { display:block;font:800 clamp(14px,1.18vw,20px)/1.1 var(--sc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
-.card .tr { position:absolute;left:6px;right:6px;top:calc(var(--rib) + 2px);display:block;font-size:clamp(13.500px,1.1vw,17px);line-height:1.2;white-space:nowrap;font-weight:700;color:#fff;text-shadow:0 1px 2px #000,0 0 6px #000c;overflow:hidden;text-overflow:ellipsis }
-.card .tr svg { filter:drop-shadow(0 1px 1.500px #000) }
+.card .tr { position:absolute;z-index:2;left:6px;right:6px;top:var(--rib);padding-bottom:6px;display:block;font-size:clamp(13.500px,1.1vw,17px);line-height:1.2;white-space:nowrap;font-weight:700;overflow:hidden;text-overflow:ellipsis }
+/* The talent hangs from the name ribbon on a dark ink tab, laid over the ribbon's shadow so the two join cleanly: light on dark reads on any picture without a shadow. */
+.card .tag { padding:0 7px 1px;border-radius:0 0 7px 7px;background:#0f3436;color:var(--bone);box-shadow:0 4px 4px -2px #0006;-webkit-box-decoration-break:clone;box-decoration-break:clone }
+.card .tag:empty { display:none }
 .card .tr i { font-style:normal }
 /* The picture starts just under the name, so its top (mostly sky) holds the talent line. */
 .card img { display:block;width:100%;height:calc(var(--ch) + var(--skirt));object-fit:cover;object-position:50% var(--rib) }

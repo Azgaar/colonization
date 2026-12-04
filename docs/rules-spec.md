@@ -22,7 +22,7 @@ Resources: food 🟦 (🐟), timber 🟫 (🪵), crops 🟩 (🌿, cash crops an
 
 | ID | Rule |
 |---|---|
-| S-1 | 1–5 players. Each takes a nation and its starting deck (its unique agent plus common agents taken from the agent deck), a ship with the pawn aboard and 5 🟡. No two players take nations of one colour |
+| S-1 | 1–5 players. Each takes a nation and its starting deck (its unique agent plus common agents taken from the agent deck), a ship with the pawn aboard. The first player takes 4 🟡, each next player clockwise 1 🟡 more (DD-214). No two players take nations of one colour |
 | S-2 | The map is 16 random fragments of 74, 4×4, face down, north up |
 | S-3 | Around the 12×12 map: a ring of open sea, then a ring of Europe cells |
 | S-4 | Unique and native agents stay out of the agent deck. Converts form their own pile of 4 |
@@ -40,7 +40,7 @@ Resources: food 🟦 (🐟), timber 🟫 (🪵), crops 🟩 (🌿, cash crops an
 | T-2 | **Actions** clockwise, one card per turn. Passing ends your round; keep or discard any cards left |
 | T-3 | A player with no cards must pass |
 | T-4 | **Event** when all have passed (V) |
-| T-5 | **Tax:** pay it for +2 🔔, or refuse: +1 🟥 (solo 3, 2 players 2). Who cannot pay refuses |
+| T-5 | **Tax:** pay it for +2 🔔, or refuse: +🟥 by the King's power chosen before the game, 1 easy, 2 normal, 3 hard, 4 extreme; +1 🟥 more at 2 players, +2 solo (DD-210, DD-215, DD-216). Who cannot pay refuses |
 | T-6 | **End:** check for war (W-1), advance the round, pass the first-player marker left |
 | T-7 | A warehouse over capacity (F-5) is cut back at once, by its owner's choice |
 | T-8 | Every action takes an agent, recruiting too |

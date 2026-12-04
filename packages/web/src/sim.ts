@@ -24,9 +24,10 @@ const SETTLED = new Set(['trade', 'hire', 'propaganda']);
  * `humans` lists the seats people play (hot-seat, FR-U-16; seat 0 alone when left out); `levels[i - 1]` is a bot's difficulty (FR-A-6);
  * In dev mode (`Dev.on`) every game is a sandbox (FR-U-19, FR-R-6). */
 /** `picked`: the rivals (by index in `bots`) whose strategy the player chose; the others were drawn from their nation's weights and are drawn again next time. */
-export interface Setup { nations: string[]; bots: StrategyChoice[]; ruleset: string; seed: string; humans?: number[]; levels?: string[]; picked?: number[] }
+/** `king`: the King's power chosen for the game (settings.tax.kingPower); the rules' default if absent. */
+export interface Setup { nations: string[]; bots: StrategyChoice[]; ruleset: string; seed: string; humans?: number[]; levels?: string[]; picked?: number[]; king?: number }
 /** A recorded game: what is needed to play it again choice by choice. */
-export interface Replay { ruleset: string; rulesetHash?: string; seed: string; nations: string[]; bots?: string[]; choices: Choice[] }
+export interface Replay { ruleset: string; rulesetHash?: string; seed: string; nations: string[]; bots?: string[]; king?: number; choices: Choice[] }
 
 export const NATIONS = ['french', 'portuguese', 'english', 'spanish', 'dutch', 'swedish', 'curonian', 'russian', 'scottish', 'danish'];
 export const PERSONALITY_NAMES = STRATEGY_CHOICES;
@@ -101,7 +102,7 @@ export const Sim = {
   /** A new game. */
   start(x: Setup) {
     Sim.older = false; setup = x; demo = false; def = defOf(x.ruleset); replay = null; seat = 0;
-    s = createGame({ def, seed: x.seed, nations: x.nations, logging: true });
+    s = createGame({ def, seed: x.seed, nations: x.nations, king: x.king, logging: true });
     Object.assign(D, exportRules(def)); begin();
   },
   /** A game saved under older rules was taken up under the current ones (`older`); the saved game no longer fits the rules and cannot go on (`unfit`). */
@@ -244,7 +245,7 @@ export const Sim = {
     demo = false;
     def = defOf(data.ruleset);
     if (data.rulesetHash && data.rulesetHash !== def.rulesetHash) throw new Error(`recorded with another version of ruleset "${data.ruleset}"`);
-    setup = { nations: data.nations, bots: [], ruleset: data.ruleset, seed: data.seed };
+    setup = { nations: data.nations, bots: [], ruleset: data.ruleset, seed: data.seed, king: data.king };
     replay = { data, at: 0, marks: new Map() }; seat = 0; Object.assign(D, exportRules(def)); Sim.seek(0);
   },
   /** Go to the moment after `at` choices, rebuilding from the nearest kept moment before it. */
@@ -253,7 +254,7 @@ export const Sim = {
     const r = replay, to = Math.max(0, Math.min(r.data.choices.length, at)), STEP = 200;
     const from = [...r.marks.keys()].filter((k) => k <= to).sort((a, b) => b - a)[0];
     let n = from ?? 0;
-    s = from === undefined ? createGame({ def, seed: r.data.seed, nations: r.data.nations, logging: true }) : load(r.marks.get(from)!, def);
+    s = from === undefined ? createGame({ def, seed: r.data.seed, nations: r.data.nations, king: r.data.king, logging: true }) : load(r.marks.get(from)!, def);
     s.logging = true;
     while (n < to) { applyInPlace(s, r.data.choices[n], true); n++; if (n % STEP === 0 && !r.marks.has(n)) r.marks.set(n, save(s)); }
     r.at = to; seen = s.log.length; Sim.placed.splice(0); refresh();

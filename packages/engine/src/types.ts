@@ -98,6 +98,8 @@ export interface State {
   eventDeck: string[]; event: string | null; tribeDeck: string[]; tacticDeck: string[];
   ruinDeck: string[]; ruinDiscard: string[]; wreckDeck: string[]; wreckDiscard: string[];
   ref: number;
+  /** The King's power: cubes a refusal adds at 3+ players, chosen for this game. Absent in games saved before it: the rules' refuseRef. */
+  king?: number;
   move: Move | null; combat: Combat | null; war: War | null;
   stack: Task[];
   pending: Decision | null;

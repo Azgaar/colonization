@@ -159,7 +159,7 @@ The tracker for rule changes and design choices. A change reaches `rules/` only 
 | DD-145 | Rejected | `salon-rotates`: Fathers leave the salon over time instead of staying until taken |
 | DD-146 | Rejected | `fugger-per-2`: Fugger: 1 🏅 per 2 🟡; taken too often |
 | DD-147 | Applied | `destroyed-scores-zero`: A nation with no colony after the war is destroyed and scores 0 🏅 |
-| DD-148 | Applied | `tax-two-2`: Tax refusal in a 2-player game adds 2 🟥 (not 1) |
+| DD-148 | Rejected | `tax-two-2`: Tax refusal in a 2-player game adds 2 🟥 (not 1) (replaced by DD-215) |
 | DD-149 | Applied | `loyalist-colony-4`: Scoring: each colony the loyalist holds after the war scores 4 🏅, not 6 |
 | DD-150 | Rejected | `no-loyalist-on-tie`: if the fewest-🔔 players also tie on ✝️ and 🟡, there is no loyalist (replaced by DD-179) |
 | DD-151 | Applied | 3 players keep `loyalist-colony-4` |
@@ -167,7 +167,7 @@ The tracker for rule changes and design choices. A change reaches `rules/` only 
 | DD-153 | Rejected | Cube events moved into the lower half of the event deck: the setup stays simple |
 | DD-154 | Applied | `pirate-ransom-round`: Pirate Blockade: the ransom is 🟡 equal to the round number (not 3) |
 | DD-155 | Applied | `bolivar-2`: Simón Bolívar (4 🔔): at the end, +2 🏅 for each colony you hold as a patriot (not +3) |
-| DD-156 | Applied | `start-gold-5`: Setup: each player starts with 5 🟡 |
+| DD-156 | Rejected | `start-gold-5`: Setup: each player starts with 5 🟡 (replaced by DD-214) |
 | DD-157 | Applied | `franklin-1`: Benjamin Franklin (5 🔔): each card that makes 🔔 makes 1 more (not 2) |
 | DD-158 | Applied | `native-war-path`: in the war each settlement at hostility 4–5 puts 🟥 equal to its population at the nearest patriot colony |
 | DD-159 | Applied | `stockade-keeps-buildings`: a raid on a colony with a stockade never takes a building; a fort stops raids |
@@ -221,3 +221,10 @@ The tracker for rule changes and design choices. A change reaches `rules/` only 
 | DD-207 | Open | The Smuggler may be a dead card; not measured since 2026-11-26 (O-5) |
 | DD-208 | Open | Town hall, stockade, work action and alliances looked dominated before the war, stockade and alliance changes; recheck (O-6) |
 | DD-209 | Open | Bots refuse 78% of the taxes they could pay at 4 players (O-20) |
+| DD-210 | Applied | `refuse-ref-2`: Refusing the tax adds 2 🟥 to the barracks |
+| DD-211 | Applied | `patriot-colony-8`: At the end, a patriot colony scores 8 🏅 |
+| DD-212 | Applied | `loyalist-colony-6`: At the end, a loyalist colony scores 6 🏅 |
+| DD-213 | Applied | `victory-bells-2`: A won attack (at least one success) gives the winner +2 🔔 |
+| DD-214 | Applied | `seat-gold`: Setup: the first player takes 4 🟡; going clockwise, each next player takes 1 🟡 more than the one before |
+| DD-215 | Applied | `refuse-ref-small-tables`: A refusal adds 4 🟥 in a solo game and 3 🟥 in a 2-player game |
+| DD-216 | Applied | `king-power`: Before the game, choose the King's power: a refused tax adds 1 🟥 (easy), 2 (normal), 3 (hard) or 4 (extreme); a 2-player game adds 1 🟥 more, a solo game 2 more (as DD-215 at normal) |

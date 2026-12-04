@@ -2,9 +2,7 @@
 
 Defined by the designer on 2026-11-30 (DD-175). This is what should balance before any more rebalancing: the mechanics players act on, the ways to win, and the targets that say when they are in balance. Nothing here changes `rules/`.
 
-The figures are from the current rules (DD-174) and the Normal bot, hire weight 2, at 4 players:
-- **Mixed:** 2,400 games, each of the 12 personalities in 800 seats.
-- **By nation:** 2,000 games where every bot draws its strategy from its nation's list (§4), as the game now does. These include the Raider and the defending Trader (2026-11-30).
+The figures in §6 are from the current rules (to DD-213, 2026-12-04) and the Normal bot, at 4 players, by `pnpm strategies`. The tests in §8–9d give their own sizes.
 
 ## 1. Goal
 
@@ -40,16 +38,35 @@ Each strategy is a bot personality (`packages/bots/src/weights.ts`). Its signatu
 |---|---|---|---|---|---|
 | **Revolutionary** | the bell race | 12+ 🔔 produced, patriot | town hall, newspaper, Franklin; slow rivals | rivals racing bells; a big Royal Army | bells 1.6, ending early, never the King |
 | **Trader** | the gold race; still builds and defends | 4+ sales | crop land, mountains, a custom house, high prices | falling prices, events, rivals selling the same | trade 3, crops, strength 1.5, buildings 1.2, keeping a colony |
-| **Expansionist** | grows and harasses the other players where they are weak (the Colonialist and Raider merged, DD-177) | 2+ colonies and 1+ attack | open land, weak or rich neighbours; Russia, Scotland, Sweden | forts, stockades, strong neighbours | colonies 1.4, raids on players 3, strength 1.2 |
+| **Expansionist** | grows and harasses the other players where they are weak (the Colonialist and Raider merged, DD-177) | 2+ colonies and 1+ attack on a player | open land, weak or rich neighbours; Russia, Scotland, Sweden | forts, stockades, strong neighbours | colonies 1.4, raids on players 3, strength 1.2 |
 | **Loyalist** | staying low on bells; combines with Trader or Expansionist | the loyalist | a bell race already lost; a big Royal Army | patriots defending; counter-sieges | the King's side 2, strength, buildings |
-| **Explorer** | secondary, not expected to be strong | 10+ 🟡 from sites, loot, exploring | many unexplored tiles, ruins and wrecks | rivals exploring first; skull events | exploring 2, ruins and wrecks 4 |
-| **Native Friend** | gifts and alliances | 3+ gifts and alliances | many friendly settlements nearby | hostile tribes; rivals raiding them | alliances 3, raids on natives 0.3 |
-| **Conquistador** | eliminates the natives | 2+ attacks | rich, weak settlements nearby | allied natives, forts | raids on natives 3, strength, hiring |
+| **Explorer** | secondary, not expected to be strong | 10+ 🟡 from ruins, wrecks, exploring | many unexplored tiles, ruins and wrecks | rivals exploring first; skull events | exploring 2, ruins and wrecks 4 |
+| **Native Friend** | gifts and alliances | 5+ gifts and alliances | many friendly settlements nearby | hostile tribes; rivals raiding them | alliances 3, raids on natives 0.3 |
+| **Conquistador** | eliminates the natives | 2+ attacks on settlements | rich, weak settlements nearby | allied natives, forts | raids on natives 3, strength, hiring |
 | **Builder** | all six buildings | 6 buildings | forest, timber | raids that destroy buildings | buildings 2.5, timber 1.4 |
-| **Educator** | an army from an early school and university | university and 3+ teachings | timber early, educated agents | the cost of the university | teaching 2.5, buildings, strength |
-| **Deckbuilder** | hiring, preaching, crosses | 3+ hires | gold, a good pier | the dilution of a five-card hand | hiring 4, crosses, preaching |
-| **Preacher** | gathers crosses | 5+ ✝️ gained or 2+ sermons | a chapel, the Puritan, friendly natives | hostile tribes, few converts left | crosses 0.6, preaching |
+| **Educator** | an army from an early school and university | university and 5+ teachings | timber early, educated agents | the cost of the university | teaching 2.5, buildings, strength |
+| **Deckbuilder** | hiring, preaching, crosses | 4+ hires | gold, a good pier | the dilution of a five-card hand | hiring 4, crosses, preaching |
+| **Preacher** | gathers crosses | 15+ ✝️ gained or 3+ sermons | a chapel, the Puritan, friendly natives | hostile tribes, few converts left | crosses 0.6, preaching |
 | **Balanced** | none | — | — | — | the base weights |
+
+**How well the signatures pick out their bot** (revised 2026-12-04, after DD-213). A signature should be common for its own bot and rare for the others. 2,400 mixed games, share of seats showing it:
+
+| Signature | Was | Own bot | Balanced | All other bots | Most of the others |
+|---|---|---|---|---|---|
+| Revolutionary: 12+ 🔔 produced, patriot | — | 34% | 17% | 14% | Educator 35% |
+| Trader: 4+ sales | — | 39% | 9% | 8% | Loyalist 32% |
+| Expansionist: 2+ colonies and 1+ attack on a player | any attack: Conquistador 53%, others 20% | 33% | 0% | 0% | Trader 1% |
+| Loyalist: the loyalist | — | 28% | 11% | 11% | Builder 17% |
+| Explorer: 10+ 🟡 from ruins, wrecks, exploring | with loot: others 24%, Conquistador 42% | 47% | 20% | 18% | Builder 22% |
+| Native Friend: 5+ gifts and alliances | 3+: others 22% | 71% | 10% | 8% | Expansionist 13% |
+| Conquistador: 2+ attacks on settlements | any 2 attacks | 64% | 9% | 13% | Explorer 37% |
+| Builder: 6 buildings | — | 82% | 51% | 41% | Revolutionary 49% |
+| Educator: university and 5+ teachings | 3+: others 15% | 58% | 11% | 11% | Expansionist 16% |
+| Deckbuilder: 4+ hires | 3+: others 24% | 48% | 9% | 9% | Trader 18% |
+| Preacher: 15+ ✝️ gained or 3+ sermons | 5+ ✝️ or 2 sermons: others 43% | 80% | 35% | 23% | Builder 38% |
+
+- The old cross signature fitted almost everyone: every player now gains about 11 ✝️ a game.
+- **Two strategies can't be told apart by their record.** The Educator makes as many bells as the Revolutionary (9.0 against 9.9 🔔), from its school and university. And every bot builds 4–5 buildings, so the Builder's 6 is reached by 41% of the others; what it builds more is only the docks and the warehouse. Their bots play close to the others.
 
 The old Rebel is now the Revolutionary, the Missionary is split into the Native Friend and the Preacher, the Conquistador raids natives, and the Defender, then the Colonialist and the Raider, became the Expansionist (DD-177).
 
@@ -85,99 +102,100 @@ These are the targets of `ai-and-testlab.md` §5, changed and extended by DD-175
 | Loyalist wins | about 25% (20–30%) at 4 players, an equal chance | both |
 | Nation win rate | 20–30% for one-star nations (unchanged) | games by nation |
 
-## 6. Where the game is now (KPIs, after DD-176)
+## 6. Where the game is now (KPIs, 2026-12-04)
 
-The current rules (DD-176: 🟡, 🔔 and ✝️ each 3 a point), the current bots, 4 players:
-- **By nation:** 2,000 games where every bot draws its strategy from its nation's list.
-- **Mixed:** 2,600 games where each of the 13 bots plays 800 seats.
+The current rules (to DD-213: 2 🟥 a refused tax, colonies 8 / 6 🏅, 2 🔔 a victory), the current bots, 4 players. Rerun with `pnpm strategies` (`packages/lab/src/strategies.ts`, under a minute; it writes `out/strategies.md`):
+- **By nation:** 400 games where every bot draws its strategy from its nation's list.
+- **Mixed:** 480 games where each of the 12 bots plays 160 seats.
 
-✅ is inside the target, ⚠️ outside. ± is the 95% margin.
+✅ is inside the target, ⚠️ outside. ± is the 95% margin: at this size a bot's wins are ±4–9 points, so only gaps beyond that count. Pass larger counts (`pnpm strategies 2000 2400`) to settle one.
 
 ### The game
 
 | KPI | By nation | Mixed | Target |
 |---|---|---|---|
-| Nation wins | 20–31% (Netherlands 31%, Scotland 20%) | — | 20–30% ✅ |
-| Loyalist wins | 25% | 26% | about 25% ✅ |
-| Players who lose every colony | 22% | 22% | about 25% ✅ |
-| Colonies that survive the war | 60% | 60% | 40–70% ✅ |
-| Games over before round 8 | 3% | 4% | under 25% ✅ |
-| War started by bells (else round 10) | 19% | 20% | — |
-| Rounds; score | 9.80; 18.2 | 9.76; 18.3 | — |
+| Nation wins | 18%–32% (Netherlands 32%, Scotland 18%) | — | 20–30% ⚠️ |
+| Loyalist wins | 24% | 29% | about 25% ✅ |
+| Games with a loyalist | 45% | 50% | — |
+| Players who lose every colony | 15% | 16% | about 25% ⚠️ |
+| Colonies that survive the war | 58% | 57% | 40–70% ✅ |
+| Games over before round 8 | 7% | 7% | under 25% ✅ |
+| War started by bells (else round 10) | 27% | 30% | — |
+| Rounds; score | 9.63; 22.6 | 9.62; 22.1 | — |
 
-Points a player, by nation: colonies 5.6, gold 5.4, buildings 3.3, Fathers 1.8, agents 1.3, unspent bells 0.5, crosses 0.2, card bonuses 0.1.
+Nation wins, by nation: Netherlands 32%, Sweden 27%, Spain 26%, France 26%, England 26%, Portugal 24%, Courland 24%, Denmark 24%, Russia 22%, Scotland 18%.
+
+Points a player, by nation: colonies 9.1, buildings 3.8, Fathers 3.0, gold 2.9, agents 1.5, crosses 0.9, unspent bells 0.8, alliances 0.4, Simón Bolívar 0.2.
 
 ### Mechanics (by nation)
 
 | Mechanic | Level counted as use | Players (target 30%+) | Wins when used (20–35%) | Others |
 |---|---|---|---|---|
-| Exploration | 5+ 🟡 from sites, loot, exploring | 36% ✅ | 28% ✅ | 23% |
-| Colonies | 2+ founded | 56% ✅ | 23% ✅ | 28% |
-| Production | 10+ plays | 93% ✅ | 26% ✅ | 11% |
-| Buildings | 4+ | 68% ✅ | 30% ✅ | 15% |
-| Trade | 3+ sales | 39% ✅ | 34% ✅ | 20% |
-| Hiring | 2+ hires | 63% ✅ | 24% ✅ | 27% |
-| Bells | 8+ 🔔 produced | 24% ⚠️ | 32% ✅ | 23% |
-| Crosses | 3+ ✝️ gained | 19% ⚠️ | 27% ✅ | 25% |
-| Founding Fathers | 3+ | 43% ✅ | 31% ✅ | 20% |
-| Natives: gift | 2+ | 27% ⚠️ | **14% ⚠️** | 29% |
-| Natives: preach | 1+ | 24% ⚠️ | 21% ✅ | 26% |
-| Natives: attack | 1+ | 29% ⚠️ | 25% ✅ | 25% |
-| Paying tax | at least once | 61% ✅ | 26% ✅ | 24% |
+| Exploration | 5+ 🟡 from sites, loot, exploring | 39% ✅ | 29% ✅ | 22% |
+| Colonies | 2+ founded | 68% ✅ | 24% ✅ | 27% |
+| Production | 10+ plays | 90% ✅ | 26% ✅ | 18% |
+| Buildings | 4+ | 72% ✅ | 29% ✅ | 14% |
+| Trade | 3+ sales | 24% ⚠️ | 36% ⚠️ | 22% |
+| Hiring | 2+ hires | 54% ✅ | 27% ✅ | 23% |
+| Bells | 8+ 🔔 produced | 21% ⚠️ | 33% ✅ | 23% |
+| Crosses | 3+ ✝️ gained | 38% ✅ | 26% ✅ | 24% |
+| Founding Fathers | 3+ | 81% ✅ | 27% ✅ | 16% |
+| Natives: gift | 2+ | 34% ✅ | 19% ⚠️ | 28% |
+| Natives: preach | 1+ | 40% ✅ | 20% ✅ | 28% |
+| Natives: attack | 1+ | 37% ✅ | 25% ✅ | 25% |
+| Paying tax | at least once | 97% ✅ | 25% ✅ | 14% |
 
-Gifts are the only trap left. Five mechanics are used by fewer than 30% of players, though attacks and gifts are close.
+Trade is still close to a must (sellers win 36%) and used by too few, gifts still lose (19% against 28%), and bells are made by too few. Attacks are now used by 37% (29% before 2 🔔 a victory).
 
 ### Strategy bots
 
-With the Expansionist (DD-177). By nation: 2,000 games; mixed: 2,400 games, each of the 12 bots in 800 seats.
-
 | Bot | Mixed wins (20–30%) | By nation: share of seats | Wins (20–30%) | Share of all wins | Lost every colony | Plays its signature | Balanced bot, same |
 |---|---|---|---|---|---|---|---|
-| Builder | 34% ±3 ⚠️ | 7% | 31% ±4 ⚠️ | 8% | 20% | 81% | 46% |
-| Preacher | 25% ±3 ✅ | 6% | 29% ±4 ✅ | 7% | 26% | 56% | 18% |
-| Loyalist | 30% ±3 ✅ | 7% | 28% ±4 ✅ | 8% | 26% | 24% | 24% |
-| Trader | 22% ±3 ✅ | 16% | 27% ±2 ✅ | 17% | 19% | 54% | 31% |
-| Revolutionary | 26% ±3 ✅ | 7% | 26% ±4 ✅ | 8% | 21% | 33% | 19% |
-| Educator | 27% ±3 ✅ | 5% | 26% ±4 ✅ | 5% | 11% | 44% | 12% |
-| **Expansionist** | 27% ±3 ✅ | 25% | **25% ±2 ✅** | 26% | 15% | 30% | 11% |
-| Deckbuilder | 23% ±3 ✅ | 7% | 22% ±3 ✅ | 6% | 20% | 76% | 29% |
-| Explorer (secondary) | 24% ±3 ✅ | 8% | 21% ±3 ✅ | 7% | 24% | 59% | 21% |
-| Native Friend | 15% ±2 ⚠️ | 5% | 18% ±4 ⚠️ | 4% | 24% | 86% | 15% |
-| Conquistador | 20% ±3 ✅ | 8% | 17% ±3 ⚠️ | 5% | 24% | 42% | 8% |
-| Balanced | 27% ±3 | — | — | — | — | — | — |
+| Trader | 18% ±6 ⚠️ | 15% | 34% ±6 ⚠️ | 20% | 14% | 39% | 11% |
+| Preacher | 32% ±7 ⚠️ | 6% | 33% ±9 ⚠️ | 8% | 14% | 74% | 31% |
+| Revolutionary | 26% ±7 ✅ | 7% | 30% ±8 ✅ | 9% | 14% | 31% | 19% |
+| Loyalist | 30% ±7 ✅ | 7% | 29% ±8 ✅ | 8% | 25% | 27% | 9% |
+| Balanced | 28% ±7 | — | — | — | — | — | — |
+| Builder | 33% ±7 ⚠️ | 6% | 27% ±9 ✅ | 7% | 16% | 78% | 50% |
+| Deckbuilder | 17% ±6 ⚠️ | 7% | 25% ±8 ✅ | 7% | 11% | 46% | 8% |
+| Native Friend | 24% ±7 ✅ | 5% | 24% ±9 ✅ | 5% | 21% | 68% | 11% |
+| Expansionist | 25% ±7 ✅ | 24% | 21% ±4 ✅ | 20% | 15% | 36% | 0% |
+| Explorer (secondary) | 26% ±7 ✅ | 8% | 20% ±7 ✅ | 7% | 14% | 49% | 19% |
+| Educator | 25% ±7 ✅ | 5% | 19% ±8 ⚠️ | 4% | 8% | 63% | 11% |
+| Conquistador | 18% ±6 ⚠️ | 9% | 16% ±6 ⚠️ | 6% | 17% | 66% | 10% |
 
-- **The Expansionist is on target:** 25–27% wins, and its 26% share of wins matches its 25% of seats. Drawn by nation it founds 2.19 colonies, keeps 1.28 (others 1.05), attacks 0.70 times a game, is the loyalist in 26% of games, and loses every colony in 15%.
-- **9 of 11 strategies are on target** in games by nation.
-- **Builder is high** (31–34%). **Native Friend (15–18%) and Conquistador (17–20%) are low.**
-- The game: nation wins 21–31%, loyalist 24–26%, players who lose every colony 20–21%, colonies kept 61%, games over before round 8 4–5%.
+- **7 of 11 strategies are on target** in games by nation, and the Educator's 19% is within its margin. The Trader (34%) and the Preacher (33%) are high, the Conquistador low (16–18%). All three gaps are about the size of the margin.
+- The Expansionist's signature now needs an attack on a player, which only it makes: 36% of its seats, none of the Balanced bot's.
 
 ### Strategy signatures (by nation)
 
-These count whoever did a strategy's things, whatever bot they were. 2,000 games with the Expansionist (DD-177).
+These count whoever did a strategy's things, whatever bot they were. Signatures revised 2026-12-04 (§3).
 
-| Strategy | Players | Wins | Others |
-|---|---|---|---|
-| Revolutionary | 17% | 35% | 23% |
-| Trader | 26% | 36% | 21% |
-| Expansionist (2+ colonies and 1+ attack) | 18% | 23% | 25% |
-| Loyalist | 25% | 24% | 25% |
-| with Trader | 6% | 40% | 24% |
-| with 3 colonies | 8% | 27% | 25% |
-| Explorer | 25% | 28% | 24% |
-| Native Friend | 17% | **13%** | 28% |
-| Conquistador | 16% | 25% | 25% |
-| Builder | 39% | 31% | 21% |
-| Educator | 13% | 36% | 23% |
-| Deckbuilder | 29% | 23% | 26% |
-| Preacher | 21% | 24% | 25% |
+| Strategy | Level | Players | Wins | Others |
+|---|---|---|---|---|
+| Revolutionary | 12+ 🔔 produced, patriot | 15% | 37% | 23% |
+| Trader | 4+ sales | 13% | 40% | 23% |
+| Expansionist | 2+ colonies and 1+ attack on a player | 8% | 20% | 25% |
+| Loyalist | the loyalist | 11% | 24% | 25% |
+| with Trader | loyalist, 4+ sales | 2% | 52% | 25% |
+| with 3 colonies | loyalist, 3 colonies | 5% | 32% | 25% |
+| Explorer | 10+ 🟡 from ruins, wrecks, exploring | 20% | 29% | 24% |
+| Native Friend | 5+ gifts and alliances | 10% | 14% | 26% |
+| Conquistador | 2+ attacks on settlements | 17% | 27% | 25% |
+| Builder | 6 buildings | 44% | 33% | 18% |
+| Educator | university and 5+ teachings | 13% | 34% | 24% |
+| Deckbuilder | 4+ hires | 13% | 24% | 25% |
+| Preacher | 15+ ✝️ gained or 3+ sermons | 24% | 29% | 24% |
 
 ## 7. Gaps, in order
 
-1. **The Native Friend and the Conquistador,** at 15–20%. Both natives strategies are at the bottom: gifts still lose (O-28 open), and the Conquistador fell after the Expansionist took its seats.
-2. **Gifts and the Native Friend:** givers win 14% against 29%, and the Native Friend bot wins 18–20%. O-28, gifts that ally, is still open.
-3. **Mechanics used by fewer than 30%:** bells 24% (fewer since DD-176), crosses 19%, preaching 24%, gifts 27%, attacks 29%.
-4. **The Loyalist and Builder bots are slightly high,** at 30–31%.
-5. **"The game decides" is not measured yet.**
+1. **The Conquistador is low** (16–18%), even with 2 🔔 a victory and attacks used by 37%.
+2. **Trade wins too much and gifts too little:** sellers win 36%, givers 19%. The Trader bot is at 34% by nation. The Native Friend bot is fine (24%), so the gift figure is mostly players next to hostile settlements.
+3. **Players who lose every colony,** 15–16% against about 25%.
+4. **Nations:** 18–32%; Scotland low, the Netherlands high (±6 at this size).
+5. **Mechanics used by fewer than 30%:** trade 24%, bells 21%.
+6. **The Educator and the Builder can't be told apart from the others by their record** (§3).
+7. **"The game decides" is not measured yet.**
 
 ### Why the Colonialist loses
 
@@ -347,6 +365,84 @@ Proposal, in `docs/decisions.md` O-28:
 
 To make it work, the strategy bots would first need tuning, each as strong as it can be while keeping its plan. That takes long tuning runs.
 
+## 9c. Two redcoats for a refused tax, and colonies that score more (applied, DD-210–212)
+
+**Why:** colonies rarely fall under the current rules (§6). A refused tax adds 1 🟥 to the Royal Army; the test makes it 2 at 3+ players (`settings.tax.refuseRef` 2). `pnpm strategies 2000 2400 settings.tax.refuseRef=2`, same seeds as §6:
+
+| | Now | 2 🟥 a refusal |
+|---|---|---|
+| Royal Army at the war (from taxes) | 58 (29) | 86 (57) |
+| Redcoats a siege; attack against defence | 7.3; 8.6 against 7.7 | 11.3; 13.2 against 8.0 |
+| Sieges won by the King | 28% | 50% |
+| Players who lose every colony (about 25%) | 7% ⚠️ | 18% ⚠️ |
+| Colonies that survive the war (40–70%) | 77% ⚠️ | 56% ✅ |
+| Taxes refused that could be paid | 69% | 63% |
+| Games with a loyalist; loyalist wins | 42%; 20% | 49%; 20% |
+| Nation wins | 16–33% | 18–32% |
+| Score | 24.4 | 19.4 |
+| Bots out of 20–30% (by nation) | Preacher 34, Builder 32, Educator 15, Conquistador 15 | Preacher 32, Loyalist 31, Educator 16, Conquistador 19, Deckbuilder 19 |
+
+- **It moves the war to the targets:** half the sieges fall, 18% of players lose every colony, and colonies kept is inside 40–70%. The Conquistador rises from 15% to 19%, and the nation spread narrows a little.
+- **The bots barely arm against it:** fighters hired stay at 0.9 a player and the defence of a siege rises only from 7.7 to 8.0, while mercenaries take 4.7 🟡 instead of 3.0.
+- **More army doesn't pay, so the bots are right.** One seat weighing strength more, against three balanced bots, 2,000 games each:
+
+| Strength weight | Wins | Lost every colony | Colonies kept | Fighters hired | Others lost every colony |
+|---|---|---|---|---|---|
+| 1 (as now) | 25.7% ±1.9 | 15% | 1.15 | 0.95 | 14% |
+| 1.5 | 24.4% ±1.9 | 10% | 1.24 | 1.09 | 17% |
+| 2 | 20.5% ±1.8 | 10% | 1.25 | 1.14 | 19% |
+
+  Arming more keeps more colonies, and the King's army falls on the neighbours instead, but the cards and gold it takes cost as many points as the colonies save. Making bots arm more would make them weaker. If defence should pay, the war has to reward it, such as more points for a colony held.
+- **Refusing stays cheap for the one who refuses:** the redcoats go to a shared pool that falls on every patriot, so a refusal costs its player about a quarter of the harm at 4 players.
+
+**Test: colonies held score more** (with 2 🟥 a refusal). A patriot colony scores 6 and a loyalist one 4 now. `pnpm strategies 2000 2400 settings.tax.refuseRef=2 settings.score.patriotColony=… settings.score.loyalistColony=…`, same seeds:
+
+| Colony points, patriot / loyalist | 6 / 4 (now) | 8 / 4 | 10 / 4 | 8 / 5 | **8 / 6** |
+|---|---|---|---|---|---|
+| Nation wins (20–30%) | 18–32% ⚠️ | 20–29% ✅ | 18–30% ⚠️ | 20–29% ✅ | **21–29% ✅** |
+| Loyalist wins (about 25%), by nation / mixed | 20% / 19% | 12% / 12% ⚠️ | 10% / 7% ⚠️ | 17% / 18% ⚠️ | **25% / 23% ✅** |
+| Players who lose every colony (about 25%) | 18% | 15% | 13% | 15% | 15% |
+| Colonies that survive the war (40–70%) | 56% | 58% | 61% | 58% | 58% |
+| Strategy bots in 20–30%, by nation / mixed (of 11) | 6 / 8 | 10 / 10 | 9 / 10 | 9 / 9 | 7 / 7 |
+| Outside, by nation | Preacher 32, Loyalist 31, Educator 16, Conquistador 19, Deckbuilder 19 | Deckbuilder 18 | Educator 19, Native Friend 19 | Educator 19, Deckbuilder 18 | Preacher 31, Loyalist 31, Educator 19, Deckbuilder 19 |
+| Points from colonies a player | 6.1 | 8.7 | 12.0 | 9.0 | 9.1 |
+| Score | 19.4 | 22.0 | 25.1 | 22.3 | 22.3 |
+
+- **8 points a patriot colony** brings the nations into 20–30% and all but one strategy into range, but the loyalist falls to 12%: its colonies stay at 4.
+- **8 / 6 keeps the loyalist at 25%** and the nations at 21–29%. Fewer bots are in range (7 of 11), but each one outside is within 1–2 points and inside its margin of ±3–4: the Preacher and the Loyalist at 31%, the Builder at 31% in mixed games, the Educator, the Deckbuilder and the Conquistador at 18–19%.
+- **10 points** makes colonies most of the score (12 of 25 points) and drops the loyalist to 7–10%.
+- **Arming still doesn't pay.** The same seat test at 8 / 4 and 10 / 4: weighing strength 1.5 or 2 keeps a few more colonies but wins 20–24%, against 25–26% as now. Defence in this war is bought with cards and gold that score elsewhere, and a colony saved is worth about what they cost. Nothing short of a different war (cheaper defence, or attacks that pick the weakest colonies) changes that; not tested.
+- Players who lose every colony stay at 15%, below the 25% target, in every variant.
+
+**Applied by the designer (DD-210–212, 2026-12-04),** all three together:
+- **Rule:** «Отказ от налога добавляет 2 🟥 в казармы». «В конце игры колония патриота приносит 8 🏅, колония лоялиста — 6 🏅».
+- **Conversion:** values (`settings.tax.refuseRef` 2, `settings.score.patriotColony` 8, `settings.score.loyalistColony` 6; the rulebook reads all three).
+
+## 9d. Bells for military victories (applied, DD-213)
+
+The rules after DD-212. A won attack (at least one success) gives the attacker 1 🔔 now (`settings.combat.victoryBells`). Two variants: 2 🔔 a victory, or 1 🔔 for each success (the test switch `settings.combat.victoryBellsPerHit`, off in the rules). The bots value the bells a won attack brings by the same settings. `pnpm strategies 200 200 …`, same seeds. With 200 games a bot's wins are ±9–13 points and a mechanic's use about ±3, so only the attack figures are worth reading:
+
+| | 1 🔔 a victory (now) | 2 🔔 a victory | 1 🔔 a success |
+|---|---|---|---|
+| Players who attack (1+), by nation | 29% | **38%** | 33% |
+| Their wins (others) | 21% (26%) | 24% (25%) | 23% (25%) |
+| Expansionist signature (2+ colonies, 1+ attack): players; wins | 21%; 19% | **28%; 24%** | 24%; 22% |
+| Conquistador signature (2+ attacks): players; wins | 16%; 19% | 23%; 23% | 18%; 24% |
+| Conquistador bot wins, mixed / by nation | 21% / 14% | 16% / 11% | 16% / 19% |
+| Expansionist bot wins, mixed / by nation | 19% / 21% | 26% / 18% | 19% / 26% |
+| Players who lose every colony; colonies kept | 16%; 57% | 16%; 57% | 17%; 56% |
+| Loyalist wins | 20% | 27% | 21% |
+| Nation wins | 20–36% | 19–34% | 16–35% |
+
+- **2 🔔 a victory brings attacks to the 30% use target** (29% → 38%), and attacking stops losing (24% against 25%). It is the simpler rule: one number.
+- **A bell for each success** does less (33%): a won attack has 1–2 successes on average, and the bots attack the same targets.
+- Neither moves the war, the loyalist or the nations beyond the noise. The Conquistador bot stays low; it needs more than bells.
+- With the rules applied, attacks are used by 37% (400 games, §6).
+
+**Applied by the designer (DD-213, 2026-12-04):**
+- **Rule:** «Победа в атаке хотя бы с одним успехом даёт победителю +2 🔔».
+- **Conversion:** direct (`settings.combat.victoryBells` 2; the rulebook reads it).
+
 ## 10. Limits of these figures
 
 - **Signatures are after the fact.** A strategy's followers are the players who did its things, so a strong position can show up as a strong strategy. The bot results, where the plan is chosen in advance, are the better test.
@@ -355,6 +451,6 @@ To make it work, the strategy bots would first need tuning, each as strong as it
 
 ## 11. Next steps
 
-1. The designer decides O-27 (chapel every round) and O-28 (gifts that ally).
+1. The Conquistador, and trade against gifts (§7).
 2. Add the conditions to the game records, and measure which strategy is best where.
-3. Then the natives strategies (Native Friend, Conquistador) and the strong Builder.
+3. Then the strong Trader and Preacher.

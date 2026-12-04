@@ -11,7 +11,7 @@ import { draw, talent, Texts, trait, work } from '../texts.ts';
 import { esc } from './md.ts';
 
 /** A page of the Almanac. `meta` is the line under its name; `of` and `at` send it to a heading of another page (a rulebook chapter's parts). */
-interface Entry { id: string; title: string; body: () => string; /** What the search reads, when not the whole page. */ text?: () => string; img?: string; sub?: string; meta?: string[]; head?: string; imp?: boolean; ruling?: string; of?: string; at?: number }
+interface Entry { id: string; title: string; body: () => string; /** What the search reads, when not the whole page. */ text?: () => string; img?: string; sub?: string; meta?: string[]; head?: string; imp?: boolean; ruling?: string; of?: string; at?: number; /** The story under the effect and its ruling: the flavor line and what really happened. */ lore?: () => string }
 /** A shelf of pages: `tiles` shows them as cards with pictures, `toc` as a list. */
 interface Group { id: string; title: string; lead?: string; img?: string; look: 'tiles' | 'toc' | 'glossary'; shape?: 'tall' | 'square' | 'wide' | 'sign'; entries: Entry[]; rules?: boolean }
 
@@ -40,6 +40,18 @@ const link = (id: string, label: string) => `<button class="lk" data-guide-at="$
 const p = (s: string) => (s ? `<p>${s}</p>` : '');
 /** A card's story line: printed in Russian on the card, English from the locale. */
 const flavor = (k: 'father' | 'event' | 'ruin' | 'wreck', id: string) => { const s = D.flavor[k][id] && (lang() === 'ru' ? D.flavor[k][id] : t(`flavor.${k}.${id}`)); return s ? `<p class="flav">${esc(s)}</p>` : ''; };
+
+/** The History shelf: a period, its years, and the pages of its time. */
+const HISTORY: [string, string, string[]][] = [
+  ['discovery', '1492–1600', ['fathers.christopher_columbus', 'fathers.pedro_cabral', 'fathers.ponce_de_leon', 'fathers.hernan_cortes', 'fathers.francisco_pizarro', 'fathers.francisco_de_orellana', 'fathers.bartolome_de_las_casas', 'fathers.juan_de_sepulveda', 'fathers.jakob_fugger', 'events.silver_fleet', 'events.smallpox_epidemic', 'events.el_dorado_rumors', 'tribes.aztec', 'tribes.inca']],
+  ['rivals', '1600–1680', ['fathers.henry_hudson', 'fathers.samuel_de_champlain', 'fathers.john_smith', 'fathers.john_rolfe', 'fathers.pocahontas', 'fathers.squanto', 'fathers.william_bradford', 'fathers.peter_minuit', 'events.starving_time', 'nations.french', 'nations.english', 'nations.dutch', 'nations.swedish', 'nations.curonian', 'nations.danish']],
+  ['plantations', '1500–1800', ['agents.slave', 'fathers.olaudah_equiano', 'events.slave_rebellion', 'nations.portuguese']],
+  ['wars', '1689–1763', ['events.seven_years_war', 'events.the_great_awakening', 'events.treaty_of_paris', 'events.pontiacs_rebellion', 'fathers.robert_de_la_salle', 'fathers.george_washington']],
+  ['revolution', '1763–1825', ['events.sugar_act', 'events.stamp_act', 'events.the_boston_tea_party', 'events.common_sense', 'fathers.paul_revere', 'fathers.thomas_jefferson', 'fathers.benjamin_franklin', 'fathers.george_washington', 'fathers.thaddeus_kosciuszko', 'fathers.simon_bolivar']],
+];
+
+/** What really happened, under a card's own texts. */
+const past = (k: string) => `<p class="past">${esc(t(`history.${k}`))}</p>`;
 
 /** What happens in the story as a card's effects play, under them. */
 const tale = (k: 'event' | 'ruin' | 'wreck', id: string) => { const s = Texts.story(k, id); return s ? `<p class="flav tale">${esc(s)}</p>` : ''; };
@@ -119,6 +131,7 @@ function shelves(): Group[] {
     meta: [a.price === null ? '' : `${a.price} ${ic('gold')}`, eduIcon(a.edu), a.unique ? unique(a) : cards(a.copies)].filter(Boolean),
     ruling: `agent.${a.base}`,
     body: () => p(talent(a.id).join('<br>')) + (warPower(a) ? p(draw(warLine(warPower(a), [], ru ? 'ru' : 'en', a.mods.some((m) => m.mod === 'combat' && m.perCard)), 17)) : ''),
+    lore: () => past(`agent.${a.id}`),
   });
   /** An agent's 🗡️ in the final war, as printed on its card: its best combat bonus by land or by sea, without those against natives or on one terrain. */
   const warPower = (a: AgentDef) => {
@@ -128,7 +141,7 @@ function shelves(): Group[] {
   };
   const byPrice = (a: AgentDef, b: AgentDef) => (a.price ?? 0) - (b.price ?? 0) || pick(a).localeCompare(pick(b), lang());
   const A = Object.values(R.agents), war = S.war, special = ref('specialAgents').head;
-  const warCard = (id: string, img: string, title: string, meta: string[], power: number, cost: [number, string][]): Entry => ({ id: `agents.${id}`, title, img, head: special, meta, ruling: `agent.${id}`, body: () => p(draw(warLine(power, cost, ru ? 'ru' : 'en'), 17)) });
+  const warCard = (id: string, img: string, title: string, meta: string[], power: number, cost: [number, string][]): Entry => ({ id: `agents.${id}`, title, img, head: special, meta, ruling: `agent.${id}`, body: () => p(draw(warLine(power, cost, ru ? 'ru' : 'en'), 17)), lore: () => past(`agent.${id}`) });
   groups.push({ id: 'agents', title: t('guide.g_agents'), lead: ref('agents').lead, look: 'tiles', shape: 'tall', entries: [
     ...A.filter((a) => a.kind === 'common').sort(byPrice).map((a) => agent(a, ref('agents').head)),
     ...A.filter((a) => a.unique).sort(byPrice).map((a) => agent(a, ref('nationAgents').head)),
@@ -145,28 +158,27 @@ function shelves(): Group[] {
   groups.push({ id: 'fathers', title: t('guide.g_fathers'), lead: ref('fathers').lead, look: 'tiles', shape: 'tall', entries: Object.values(R.fathers).sort((a, b) => a.bells - b.bells || pick(a).localeCompare(pick(b), lang())).map((f): Entry => ({
     id: `fathers.${f.id}`, title: name(f), img: art.father(f.id), sub: `${f.bells} ${ic('bells', 15)}`, ruling: `father.${f.id}`,
     meta: [`${f.bells} ${ic('bells')}`, t(`guide.cat_${f.category}`)],
-    body: () => `${flavor('father', f.id)}${p(stop(Texts.father(f.id, 17)))}`,
+    body: () => p(stop(Texts.father(f.id, 17))), lore: () => flavor('father', f.id) + past(`father.${f.id}`),
   })) });
-  const event = (id: string) => p(Texts.event(id, 17)) + tale('event', id);
-  groups.push({ id: 'events', title: t('guide.g_events'), lead: ref('events').lead, look: 'tiles', shape: 'wide', entries: Object.values(R.events).map((e): Entry => ({ id: `events.${e.id}`, title: name(e), img: `art/event/${e.id}.webp`, ruling: `event.${e.id}`, body: () => `${flavor('event', e.id)}${event(e.id)}` })) });
+  groups.push({ id: 'events', title: t('guide.g_events'), lead: ref('events').lead, look: 'tiles', shape: 'wide', entries: Object.values(R.events).map((e): Entry => ({ id: `events.${e.id}`, title: name(e), img: `art/event/${e.id}.webp`, ruling: `event.${e.id}`, body: () => p(Texts.event(e.id, 17)), lore: () => flavor('event', e.id) + tale('event', e.id) + past(`event.${e.id}`) })) });
   for (const k of ['ruins', 'wrecks'] as const) {
     const kind = k === 'ruins' ? 'ruin' : 'wreck';
     groups.push({ id: k, title: t(`guide.g_${k}`), lead: ref('ruins').lead, look: 'tiles', shape: 'wide', entries: Object.values(R[k]).map((c): Entry => ({
       id: `${k}.${c.id}`, title: name(c), img: `art/event/${c.id}.webp`, ruling: `${kind}.${c.id}`,
-      body: () => `${flavor(kind, c.id)}${ru ? p(Texts.poi(kind, c.id, 17)) : Texts.poi(kind, c.id, 17)}${tale(kind, c.id)}`,
+      body: () => (ru ? p(Texts.poi(kind, c.id, 17)) : Texts.poi(kind, c.id, 17)), lore: () => flavor(kind, c.id) + tale(kind, c.id),
     })) });
   }
-  groups.push({ id: 'nations', title: t('guide.g_nations'), lead: ref('nations').lead, look: 'tiles', shape: 'wide', entries: Object.values(R.nations).sort((a, b) => a.stars - b.stars).map((n): Entry => {
+  groups.push({ id: 'nations', title: t('guide.g_nations'), lead: ref('nations').lead, look: 'tiles', shape: 'wide', entries: Object.values(R.nations).map((n): Entry => {
     const own = n.deck.map((id) => R.agents[id]).find((a) => a?.unique), deck = n.deck.map((id) => R.agents[id]).filter((a) => a && !a.unique);
     return { id: `nations.${n.id}`, title: esc(pick(D.names.nations[n.id])), img: art.nation(n.id), sub: '★'.repeat(n.stars), meta: [`<span class="stars">${'★'.repeat(n.stars)}<i>${'★'.repeat(Math.max(0, 5 - n.stars))}</i></span>`, `<span class="emb" style="background:${n.color}"><img src="${art.emblem(n.id)}" alt=""></span>`],
-      body: () => `${p(`<b>${t('guide.start_agents')}:</b> ${[own, ...deck].filter((a): a is AgentDef => !!a).map((a) => link(`agents.${(a.unique ? a : A.find((x) => x.kind === 'common' && x.base === a.base) ?? a).id}`, name(a))).join(', ')}`)}${own ? p(`${link(`agents.${own.id}`, `<b>${name(own)}</b>`)} ${eduIcon(own.edu)}: ${talent(own.id).join('; ')}`) : ''}` };
+      body: () => `${p(t(`history.nation.${n.id}`))}${p(`<b>${t('guide.start_agents')}:</b> ${[own, ...deck].filter((a): a is AgentDef => !!a).map((a) => link(`agents.${(a.unique ? a : A.find((x) => x.kind === 'common' && x.base === a.base) ?? a).id}`, name(a))).join(', ')}`)}${own ? p(`${link(`agents.${own.id}`, `<b>${name(own)}</b>`)} ${eduIcon(own.edu)}: ${talent(own.id).join('; ')}`) : ''}` };
   }) });
   groups.push({ id: 'tribes', title: t('guide.g_tribes'), lead: ref('tribes').lead, look: 'tiles', shape: 'square', entries: Object.values(R.tribes).sort((a, b) => a.terrain.localeCompare(b.terrain) || pick(a).localeCompare(pick(b), lang())).map((x): Entry => {
     const loot = x.loot.gold ? `${x.loot.gold} ${ic('gold')}` : `${x.loot.amount ?? 0} ${ic(x.loot.res ?? 'goods')}`;
     return { id: `tribes.${x.id}`, title: name(x), img: art.tribe(x.id), sub: `${ic(x.terrain, 15)} ${name(R.terrain[x.terrain])}`, ruling: `tribe.${x.id}`,
       meta: [esc(Texts.region(x.id)), `${ic('population')} ${x.population}`, `${ic('hostility')} ${x.hostility}`, `${t('loot')} ${loot}`, cards(x.copies)],
-      text: () => `${Texts.region(x.id)} ${name(R.terrain[x.terrain])}`,
-      body: () => p(`${t('terrain')}: ${link(`terrain.${x.terrain}`, `${ic(x.terrain)} ${name(R.terrain[x.terrain])}`)}`) };
+      text: () => `${Texts.region(x.id)} ${name(R.terrain[x.terrain])} ${t(`history.tribe.${x.id}`)}`,
+      body: () => p(t(`history.tribe.${x.id}`)) + p(`${t('terrain')}: ${link(`terrain.${x.terrain}`, `${ic(x.terrain)} ${name(R.terrain[x.terrain])}`)}`) };
   }) });
   groups.push({ id: 'tactics', title: t('guide.g_tactics'), look: 'toc', entries: Object.values(R.tactics).map((x): Entry => ({ id: `tactics.${x.id}`, title: name(x), sub: Texts.tactic(x.id), ruling: `tactic.${x.id}`, body: () => p(stop(Texts.tactic(x.id, 17))) })) });
   groups.push({ id: 'terrain', title: t('guide.g_terrain'), look: 'tiles', shape: 'sign', entries: Object.values(R.terrain).map((x): Entry => {
@@ -179,6 +191,9 @@ function shelves(): Group[] {
     id: `resources.${r.id}`, title: name(r), img: r.id, sub: `${r.price} ${ic('gold', 15)}`, meta: [`${t('guide.start_price')} ${r.price} ${ic('gold')}`],
     body: () => { const s = sources(R, r.id); return s.length ? p(`${t('guide.from')}: ${s.map(([id, n]) => link(id, n)).join(', ')}`) : ''; },
   })) });
+  // The story behind the game, by period, each with the cards of its time.
+  const see = (ids: string[]) => { const ls = ids.map((id) => find(id)?.e).filter((e): e is Entry => !!e).map((e) => link(e.id, e.title)); return ls.length ? p(`<b>${t('guide.see_also')}:</b> ${ls.join(', ')}`) : ''; };
+  groups.push({ id: 'history', title: t('guide.g_history'), lead: t('guide.history_lead'), look: 'toc', entries: HISTORY.map(([k, years, ids]): Entry => ({ id: `history.${k}`, title: t(`history.${k}`), sub: years, meta: [years], body: () => p(t(`history.${k}.text`)) + see(ids), text: () => t(`history.${k}.text`) })) });
   groups.push({ id: 'glossary', title: t('guide.g_glossary'), look: 'glossary', entries: B.glossary.map(([term, def], k): Entry => ({ id: `glossary.${k}`, title: filled(R, term), body: () => p(filled(R, def)) })) });
   built = { key, groups, hay: new Map() };
   return groups;
@@ -192,7 +207,7 @@ function hits(q: string): { e: Entry; g: Group; near: string }[] {
   if (!w.length) return [];
   for (const g of shelves()) for (const e of g.entries) {
     let text = built!.hay.get(e.id);
-    if (text === undefined) built!.hay.set(e.id, (text = plain(`${e.sub ?? ''} ${(e.text ?? e.body)()} ${e.ruling && RULINGS[e.ruling] ? RULINGS[e.ruling][lang() === 'ru' ? 'ru' : 'en'] : ''}`)));
+    if (text === undefined) built!.hay.set(e.id, (text = plain(`${e.sub ?? ''} ${(e.text ?? e.body)()} ${e.lore?.() ?? ''} ${e.ruling && RULINGS[e.ruling] ? RULINGS[e.ruling][lang() === 'ru' ? 'ru' : 'en'] : ''}`)));
     const title = norm(plain(e.title)), body = norm(text);
     if (!w.every((x) => title.includes(x) || body.includes(x) || norm(g.title).includes(x))) continue;
     const at = Math.max(0, body.indexOf(w.find((x) => body.includes(x)) ?? '')), near = text && !w.every((x) => title.includes(x)) ? `${at > 30 ? '…' : ''}${text.slice(Math.max(0, at - 30), at + 70)}…` : '';
@@ -229,12 +244,13 @@ function shelf(g: Group): string {
   }).join('')}</div>`;
 }
 function page(g: Group, e: Entry): string {
-  const r = e.ruling && RULINGS[e.ruling], how = r ? `<div class="ruling"><h4>${t('guide.ruling')}</h4><p>${iconize(r[lang() === 'ru' ? 'ru' : 'en'])}</p></div>` : '';
+  const r = e.ruling && RULINGS[e.ruling], how = r ? `<div class="ruling"><p>${iconize(r[lang() === 'ru' ? 'ru' : 'en'])}</p></div>` : '';
   const crumb = `<button class="crumb" data-guide-at="${g.id}">${esc(g.title)}</button>`;
   const head = g.id === 'book'
     ? `${e.img ? `<img class="banner" src="${e.img}" alt="">` : ''}${crumb}<h2>${e.title}</h2>${e.sub ? `<p class="lead">${iconize(e.sub)}</p>` : ''}`
     : `<header class="ce${e.img ? ` ${g.shape}` : ''}">${e.img ? pic(g, e.img, 'pic') : ''}<div>${crumb}<h2>${e.title}</h2>${e.meta?.length ? `<p class="meta">${e.meta.map((m) => `<span>${m}</span>`).join('')}</p>` : ''}</div></header>`;
-  return `${head}<div class="body">${e.body()}${how}</div>`;
+  const lore = e.lore?.() ?? '';
+  return `${head}<div class="body">${e.body()}${how}${lore ? `<div class="lore">${lore}</div>` : ''}</div>`;
 }
 /** The previous and next pages of the shelf, under the page and out of its scroll, so they stay in one place. */
 function steps(g: Group, e: Entry): string {

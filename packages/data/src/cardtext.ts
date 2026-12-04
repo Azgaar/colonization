@@ -21,8 +21,8 @@ export const ACTION = {
   move: ["Move", "Движение"],
   explore: ["Explore", "Исследование"],
   found: ["Found a colony", "Основание колонии"],
-  produce: ["Produce", "Добыча"],
-  produceOnly: ["Produce only", "Только добыча"],
+  produce: ["Produce", "Производство"],
+  produceOnly: ["Produce only", "Только производство"],
   build: ["Build", "Строительство"],
   supply: ["Supply", "Снабжение"],
   retrain: ["Retrain", "Переобучение"],
@@ -38,7 +38,7 @@ export const ACTION = {
   war: ["War", "Война"],
   storage: ["Storage", "Хранение"],
   defence: ["Defence", "Защита"],
-  damage: ["Damage", "Повреждение"]
+  damage: ["Damage", "Урон"]
 } as const satisfies Record<string, readonly [string, string]>;
 export const act = (k: keyof typeof ACTION, l: Lang) => ACTION[k][l === "ru" ? 1 : 0];
 const line = (k: keyof typeof ACTION, l: Lang, effect = "") => `<b>${act(k, l)}${effect ? ":" : ""}</b>${effect ? ` ${effect}` : ""}`;
@@ -53,13 +53,13 @@ export function agentLines(mods: Mod[], l: Lang): string[] | null {
   const produce = mods.some(m => m.mod === "onlyProduce") ? "produceOnly" : "produce";
   const TOKEN = { infantry: "pawn", ship: "ship" } as const;
   const where = (m: { vs?: "native"; terrain?: string }) => (m.vs ? `${L(l, "vs", "против")} {natives}` : `${L(l, "in", "в")} {${m.terrain}}`);
-  // combat: the plain bonuses, tokens with the same bonus together ("♟ ⛵ +3 🗡"); a bonus that needs a foe or a terrain follows its
+  // combat: the plain bonuses, tokens with the same bonus together ("♟ and ⛵ +3 🗡"); a bonus that needs a foe or a terrain follows its
   // token's plain bonus as the total there ("♟ +2 🗡 (+4 vs 🛖)")
   const combat = mods.filter((m): m is Extract<Mod, { mod: "combat" }> => m.mod === "combat");
   const plain = combat.filter(m => !m.vs && !m.terrain && !m.perCard);
   const byAdd = new Map<number, string[]>();
   for (const m of plain) byAdd.set(m.add, [...(byAdd.get(m.add) ?? []), `{${TOKEN[m.token]}}`]);
-  const fights = [...byAdd].map(([add, toks]) => ({ add, text: `${toks.join(" ")} ${signed(add)} {power}` }));
+  const fights = [...byAdd].map(([add, toks]) => ({ add, text: `${toks.join(` ${L(l, "and", "и")} `)} ${signed(add)} {power}` }));
   for (const m of combat.filter(m => m.vs || m.terrain)) {
     const base = plain.find(p => p.token === m.token)?.add,
       f = fights.find(f => f.add === base);
@@ -67,7 +67,7 @@ export function agentLines(mods: Mod[], l: Lang): string[] | null {
     else fights.push({ add: m.add, text: `{${TOKEN[m.token]}} ${signed(m.add)} {power} ${where(m)}` });
   }
   const per = combat.filter(m => m.perCard);
-  if (per.length) fights.push({ add: per[0].add, text: `${per.map(m => `{${TOKEN[m.token]}}`).join(" ")} ${signed(per[0].add)} {power} ${L(l, "per card in the battle", "за каждую карту в бою")}` });
+  if (per.length) fights.push({ add: per[0].add, text: `${per.map(m => `{${TOKEN[m.token]}}`).join(` ${L(l, "and", "и")} `)} ${signed(per[0].add)} {power} ${L(l, "per card in the battle", "за каждую карту в бою")}` });
   for (const m of mods) {
     switch (m.mod) {
       case "production":
@@ -107,7 +107,7 @@ export function agentLines(mods: Mod[], l: Lang): string[] | null {
   return [...lines].map(([k, parts]) => line(k, l, parts.join(", ")));
 }
 
-/** An agent's talent in signs, short enough for a card in the hand ("+2 🌿 🌲", "+2 🗡 (+4 🛖)"): the same rules as
+/** An agent's talent in signs, short enough for a card in the hand ("+2 🌿 in 🌲", "+2 🗡 (+4 🛖)"): the same rules as
  * agentLines, without the action's name. Null when a mod has no short form yet: the card's lines stand in. */
 export function agentShort(mods: Mod[], l: Lang): string[] | null {
   const out: string[] = [];
@@ -118,7 +118,7 @@ export function agentShort(mods: Mod[], l: Lang): string[] | null {
   const plain = combat.filter(m => !m.vs && !m.terrain && !m.perCard);
   const byAdd = new Map<number, string[]>();
   for (const m of plain) byAdd.set(m.add, [...(byAdd.get(m.add) ?? []), m.token]);
-  const fights = [...byAdd].map(([add, toks]) => ({ add, text: `${signed(add)} {power}${toks.length === 1 && toks[0] === "infantry" ? "" : ` ${toks.map(k => (k === "ship" ? "{ship}" : "{pawn}")).join("")}`}` }));
+  const fights = [...byAdd].map(([add, toks]) => ({ add, text: `${signed(add)} {power}${toks.length === 1 && toks[0] === "infantry" ? "" : ` ${toks.map(k => (k === "ship" ? "{ship}" : "{pawn}")).join(` ${L(l, "and", "и")} `)}`}` }));
   for (const m of combat.filter(m => m.vs || m.terrain)) {
     const where = m.vs ? "{natives}" : `{${m.terrain}}`,
       base = plain.find(p => p.token === m.token)?.add,
@@ -133,7 +133,7 @@ export function agentShort(mods: Mod[], l: Lang): string[] | null {
   for (const m of mods) {
     switch (m.mod) {
       case "production":
-        out.push(`${signed(m.add)} ${(m.icons?.length ? m.icons : ["anyResource"]).map(k => `{${k}}`).join(" ")}${m.terrain ? ` {${m.terrain}}` : ""}${only}`);
+        out.push(`${signed(m.add)} ${(m.icons?.length ? m.icons : ["anyResource"]).map(k => `{${k}}`).join(" ")}${m.terrain ? ` ${L(l, "in", "в")} {${m.terrain}}` : ""}${only}`);
         break;
       case "onlyProduce":
         if (!mods.some(x => x.mod === "production")) out.push(`{anyResource}${only}`);
