@@ -20,7 +20,8 @@ export function cardPower(s: State, card: string) {
   let v = known.get(card);
   if (v === undefined) {
     let inf = 0, ship = 0;
-    for (const m of s.def.agents[card].mods) if (m.mod === 'combat' && !m.vs && !m.terrain) { if (m.token === 'infantry') inf += m.add; else ship += m.add; }
+    // A bonus per card is counted as if most of a hand fought beside it.
+    for (const m of s.def.agents[card].mods) if (m.mod === 'combat' && !m.vs && !m.terrain) { const add = m.perCard ? m.add * (s.def.settings.hand.size - 1) : m.add; if (m.token === 'infantry') inf += add; else ship += add; }
     known.set(card, (v = Math.max(inf, ship)));
   }
   return v;

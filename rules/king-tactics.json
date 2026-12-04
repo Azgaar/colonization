@@ -12,52 +12,52 @@
       "copies": 1,
       "nickname": "Line Infantry",
       "name": "Линейная пехота",
-      "effect": "+1 🗡️за каждые 3 🟥, осаждающие конкретную колонию.",
+      "effect": "Атака: +1 🗡️ за каждые 3 🟥 у {colony}.",
       "$fx": {
         "t": "perCubes",
         "add": 1,
         "per": 3
       },
-      "$checked": "0c721f030b"
+      "$checked": "50f07b320f"
     },
     {
       "copies": 1,
       "nickname": "Ships of the Line",
       "name": "Линейные корабли",
-      "effect": "+1 🗡️ за каждые 2 клетки океана вокруг конкретной колонии.",
+      "effect": "Атака: +1 🗡️ за каждые 2 {ocean} вокруг {colony}.",
       "$fx": {
         "t": "perOcean",
         "add": 1,
         "per": 2
       },
-      "$checked": "9003fc0cb8"
+      "$checked": "0f3b2e4177"
     },
     {
       "copies": 1,
       "nickname": "Native Scouts",
       "name": "Индейские скауты",
-      "effect": "Патриоты не добавляют бонус местности.",
+      "effect": "Защита: без бонуса местности.",
       "$fx": {
         "t": "noTerrain"
       },
-      "$checked": "bed3abfbc9"
+      "$checked": "263f952ebd"
     },
     {
       "copies": 1,
       "nickname": "Hessian Mercenaries",
       "name": "Гессенские наёмники",
-      "effect": "Добавьте 4 🟥 перед распределением.",
+      "effect": "+4 🟥 до распределения.",
       "$fx": {
         "t": "cubes",
         "add": 4
       },
-      "$checked": "006ab0abad"
+      "$checked": "c414658cb9"
     },
     {
       "copies": 1,
       "nickname": "Surprise Assault",
       "name": "Внезапный штурм",
-      "effect": "При бросании кубиков успехом считается 4, 5 и 6.",
+      "effect": "Успех: 🎲 4, 5 и 6.",
       "$fx": {
         "t": "successFrom",
         "faces": [
@@ -66,39 +66,41 @@
           6
         ]
       },
-      "$checked": "51dc873ca0"
+      "$checked": "68050a7cc7"
     },
     {
       "copies": 1,
       "nickname": "Siege Artillery",
       "name": "Осадная артиллерия",
-      "effect": "При расчёте защиты патриоты не добавляют бонус от частокола и форта.",
+      "effect": "Защита: без <i>частокола</i> и <i>форта</i>.",
       "$fx": {
         "t": "noBuildings"
       },
-      "$checked": "a59697f27a"
+      "$checked": "5aabdd9e9d"
     },
     {
       "copies": 1,
       "nickname": "Loyalist Militia",
       "name": "Ополчение лоялистов",
-      "effect": "Лоялист получает 1 карту ополчения за каждый ✝️.",
+      "effect": "Лоялист: 1 ополчение за каждый ✝️.",
       "$fx": {
         "t": "militiaPerCross",
         "value": 1
       },
-      "$checked": "f078292fea"
+      "$checked": "e8156154a2"
     },
     {
       "copies": 1,
       "nickname": "Extended Supply Lines",
       "name": "Растянутые коммуникации",
-      "effect": "Для победы атакующим требуется выбросить не менее двух успехов.",
+      "effect": "Успех: только 🎲 6.",
       "$fx": {
-        "t": "minSuccesses",
-        "value": 2
+        "t": "successFrom",
+        "faces": [
+          6
+        ]
       },
-      "$checked": "d5d4c05227"
+      "$checked": "203bd9bdac"
     },
     {
       "copies": 1,

@@ -13,7 +13,7 @@ import { goods } from './goods.ts';
 import { bigCard, btn, choice, name, panel, res } from './kit.ts';
 import { results } from './reports.ts';
 import { holdChance as holdOdds, warFaces } from './war.ts';
-import { back, banner, card, chance, colorOf, fight, frontLines, isAgents, lines, men, odds, stage, strongest, warPower } from './siege.ts';
+import { back, banner, card, chance, colorOf, fight, frontLines, isAgents, lines, men, odds, perCard, stage, strongest, warPower } from './siege.ts';
 /** How a choice looks on a button: a picture, a title and a line under it. */
 interface Face { img?: string; title: string; sub?: string }
 /** What a decision shows: a panel, a bar over the map, or a large card. */
@@ -79,7 +79,8 @@ function generic(d: Pending, legal: Opt[]): Shown {
 /* ---- the special ones ---- */
 const sellAt = (card: string, r: Resource) => Math.max(0, D.price[r] + [...mods(card), ...P.fathers.flatMap((f) => Sim.s.def.fathers[f].mods)].filter((m) => m.mod === 'sellPrice').reduce((n, m) => n + m.add, 0));
 /** The swords an agent adds in this battle: for the attacker's token when attacking, for the attacked ship or infantry when defending. */
-const might = (card: string, c: Combat, side: 'a' | 'd') => { const kind = side === 'd' ? (c.target === 'ship' ? 'ship' : 'infantry') : c.token, v = { infantry: 0, ship: 0 }; for (const m of mods(card)) if (m.mod === 'combat' && (m.vs !== 'native' || c.target === 'settlement') && (!m.terrain || D.terrain[c.from] === m.terrain)) v[m.token] += m.add; return c.bombard ? Math.max(v.infantry, v.ship) : v[kind]; };
+/** A card's 🗡️ in this battle; `n` is how many cards its side has (a Captain counts each). */
+const might = (card: string, c: Combat, side: 'a' | 'd', n = 1) => { const kind = side === 'd' ? (c.target === 'ship' ? 'ship' : 'infantry') : c.token, v = { infantry: 0, ship: 0 }; for (const m of mods(card)) if (m.mod === 'combat' && (m.vs !== 'native' || c.target === 'settlement') && (!m.terrain || D.terrain[c.from] === m.terrain)) v[m.token] += m.perCard ? m.add * n : m.add; return c.bombard ? Math.max(v.infantry, v.ship) : v[kind]; };
 /** The decisions with a panel of their own. */
 const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
   move(d, legal) {
@@ -113,8 +114,10 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
     const side = d.side as 'a' | 'd', foe = side === 'a' ? c.defender : c.attacker, set = D.settings.combat;
     const mine = c.strength[side === 'a' ? 'attack' : 'defence'], theirs = c.strength[side === 'a' ? 'defence' : 'attack'], picked = X.sel.map((i) => P.hand[i]!);
     // Seen of the other side: its effects and, of an attacker, the agent it played; the agents it adds are not seen.
-    const played = side === 'd' ? might(c.card, c, 'a') : 0, known = theirs.parts.filter((p) => !isAgents(p) && p.label !== 'cards').reduce((n, p) => n + p.value, 0) + played;
-    const agents = (side === 'a' ? might(c.card, c, 'a') : 0) + picked.reduce((n, k) => n + might(k, c, side), 0), total = mine.total + picked.reduce((n, k) => n + 1 + might(k, c, side), 0);
+    // Cards already on my side (the engine counted them), and how many there are with the ones picked now: a Captain counts each.
+    const base = side === 'a' ? [c.card, ...c.a] : c.d, n = base.length + picked.length, sum = (l: readonly string[], k: number) => l.reduce((s, x) => s + might(x, c, side, k), 0);
+    const played = side === 'd' ? might(c.card, c, 'a', 1 + c.a.length) : 0, known = theirs.parts.filter((p) => !isAgents(p) && p.label !== 'cards').reduce((n, p) => n + p.value, 0) + played;
+    const agents = sum([...base, ...picked], n), total = mine.total + picked.length + agents - sum(base, base.length);
     const fp = foe === null ? null : D.players[foe]!, count = (v: string[] | number) => (typeof v === 'number' ? v : v.length);
     const unseen = !fp ? 0 : side === 'a' ? count(fp.hand) + (count(fp.deck) + fp.discard.length > 0 ? 1 : 0) : count(fp.hand) + c.a.length, most = unseen * (1 + strongest());
     const win = (gap: number) => chance(gap, set.successFaces.length, 1, set.diceCap ?? 30);
@@ -124,9 +127,9 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
     const tribe = c.target === 'settlement' ? settlementAt(c.cell)?.tribe : undefined;
     const left = banner(colorOf(me), '', name(me), total, false, myLines);
     const right = banner(foe === null ? '#6b4a2b' : colorOf(foe), foe === null ? `<img class="screst" src="${tribe ? art.tribe(tribe) : ''}" alt="">` : '', foe === null ? (tribe ? pick(D.names.tribes[tribe]) : '') : name(foe), known, unseen > 0, theirLines);
-    const mineRow = [...(side === 'a' ? [c.card] : []), ...picked].map((k) => card(k, { w: 62, power: might(k, c, side) })).join('');
+    const mineRow = [...(side === 'a' ? [c.card] : []), ...picked].map((k) => card(k, { w: 62, power: might(k, c, side, n) })).join('');
     const theirRow = (side === 'd' ? card(c.card, { w: 62, power: played }) : '') + Array.from({ length: Math.min(unseen, 6) }, () => back(foe, 50)).join('');
-    const hand = P.hand.map((h, i) => (legal.some((q) => q.card === h) ? card(h, { button: true, power: might(h, c, side), cls: X.sel.includes(i) ? ' sel' : '', attrs: `data-sel="${i}" aria-pressed="${X.sel.includes(i)}"` }) : '')).join('');
+    const hand = P.hand.map((h, i) => (legal.some((q) => q.card === h) ? card(h, { button: true, power: might(h, c, side, X.sel.includes(i) ? n : n + 1), cls: X.sel.includes(i) ? ' sel' : '', attrs: `data-sel="${i}" aria-pressed="${X.sel.includes(i)}"` }) : '')).join('');
     const center = `${odds(lo, hi, t(side === 'a' ? 'battle.to_win' : 'war.to_hold'))}${btn(side === 'a' ? t('decisions.attack') : t('decisions.defend'), 'data-sel="ok"', 'go')}${legal.some((q) => q.c === 'top') ? btn(t('decisions.add_top'), 'data-sel="top"') : ''}${cancelable() ? btn(t('word.cancel'), 'data-undo') : ''}`;
     return { big: true, html: stage(fight(c.target, c.cell, c.defender), left, mineRow, center, right, theirRow, hand) };
   },
@@ -134,7 +137,7 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
   deploy(d, legal) {
     const w = D.war!, cards = [...new Set(legal.filter((c) => c.c === 'place').map((c) => c.card as string))], card0 = cards.includes(X.deploy ?? '') ? X.deploy! : cards[0];
     const have = (k: string) => w.hand.filter((c) => c === k).length, place = (i: number) => legal.find((c) => c.c === 'place' && c.card === card0 && c.siege === i);
-    const hand = cards.map((k) => card(k, { button: true, power: D.agents[k] ? warPower(k) : 0, n: have(k), cls: k === card0 ? ' sel' : '', attrs: `data-deploy="${k}" aria-pressed="${k === card0}"` })).join('');
+    const hand = cards.map((k) => card(k, { button: true, power: D.agents[k] ? warPower(k) : 0, per: perCard(k), n: have(k), cls: k === card0 ? ' sel' : '', attrs: `data-deploy="${k}" aria-pressed="${k === card0}"` })).join('');
     const bts = d.siege !== undefined ? btn(t('decisions.done_placing'), choice({ c: 'done' }), 'go') : btn(t('decisions.pass_war'), choice({ c: 'pass' }));
     // The King's tactic changes this war: it is told under the colonies, where the cards go.
     const tac = `<p class="stac">${icon('king', 16)}<b>${pick(D.names.tactics[w.tactic])}.</b> ${Texts.tactic(w.tactic)}</p>`;
@@ -187,7 +190,7 @@ function muster(kind: 'militia' | 'mercenaries', legal: Opt[]): Shown {
   };
   // Your army: each kind once with how many, the agents a militia replaces struck out, the new cards lit.
   const kinds = [...new Set([...w.hand, ...after])];
-  const army = kinds.map((k) => { const was = count(k, w.hand), now = count(k, after); return (now ? card(k, { w: 66, power: warPower(k), n: now, cls: now > was ? ' new' : '' }) : '') + (was > now ? card(k, { w: 66, power: warPower(k), n: was - now, cls: ' out' }) : ''); }).join('');
+  const army = kinds.map((k) => { const was = count(k, w.hand), now = count(k, after); return (now ? card(k, { w: 66, power: warPower(k), per: perCard(k), n: now, cls: now > was ? ' new' : '' }) : '') + (was > now ? card(k, { w: 66, power: warPower(k), per: perCard(k), n: was - now, cls: ' out' }) : ''); }).join('');
   const others = D.players.map((_, p) => p).filter((p) => p !== me && (w.gained[p] ?? []).length).map((p) => `<div class="sother">${Places.em(p, 26)}${[...new Set(w.gained[p]!)].map((k) => card(k, { w: 40, n: count(k, w.gained[p]!) })).join('')}</div>`).join('');
   return { big: true, html: `<div class="siege muster"><h2>${t('war.muster')}</h2><div class="mgrid"><div class="moffers">${w.loyalist === me ? '' : offer('militia')}${offer('mercenaries')}</div>`
     + `<aside class="marmy"><h3>${t('war.your_army')}<span class="sbn">${power(after)}${icon('power', 22)}</span>${power(after) > power(w.hand) ? `<em>+${power(after) - power(w.hand)}</em>` : ''}</h3><div class="mcards">${army}</div></aside></div>${others ? `<div class="sothers"><small>${t('war.others_raised')}</small>${others}</div>` : ''}`

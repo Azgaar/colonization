@@ -28,7 +28,7 @@ export interface Editable {
 /** Effect blocks: only their numbers and switches are offered, the structure stays as checked in the rules ($fx);
  * the one exception is which resources a talent works on (`icons`), the symbol printed on the card. */
 const EFFECT = new Set(['mods', 'onGain', 'do', 'work', 'effect']);
-const SKIP = new Set(['id', 'ru', 'en', 'flavor', 'color', 'base', 'kind', 'nation', 'unique', 'improvement', 'category']);
+const SKIP = new Set(['id', 'ru', 'en', 'flavor', 'story', 'color', 'base', 'kind', 'nation', 'unique', 'improvement', 'category']);
 const LAND = ['forest', 'grassland', 'mountains', 'desert', 'tundra'];
 const ICONS = ['food', 'timber', 'crops', 'goods', 'silver', 'bells', 'crosses'];
 const SETTING_OPTIONS: Record<string, readonly string[]> = {

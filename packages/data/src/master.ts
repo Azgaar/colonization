@@ -3,7 +3,7 @@
  * Each row holds the cells as printed, keyed by the sheet's headers, and on rows that carry a card or a terrain the machine side:
  * `$fx` its effect, `$en` its English name when it differs from the nickname, `$checked` a hash of the printed text the effect was checked against,
  * and `$todo` when an applied change altered the effect and the printed text still has to follow it (the table wording to print).
- * The game data is compiled from it by the same importer that once read the workbook; the Google Sheet is published from it (sheet.ts).
+ * The game data is compiled from it by the same importer that once read the workbook.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';

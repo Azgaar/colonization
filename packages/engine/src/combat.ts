@@ -13,14 +13,14 @@ import { tokenStops } from './moves.ts';
 type Kind = 'infantry' | 'ship' | 'best';
 const terrainOf = (s: State, c: number) => s.def.terrain[s.map.terrain[c]!];
 
-/** 🗡️ of one card for a token type, where it stands and whom it fights. */
-export function cardStrength(s: State, card: string, kind: Kind, vsNative: boolean, cell: number): number {
+/** 🗡️ of one card for a token type, where it stands and whom it fights; `side` is how many cards fight on its side, itself included. */
+export function cardStrength(s: State, card: string, kind: Kind, vsNative: boolean, cell: number, side = 1): number {
   // A face-down card seen by another seat counts for nothing here; whoever reasons about it estimates it.
   if (card === '?') return 0;
   const by = { infantry: 0, ship: 0 };
   for (const m of agent(s, card).mods) {
     if (m.mod !== 'combat' || (m.vs === 'native' && !vsNative) || (m.terrain && s.map.terrain[cell] !== m.terrain)) continue;
-    by[m.token] += m.add;
+    by[m.token] += m.perCard ? m.add * side : m.add;
   }
   return kind === 'best' ? Math.max(by.infantry, by.ship) : by[kind];
 }
@@ -120,7 +120,7 @@ export function combatStrength(s: State, c: Combat): { attack: Explained; defenc
   const kindA: Kind = c.bombard ? 'best' : c.token;
   if (set.countPlayedCard) a.push({ label: 'played card', value: 1 });
   if (c.a.length) a.push({ label: 'cards', value: c.a.length });
-  for (const x of [c.card, ...c.a]) { const v = cardStrength(s, x, kindA, native, c.from); if (v) a.push({ label: x, value: v }); }
+  for (const x of [c.card, ...c.a]) { const v = cardStrength(s, x, kindA, native, c.from, 1 + c.a.length); if (v) a.push({ label: x, value: v }); }
   for (const m of mods(s, c.attacker, 'battle')) if ((!m.vs || native) && (!m.token || m.token === c.token)) a.push({ label: 'fathers', value: m.add });
   if (c.mode === 'landing') a.push({ label: 'landing', value: set.landingPenalty });
   if (c.mode === 'shore') a.push({ label: 'against ship', value: set.infantryVsShipPenalty });
@@ -134,7 +134,7 @@ export function combatStrength(s: State, c: Combat): { attack: Explained; defenc
   else {
     const p = c.defender!, kindD: Kind = c.target === 'ship' ? 'ship' : 'infantry';
     if (c.d.length) d.push({ label: 'cards', value: c.d.length });
-    for (const x of c.d) { const v = cardStrength(s, x, kindD, false, c.cell); if (v) d.push({ label: x, value: v }); }
+    for (const x of c.d) { const v = cardStrength(s, x, kindD, false, c.cell, c.d.length); if (v) d.push({ label: x, value: v }); }
     for (const m of mods(s, p, 'battle')) if (!m.vs && m.role !== 'attack' && (!m.token || m.token === kindD)) d.push({ label: 'fathers', value: m.add });
     if (c.target === 'colony') { d.push({ label: 'colony', value: set.colonyDefence }); d.push(...buildingDefence(s, p)); }
   }

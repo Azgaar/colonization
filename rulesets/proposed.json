@@ -3,30 +3,5 @@
   "title": "Candidate changes for the designer, on top of board (docs/decisions.md, Open); nothing here is decided",
   "base": "board",
   "sandbox": true,
-  "overrides": [
-    {
-      "id": "land-pressure-2",
-      "why": "Players should deal with the natives, not wall them off (O-24). Settlers pressing on native land (400 paired games, 4 / 3 players): gifts 6.9 → 11.6 / 5.8 → 9.5 a game, attacks on settlements 1.4 → 2.2 / 1.3 → 1.8, raids 3.5 → 5.6 / 3.0 → 5.0; but hostile settlements at the war 0.7 → 2.4 / 0.8 → 2.7, patriot colonies kept 55 → 50% / 46 → 39%, mean score 17.0 → 15.5 / 16.3 → 14.6, games ending by bells 50 → 44% / 40 → 32%, loyalist wins 13 → 14% / 26 → 31%. Within 1 step it changes nothing (settlements are rarely that close). The bots react to the anger but do not foresee it",
-      "conversion": "direct",
-      "table": "After the event, each tribe with a settlement within 2 steps of any colony gains 1 💢. / После события каждое племя, у которого есть поселение в пределах 2 шагов от любой колонии, получает 1 💢.",
-      "set": {
-        "settings.activation.pressure": 2
-      }
-    },
-    {
-      "id": "natives-every-round",
-      "why": "Natives act only when 6 of 22 events call them. A die after every event (400 paired games, 4 / 3 players): raids 3.5 → 4.7 / 3.0 → 4.1 a game, gifts 6.9 → 7.5 / 5.8 → 6.1, alliances 2.8 → 3.0; attacks, colonies kept and scores about the same. With land-pressure-2 too: raids 8.6 / 8.3, gifts 12.4 / 10.0",
-      "conversion": "direct",
-      "table": "After the event, roll a die: the settlement of that number activates. / После события бросьте кубик: активируется поселение с этим номером.",
-      "set": {
-        "settings.activation.everyRound": true
-      }
-    }
-  ],
-  "packages": {
-    "natives": [
-      "native-war-path",
-      "stockade-keeps-buildings"
-    ]
-  }
+  "overrides": []
 }

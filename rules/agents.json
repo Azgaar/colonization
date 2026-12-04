@@ -368,7 +368,7 @@
       "copies": 2,
       "nickname": "Captain",
       "name": "Капитан",
-      "effect": "атака и защита: +3 🗡️",
+      "effect": "атака и защита: +1 🗡️ за каждую свою карту в бою",
       "education": "🎓",
       "price": "10 🟡",
       "image": "Captain.jpeg,50,65,100",
@@ -376,15 +376,17 @@
         {
           "mod": "combat",
           "token": "infantry",
-          "add": 3
+          "add": 1,
+          "perCard": true
         },
         {
           "mod": "combat",
           "token": "ship",
-          "add": 3
+          "add": 1,
+          "perCard": true
         }
       ],
-      "$checked": "8f58e0c162"
+      "$checked": "a816a38c31"
     },
     {
       "copies": 4,

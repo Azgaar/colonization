@@ -1,0 +1,351 @@
+/* Colonization — the print design system.
+ * One clean, flat, vector look for every printed piece: big full-bleed pictures, solid colour bars for names,
+ * plain white panels for rules, round badges for icons and numbers. No textures, no bevels, no gradients.
+ * Sizes in millimetres and points; colours as tokens below. */
+@import url("fonts/fonts.css");
+
+:root {
+  --ink: #1d2126;
+  --ink2: #3c434b;
+  --mute: #6b727a;
+  --paper: #fbf9f4;
+  --cream: #f8f2e4;
+  --gold2: #b8820f;
+  --title: "Alegreya SC", Georgia, serif;
+  --line: #ddd2b9;
+  --gold: #f2bd2c;
+  --gold-ink: #3a2a00;
+  --sans: "Alegreya Sans", "Gill Sans", sans-serif;
+  --caps: "Alegreya Sans SC", "Alegreya Sans", sans-serif;
+  --serif: "Alegreya", Georgia, serif;
+  --deck: #174a47;
+  --tint: color-mix(in oklab, var(--deck) 14%, white);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font: 500 7.6pt/1.2 var(--sans); color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; text-rendering: geometricPrecision; font-kerning: normal; font-variant-numeric: lining-nums; }
+.page { position: relative; break-after: page; overflow: hidden; }
+.page:last-child { break-after: auto; }
+.sheet { background: #fff; }
+.slot { position: absolute; overflow: hidden; }
+.marks { position: absolute; left: 0; top: 0; pointer-events: none; }
+.foot { position: absolute; left: 0; right: 0; text-align: center; font: 500 7pt var(--sans); color: #777; letter-spacing: .02em; }
+.cutline.round { position: absolute; border-radius: 50%; box-shadow: 0 0 0 .15mm #0006; }
+.pc { position: relative; overflow: hidden; }
+.pc > .trim { position: absolute; left: var(--b); top: var(--b); }
+.bleed { position: absolute; inset: calc(-1 * var(--b, 3mm)); }
+/* the gallery: a component's pieces, each cut to its trim, in one picture */
+.gallery { display: flex; flex-wrap: wrap; gap: 4mm; padding: 4mm; background: #fff; width: 420mm; align-items: flex-start; }
+
+/* ---- icons: the game's own, from one sprite ---- */
+.ic { display: inline-block; width: 1.45em; height: 1.45em; vertical-align: -.36em; overflow: visible; }
+.nw { white-space: nowrap; }
+
+/* ---- the card. The picture fills it; at the foot, a cream panel as tall as its text, the name on a tab across its top edge;
+ * the badges on the top corners: what the card needs on the left, its price on the right. The card is a column: a picture that is
+ * not a portrait grows down to just under the panel's top, so a short text leaves more picture, a long one less. ---- */
+.card { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; --pad: 3mm; --maxt: 62mm; }
+.card .field { position: absolute; inset: calc(-1 * var(--b, 3mm)); background: var(--deck); }
+.card .window { position: relative; flex: 1 1 0; min-height: 0; margin: -3mm -3mm -9mm; overflow: hidden; background: var(--tint); }
+.card .window.full { position: absolute; inset: -3mm; margin: 0; }
+.card .window .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card .panel { position: relative; flex: none; margin: 0 var(--pad) var(--pad); background: var(--cream); border-radius: 2.4mm; }
+.card .panel::after { content: ""; position: absolute; inset: .8mm; border-radius: 1.8mm; border: .25mm solid color-mix(in oklab, var(--deck) 55%, var(--cream)); pointer-events: none; }
+.card .tab { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); z-index: 2; height: 6.8mm; min-width: 24mm; max-width: 50mm; padding: 0 4mm; border-radius: 1.7mm; background: var(--deck); box-shadow: 0 0 0 .5mm var(--cream); display: grid; place-items: center; }
+.card .tab span { font: 700 9.6pt/1 var(--title); letter-spacing: .03em; color: #fff; white-space: nowrap; }
+.card .text { position: relative; max-height: var(--maxt); overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 5.2mm 3.2mm 2.8mm; }
+.card .text p { margin: 0; text-wrap: balance; }
+.card .fit { display: flex; flex-direction: column; align-items: center; gap: 1.2mm; width: 100%; }
+.card .talent { font: 600 8.6pt/1.2 var(--sans); }
+.card .plain { font: 500 7.8pt/1.22 var(--sans); }
+.card .flav { font: italic 500 7.4pt/1.18 var(--serif); color: var(--ink2); }
+.card .note { font: italic 500 7pt/1.15 var(--sans); color: var(--mute); }
+.card .big { font: 700 9.6pt/1.18 var(--sans); }
+.card .kicker { font: italic 700 7.4pt/1 var(--serif); letter-spacing: .01em; color: var(--deck); display: flex; align-items: center; justify-content: center; gap: .9mm; }
+.card .kicker .ic { width: 1.6em; height: 1.6em; vertical-align: -.5em; }
+/* an agent's effect: "action: effect", one line for each action, all in one size and black. Every line is --lh high, with icons or
+ * without: the icons' negative margins keep them out of the line's height, and lines of two actions sit as close as wrapped ones. */
+.card .eff { --lh: 1.36em; font: 700 9.2pt/var(--lh) var(--sans); font-variant-numeric: lining-nums; color: var(--ink); }
+.card .eff b { font-weight: 800; }
+.card .eff .ic { width: 1.12em; height: 1.12em; vertical-align: .1em; margin-block: -.3em; }
+.card .eff + .eff { margin-top: -1.2mm; }
+
+/* badges: the badge theme (themes/badges/) draws them; this is their place and size */
+/* .badges holds both; by default it is no box, so they sit in the card's top corners. A theme may make it a box at the foot. */
+.card .badges { display: contents; }
+.medal { position: absolute; z-index: 7; top: 2.6mm; display: flex; align-items: center; gap: .4mm; --size: 7mm; --num: 15pt; }
+/* outlines cut close round the badge, no blur: eight hard offsets make an octagon of radius --o in colour --oc round the icon and
+ * number, and a second ring --o2 / --oc2 round that. A badge theme sets them; none by default. */
+.medal { --o: 0mm; --oc: transparent; --o2: 0mm; --oc2: transparent; }
+.medal > .ol { display: flex; align-items: inherit; gap: inherit; flex-direction: inherit; --r: var(--o); --c: var(--oc); }
+.medal.ol { --r: var(--o2); --c: var(--oc2); }
+.medal.ol, .medal > .ol { --a: calc(var(--r) * .414); --d: calc(var(--r) * .293);
+  filter: drop-shadow(var(--a) 0 0 var(--c)) drop-shadow(calc(-1 * var(--a)) 0 0 var(--c)) drop-shadow(0 var(--a) 0 var(--c)) drop-shadow(0 calc(-1 * var(--a)) 0 var(--c)) drop-shadow(var(--d) var(--d) 0 var(--c)) drop-shadow(calc(-1 * var(--d)) calc(-1 * var(--d)) 0 var(--c)) drop-shadow(var(--d) calc(-1 * var(--d)) 0 var(--c)) drop-shadow(calc(-1 * var(--d)) var(--d) 0 var(--c)); }
+.medal.tl { left: 2.6mm; }
+.medal.tr { right: 2.6mm; }
+.medal .ic { width: var(--size); height: var(--size); vertical-align: 0; flex: none; color: var(--deck); }
+.medal b { font: 900 var(--num)/1 var(--sans); color: var(--deck); letter-spacing: -.02em; }
+.medal.price .ic { width: calc(var(--size) * .9); height: calc(var(--size) * .9); }
+.medal.em img { display: block; width: calc(var(--size) * .72); height: calc(var(--size) * .72); object-fit: contain; }
+
+/* lists of steps and options */
+.steps { display: flex; flex-direction: column; gap: 1mm; width: 100%; }
+.steps p { position: relative; text-align: left; padding-left: 3.4mm; }
+.steps p::before { content: ""; position: absolute; left: .3mm; top: .5em; width: 1.6mm; height: 1.6mm; border-radius: 50%; background: var(--deck); }
+.opts { display: flex; flex-direction: column; gap: 1mm; width: 100%; }
+.opt { text-align: left; padding: .9mm 1.6mm 1mm 2mm; border-radius: 1.2mm; background: color-mix(in oklab, var(--deck) 9%, var(--cream)); border-left: .9mm solid var(--deck); }
+.opt b { font-weight: 800; color: var(--deck); }
+.opt .cost { font: 500 .92em var(--sans); color: var(--mute); }
+.opt .rolls { display: flex; flex-direction: column; gap: .3mm; margin: .6mm 0 0 .2mm; }
+.opt .rolls > span { display: block; padding-left: 5mm; position: relative; }
+.opt .rolls i { position: absolute; left: 0; top: .05em; font: 800 .85em/1 var(--sans); font-style: normal; background: var(--deck); color: #fff; border-radius: .7mm; padding: .35mm .6mm; }
+.rule { width: 14mm; height: 1.6mm; flex: none; background: linear-gradient(var(--line), var(--line)) 50% 50%/100% .25mm no-repeat, radial-gradient(circle, var(--deck) .6mm, transparent .7mm) 50% 50%/1.6mm 1.6mm no-repeat; }
+
+/* ---- the backs: a flat field with a line-drawn compass, the deck's icon on a cream disc, the name on a tab ---- */
+.back .field { position: absolute; inset: calc(-1 * var(--b, 3mm)); background: var(--deck); }
+.back .lines { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); }
+.back .disc { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 21mm; height: 21mm; border-radius: 50%; background: var(--cream); display: grid; place-items: center; box-shadow: inset 0 0 0 .6mm color-mix(in oklab, var(--deck) 70%, var(--cream)); }
+.back .disc .ic { width: 13mm; height: 13mm; vertical-align: 0; }
+.back .title { position: absolute; left: 0; right: 0; top: 9mm; text-align: center; font: 700 12pt/1 var(--title); letter-spacing: .14em; color: var(--cream); }
+.card.back .tab { position: absolute; left: 50%; top: auto; bottom: 8mm; transform: translateX(-50%); box-shadow: none; height: 7.2mm; padding: 0 4.4mm; border-radius: 1.8mm; background: var(--cream); display: grid; place-items: center; }
+.card.back .tab span { font: 700 9.6pt/1 var(--title); letter-spacing: .04em; color: var(--deck); white-space: nowrap; }
+.back .keyline { position: absolute; inset: 3.6mm; border-radius: 2.2mm; border: .3mm solid var(--cream); opacity: .45; }
+
+/* ---- story cards: the text from the panel's top; the panel may take up to two thirds of the card ---- */
+.card.story { --maxt: 64mm; }
+.card.story .text { font: 500 7.4pt/1.2 var(--sans); }
+.card.story .flav { font-size: 7.2pt; }
+/* the story under the effects: what happens as they play, set apart by a rule */
+.card.story .tale { align-self: stretch; margin-top: .6mm; padding-top: .9mm; border-top: .2mm solid color-mix(in oklab, var(--ink2) 35%, transparent); font: italic 500 6.8pt/1.18 var(--serif); color: var(--ink2); text-align: center; }
+
+/* ---- tribes: the starting values in a row ---- */
+.card.tribe .stats { display: flex; justify-content: center; align-items: center; gap: 3.2mm; width: 100%; }
+.card.tribe .stat { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: .6mm; }
+.card.tribe .stat b { font: 900 16pt/1 var(--sans); color: var(--ink); }
+.card.tribe .stat .ic { width: 6.4mm; height: 6.4mm; vertical-align: 0; }
+.card.tribe .stat.village svg { width: 11mm; height: 11mm; display: block; margin: -4.2mm -1mm -.8mm; }
+
+/* ---- map tiles ---- */
+.tile { position: absolute; inset: 0; }
+.tile img.ground { position: absolute; }
+.tile .grid { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tile .grid path { stroke: #fff; stroke-opacity: .4; stroke-width: .16; stroke-dasharray: .9 .9; fill: none; }
+.tile .poi { position: absolute; overflow: visible; }
+.tile .bonus { position: absolute; width: 6.4mm; height: 6.4mm; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 .35mm var(--ink); }
+.tile .bonus .ic { width: 4.6mm; height: 4.6mm; vertical-align: 0; }
+.tile .north { position: absolute; left: 1.2mm; top: .9mm; opacity: .9; }
+.tile .num { position: absolute; left: 1.4mm; bottom: .9mm; font: 800 5.5pt/1 var(--sans); color: #fff; opacity: .85; }
+.tile-back { position: absolute; inset: -3mm; }
+.tile-back .chart { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tile-back .arrow { position: absolute; left: 50%; top: 4.4mm; transform: translateX(-50%); }
+.tile-back .word { position: absolute; left: 0; right: 0; bottom: 6mm; text-align: center; font: 800 7pt var(--caps); color: #fff; letter-spacing: .16em; }
+
+/* ---- euro mini (Founding Fathers, 44 × 68 mm): the same card, smaller ---- */
+.card.mini { --pad: 2.2mm; --maxt: 40mm; }
+.card.mini .panel { border-radius: 1.8mm; }
+.card.mini .panel::after { inset: .6mm; border-radius: 1.3mm; border-width: .2mm; }
+.card.mini .tab { height: 5.4mm; min-width: 18mm; max-width: 40mm; padding: 0 2.8mm; border-radius: 1.3mm; box-shadow: 0 0 0 .4mm var(--cream); }
+.card.mini .tab span { font-size: 7.6pt; }
+.card.mini .text { padding: 4mm 2.2mm 2mm; }
+.card.mini .fit { gap: .9mm; }
+.card.mini .talent { font-size: 6.9pt; line-height: 1.18; }
+.card.mini .flav { font-size: 6pt; line-height: 1.14; }
+.card.mini .eff { font-size: 6.9pt; }
+.card.mini .medal { top: 2mm; --size: 5.6mm; --num: 12pt; }
+.card.mini .medal.tl { left: 2mm; }
+.card.mini .medal.tr { right: 2mm; }
+/* ---- building tiles, 36 × 30 mm ---- */
+.card.tile { --pad: 1.4mm; --maxt: 17mm; }
+.card.tile .panel { border-radius: 1.3mm; }
+.card.tile .panel::after { inset: .45mm; border-radius: .9mm; border-width: .18mm; }
+.card.tile .tab { height: 4.2mm; min-width: 14mm; max-width: 32mm; padding: 0 2mm; border-radius: 1mm; box-shadow: 0 0 0 .35mm var(--cream); }
+.card.tile .tab span { font-size: 6.4pt; }
+.card.tile .text { padding: 2.9mm 1.4mm 1.2mm; }
+.card.tile .fit { gap: .5mm; }
+.card.tile .big { font-size: 8pt; }
+.card.tile .plain { font-size: 5.8pt; line-height: 1.14; }
+.card.tile .kicker { font-size: 5.2pt; }
+.card.tile .line { align-self: stretch; font: 700 7.2pt/1.12 var(--sans); white-space: nowrap; color: var(--ink); font-variant-numeric: lining-nums; }
+.card.tile .line .ic { width: 1.2em; height: 1.2em; vertical-align: -.22em; }
+.card.tile .line b { font-weight: 800; }
+.card.tile .fit:has(> .line + .line) { gap: .2mm; }
+/* the building an improvement needs, named in the foot between its education and its price */
+.card .req { position: absolute; left: 50%; bottom: 1.4mm; transform: translateX(-50%); font: italic 700 6pt/1 var(--serif); color: var(--cream); white-space: nowrap; }
+.card.tile .req { font-size: 5.8pt; }
+/* an agent's power in the final war, a sword for each point, in the middle of the foot */
+.card .swords { position: absolute; left: 50%; bottom: 1.4mm; transform: translateX(-50%); display: flex; gap: .3mm; }
+.card .swords .ic { width: 4.6mm; height: 4.6mm; vertical-align: 0; color: var(--cream); }
+.card .swords .x { color: var(--cream); font-size: 3.6mm; line-height: 4.6mm; padding: 0 .4mm; }
+.card.tile .medal { top: 1.3mm; --size: 4.6mm; --num: 9.6pt; }
+.card.tile .medal.tl { left: 1.3mm; }
+.card.tile .medal.tr { right: 1.3mm; }
+/* the backs at mini size */
+.card.back.mini .lines { width: 40mm !important; height: 40mm !important; }
+.card.back.mini .disc { width: 15mm; height: 15mm; }
+.card.back.mini .disc .ic { width: 9.4mm; height: 9.4mm; }
+.card.back.mini .title { top: 5.6mm; font-size: 8.4pt; }
+.card.back.mini .tab { bottom: 5mm; height: 5.6mm; padding: 0 3mm; }
+.card.back.mini .tab span { font-size: 7.6pt; }
+.card.back.mini .keyline { inset: 2.4mm; border-radius: 1.6mm; }
+
+/* ---- boards: the game's art, softened under a wash of the board's colour; titles as display type between fine rules;
+ * tracks as medallions on a line; card and tile places as framed windows the art shows through ---- */
+.board { position: relative; width: 100%; height: 100%; overflow: hidden; color: var(--cream); --b: 3mm; }
+.board .field { position: absolute; inset: calc(-1 * var(--b)); background: var(--deck); }
+.board .bg { position: absolute; inset: calc(-1 * var(--b) - 4mm); background-size: cover; }
+.board .wash { position: absolute; inset: calc(-1 * var(--b)); background: radial-gradient(ellipse at 50% 45%, color-mix(in oklab, var(--deck) 82%, transparent), var(--deck) 95%); }
+.board .ic { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; color: currentColor; }
+/* titles: small caps, spaced, between hairlines that fade out */
+.board .ttl { display: flex; align-items: center; gap: 3mm; white-space: nowrap; }
+.board .ttl i { flex: 1; height: .3mm; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--gold) 70%, var(--cream))); }
+.board .ttl i:last-child { transform: scaleX(-1); }
+.board .ttl span { display: flex; align-items: center; gap: 1.4mm; font: 700 11pt/1 var(--title); letter-spacing: .14em; color: var(--cream); text-shadow: 0 .3mm 1mm #0008; }
+.board .ttl .ic { width: 1.25em; height: 1.25em; color: var(--gold); }
+.board .bnote { display: flex; align-items: flex-start; justify-content: center; text-align: center; font: italic 500 7.6pt/1.25 var(--serif); color: color-mix(in oklab, var(--cream) 82%, transparent); text-shadow: 0 .2mm .8mm #000a; }
+.board .bnote.left { justify-content: flex-start; text-align: left; align-items: center; height: 15mm !important; }
+.board .bnote.tall { height: auto !important; }
+.board .bnote .ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+/* the hero name */
+.board .hero { display: flex; align-items: center; gap: 4mm; }
+.board .hero > .ic { width: 24mm; height: 24mm; color: var(--gold); filter: drop-shadow(0 .5mm 1.2mm #0009); flex: none; }
+.board .hero b { display: block; font: 700 34pt/.9 var(--title); letter-spacing: .06em; color: var(--cream); text-shadow: 0 .5mm 2mm #000a; }
+.board .hero small { display: block; margin-top: 1.6mm; font: italic 500 11pt/1 var(--serif); letter-spacing: .04em; color: var(--gold); }
+/* the round track */
+.board .line { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--gold) 80%, transparent) 4%, color-mix(in oklab, var(--gold) 80%, transparent) 96%, transparent); }
+.board .medal-r { display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fbf5e6, #efe1bd 70%, #d9c28b); box-shadow: 0 0 0 .5mm var(--gold2), 0 0 0 1.3mm color-mix(in oklab, var(--deck) 70%, black), 0 0 0 1.6mm color-mix(in oklab, var(--gold) 60%, transparent), 0 .8mm 2mm #000a; }
+.board .medal-r b { font: 800 17pt/1 var(--title); color: var(--deck); }
+.board .yr { text-align: center; font: 600 8.4pt/1 var(--serif); letter-spacing: .08em; color: var(--cream); text-shadow: 0 .2mm .8mm #000a; }
+.board .taxchip { display: flex; align-items: center; justify-content: center; gap: .6mm; border-radius: 3.3mm; background: #0006; box-shadow: inset 0 0 0 .3mm color-mix(in oklab, var(--gold) 55%, transparent); font: 800 9.5pt/1 var(--sans); color: var(--gold); }
+.board .taxchip .ic { width: 4.2mm; height: 4.2mm; vertical-align: 0; }
+/* the barracks' seal */
+.board .seal { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #a33a2a, #6e1d14 75%); box-shadow: 0 0 0 .6mm var(--gold2), 0 0 0 1.6mm #4a120c, 0 0 0 1.9mm color-mix(in oklab, var(--gold) 60%, transparent), 0 1mm 3mm #000b; display: grid; place-items: center; }
+.board .seal svg { width: 86%; height: 86%; }
+/* places for cards and tiles: windows onto the art */
+.board .place { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4mm; border-radius: 3mm; background: color-mix(in oklab, var(--deck) 45%, #0000004d); border: .5mm solid color-mix(in oklab, var(--cream) 70%, transparent); box-shadow: inset 0 0 0 1.4mm color-mix(in oklab, var(--deck) 35%, transparent), inset 0 0 0 1.7mm color-mix(in oklab, var(--cream) 22%, transparent), 0 .6mm 2mm #0006; backdrop-filter: blur(.6mm); }
+.board .place .ghost { width: 18mm; height: 18mm; color: var(--cream); opacity: .38; }
+.board .place span { font: 700 8pt/1.1 var(--title); letter-spacing: .12em; color: color-mix(in oklab, var(--cream) 70%, transparent); text-align: center; max-width: 80%; }
+.board .place.sqp { border-radius: 2mm; }
+.board .place.sqp .ghost { width: 14mm; height: 14mm; }
+/* the market: a frosted panel with a ladder of prices per resource */
+.board .resdisc { display: grid; place-items: center; border-radius: 50%; background: var(--cream); box-shadow: 0 0 0 .5mm var(--gold2), 0 .6mm 1.6mm #0008; color: var(--deck); }
+.board .resdisc .ic { width: 10.4mm; height: 10.4mm; vertical-align: 0; }
+.board .vline { background: color-mix(in oklab, var(--cream) 40%, transparent); }
+.board .price { display: grid; place-items: center; border-radius: 50%; background: color-mix(in oklab, var(--deck) 70%, black); box-shadow: inset 0 0 0 .35mm color-mix(in oklab, var(--cream) 60%, transparent); font: 800 11pt/1 var(--sans); color: var(--cream); }
+.board .price.start { background: radial-gradient(circle at 38% 32%, #ffe08a, var(--gold) 60%, var(--gold2)); box-shadow: 0 0 0 .4mm #fff6, 0 .5mm 1.4mm #0008; color: var(--gold-ink); }
+.board .pip { display: grid; place-items: center; border-radius: 1.2mm; border: .35mm solid color-mix(in oklab, var(--cream) 55%, transparent); font: 700 6.4pt/1 var(--sans); color: color-mix(in oklab, var(--cream) 55%, transparent); }
+.board .sub { text-align: center; font: italic 500 8pt/1 var(--serif); letter-spacing: .1em; color: color-mix(in oklab, var(--cream) 75%, transparent); }
+/* the nation board */
+.board .colony { position: absolute; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent), linear-gradient(#000 60%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, #000 55%, transparent), linear-gradient(#000 60%, transparent); mask-composite: intersect; }
+.board .colony .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.board .crest { border-radius: 50%; box-shadow: 0 0 0 .8mm var(--cream), 0 0 0 1.4mm var(--gold2), 0 1mm 2.4mm #000a; }
+.board .crest svg { width: 100%; height: 100%; display: block; }
+.board .nname { display: flex; flex-direction: column; justify-content: center; }
+.board .nname b { font: 700 22pt/1 var(--title); letter-spacing: .05em; color: var(--cream); text-shadow: 0 .4mm 1.6mm #000c, 0 0 4mm #0008; }
+.board .nname small { margin-top: 1mm; font: 13pt/1 var(--sans); letter-spacing: .6mm; color: var(--gold); text-shadow: 0 .3mm 1mm #000a; }
+.board .nname em { font-style: normal; color: color-mix(in oklab, var(--cream) 30%, transparent); }
+.board .deckline { display: flex; flex-direction: column; justify-content: flex-end; gap: 1.4mm; }
+.board .deckline .k { font: 700 8pt/1 var(--title); letter-spacing: .14em; color: var(--gold); text-shadow: 0 .3mm 1mm #000c; }
+.board .deckline p { margin: 0; display: flex; flex-wrap: wrap; gap: 1.2mm 1.6mm; }
+.board .deckline p span { display: flex; align-items: center; gap: .8mm; padding: .9mm 2.2mm .9mm 1.4mm; border-radius: 3mm; background: #0008; font: 600 8.6pt/1 var(--sans); color: var(--cream); }
+.board .deckline p span.own { background: var(--cream); color: var(--deck); font-weight: 800; }
+.board .deckline .ic { width: 4.2mm; height: 4.2mm; vertical-align: 0; }
+.board .spot { display: grid; place-items: center; border-radius: 50%; background: #0000004a; border: .45mm solid color-mix(in oklab, var(--cream) 70%, transparent); box-shadow: inset 0 .4mm 1mm #0006; }
+.board .spot.more { border-style: dashed; background: none; border-color: color-mix(in oklab, var(--cream) 45%, transparent); }
+.board .spot.col b { font: 800 10pt/1 var(--title); color: color-mix(in oklab, var(--cream) 60%, transparent); }
+.board .spot.well { background: color-mix(in oklab, var(--cream) 14%, #0000004a); border-color: var(--gold); }
+.board .spot.well .ic { width: 12.4mm; height: 12.4mm; vertical-align: 0; color: var(--gold); }
+.board .band { background: linear-gradient(transparent, #0000005c 22%, #0000007a); }
+/* the map board */
+.mapframe { position: absolute; inset: 7mm; border: .5mm solid #5b4520; outline: .25mm solid #5b4520; outline-offset: .9mm; pointer-events: none; }
+.mapb text { font-family: "Alegreya SC", serif; font-weight: 700; letter-spacing: .3em; }
+.mapb text.eu { fill: #6b4f1c; }
+.mapb text.sea { fill: #f8f2e4; fill-opacity: .55; font-style: italic; letter-spacing: .4em; }
+.mapb text.frame { fill: #f3ead3; fill-opacity: .8; letter-spacing: .5em; }
+.board:has(.mapb) .field { background: #2b2216; }
+
+/* ---- round tokens ---- */
+.tok { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tok .field { position: absolute; inset: calc(-1 * var(--b, 3mm)); background: var(--deck); }
+.tok .ring { position: absolute; inset: 1.1mm; border-radius: 50%; border: .3mm solid color-mix(in oklab, var(--deck) 35%, var(--cream)); }
+.tok .spr { position: relative; width: 92%; height: 92%; }
+.tok .emb { position: relative; width: 74%; height: 74%; }
+.tok.war .emb { width: 84%; height: 84%; }
+.tok .ic { position: relative; width: 58%; height: 58%; color: var(--cream); }
+.tok .num { position: relative; font: 900 15pt/1 var(--sans); color: var(--cream); }
+.tok.big .ic { width: 42%; height: 42%; }
+.tok .cap { position: relative; font: 700 7pt/1.05 var(--title); color: var(--cream); text-align: center; max-width: 80%; margin-top: .6mm; }
+.tok.money .ring { inset: 2.2mm; background: var(--cream); border: none; box-shadow: 0 0 0 .5mm color-mix(in oklab, var(--deck) 55%, white); }
+.tok .coin { position: relative; display: flex; align-items: center; gap: .3mm; line-height: 1; color: color-mix(in oklab, var(--deck) 75%, black); }
+.tok .coin .ic { position: static; width: 1.05em; height: 1.05em; color: inherit; }
+.tok .coin b { font-weight: 900; font-family: var(--sans); letter-spacing: -.03em; }
+.pc.round .tok .ring { border-radius: 50%; }
+
+/* ---- the player aid: A6, a cream sheet on the colour field ---- */
+.aid { position: relative; width: 100%; height: 100%; }
+.aid .field { position: absolute; inset: calc(-1 * var(--b, 3mm)); background: var(--deck); }
+.aid .sheet { position: absolute; inset: 3mm; background: var(--cream); border-radius: 3mm; padding: 3.2mm 4mm; display: flex; flex-direction: column; gap: 1.1mm; font: 500 7.6pt/1.22 var(--sans); }
+.aid h3 { margin: 1mm 0 .4mm; display: flex; justify-content: center; }
+.aid h3 span { background: var(--deck); color: #fff; font: 700 9.4pt/1 var(--title); letter-spacing: .04em; padding: 1.4mm 4mm; border-radius: 1.6mm; }
+.aid b { font-weight: 800; color: var(--deck); }
+.aid .ic { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -.35em; }
+.aid .steps4 { margin: 0; padding-left: 4.4mm; display: flex; flex-direction: column; gap: .7mm; }
+.aid .steps4 li::marker { font-weight: 800; color: var(--deck); }
+.aid .acts { display: flex; flex-direction: column; gap: .5mm; }
+.aid .act { display: grid; grid-template-columns: 5.4mm 1fr; gap: 1.6mm; align-items: center; }
+.aid .act > .ic { width: 5.4mm; height: 5.4mm; vertical-align: 0; color: var(--deck); }
+.aid .ters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2mm; }
+.aid .ter { display: flex; align-items: center; gap: 1mm; padding: 1mm 1.4mm; border-radius: 1.4mm; background: color-mix(in oklab, var(--deck) 7%, var(--cream)); }
+.aid .ter .ic { width: 5mm; height: 5mm; vertical-align: 0; }
+.aid .ter span { flex: 1; font-size: 7pt; }
+.aid .ter b { font-size: 10pt; }
+.aid .small { margin: 0; text-align: center; color: var(--ink2); }
+.aid .score { width: 100%; border-collapse: collapse; }
+.aid .score td { padding: .9mm 1mm; border-bottom: .25mm solid var(--line); }
+.aid .score td:last-child { text-align: right; font: 800 10pt/1 var(--sans); color: var(--deck); width: 9mm; }
+.board .holdkey { display: flex; flex-wrap: wrap; align-items: center; gap: .6mm 1mm; font: italic 500 7.6pt/1.2 var(--sans); color: var(--ink2); }
+.board .holdkey .ic { width: 6mm; height: 6mm; }
+.board .holdkey span { flex-basis: 100%; }
+
+/* ---- tabs on a board's edge: a place off the board (cards laid beside it) ---- */
+.board .etab { z-index: 5; display: grid; place-items: center; background: var(--cream); color: var(--deck); box-shadow: 0 0 0 .3mm color-mix(in oklab, var(--deck) 60%, var(--cream)); }
+.board .etab.top { border-radius: 0 0 2.8mm 2.8mm; }
+.board .etab.bottom { border-radius: 2.8mm 2.8mm 0 0; }
+.board .etab.left { border-radius: 0 2.8mm 2.8mm 0; }
+.board .etab.right { border-radius: 2.8mm 0 0 2.8mm; }
+.board .etab span { display: flex; align-items: center; gap: 1mm; white-space: nowrap; font: 700 7pt/1 var(--title); letter-spacing: .06em; }
+.board .etab.left span, .board .etab.right span { writing-mode: vertical-rl; }
+.board .etab.left span { transform: rotate(180deg); }
+.board .etab.left .ic, .board .etab.right .ic { transform: rotate(90deg); }
+.board .etab .ic { width: 3.8mm; height: 3.8mm; vertical-align: 0; color: var(--deck); }
+/* a building tile's place */
+.board.nation .place.tp, .board.nation .cell { backdrop-filter: blur(.5mm); background: color-mix(in oklab, var(--deck) 30%, #00000059); }
+.board .place.tp { border-radius: 1.6mm; gap: .6mm; border-width: .35mm; box-shadow: inset 0 0 0 .9mm color-mix(in oklab, var(--deck) 35%, transparent), inset 0 0 0 1.15mm color-mix(in oklab, var(--cream) 22%, transparent); }
+.board .place.tp .ghost { width: 9mm; height: 9mm; }
+.board .place.tp span { font-size: 6.6pt; letter-spacing: .04em; color: color-mix(in oklab, var(--cream) 82%, transparent); }
+/* a cube's place */
+.board .cell { display: grid; place-items: center; border-radius: 1.4mm; background: #0000004d; border: .35mm solid color-mix(in oklab, var(--cream) 70%, transparent); font: 700 7pt/1 var(--sans); color: color-mix(in oklab, var(--cream) 60%, transparent); }
+.board .cell.more { border-style: dashed; background: #0000001f; border-color: color-mix(in oklab, var(--cream) 50%, transparent); }
+.board .cell.more .ic { width: 5mm; height: 5mm; opacity: .4; color: var(--cream); }
+.board .cell.track { border-radius: .9mm; background: #00000033; font-size: 6.4pt; color: var(--cream); border-color: color-mix(in oklab, var(--cream) 55%, transparent); }
+.board .cell.track.five { background: color-mix(in oklab, var(--gold) 30%, #0003); border-color: var(--gold); color: #fff; }
+.board .cell.demand { font-size: 6.4pt; }
+.board .tcap .ic { width: 6mm; height: 6mm; color: var(--cream); }
+.board .price.sq { border-radius: 1.8mm; font-size: 10pt; }
+/* the colony board's head: the nation's colour, solid */
+.board .hband { background: var(--deck); box-shadow: 0 .4mm 0 color-mix(in oklab, var(--cream) 55%, transparent); }
+.board.nation .nname b { font-size: 14pt; }
+.board.nation .nname small { font-size: 8.4pt; margin-top: .6mm; }
+.board.nation .crest { box-shadow: 0 0 0 .5mm var(--cream), 0 0 0 .9mm var(--gold2); }
+.board .lab { text-align: center; font: 700 7.4pt/1 var(--title); letter-spacing: .1em; color: var(--cream); text-shadow: 0 .2mm .8mm #000c; }
+.board .deckchips { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: .8mm 1mm; }
+.board .deckchips span { display: flex; align-items: center; gap: .5mm; padding: .5mm 1.4mm .5mm .8mm; border-radius: 2mm; background: #000a; font: 600 6pt/1 var(--sans); color: var(--cream); }
+.board .deckchips span.own { background: var(--cream); color: var(--deck); font-weight: 800; }
+.board .deckchips .ic { width: 3mm; height: 3mm; vertical-align: 0; }
+/* the Europe board */
+.board.europe .hero > .ic { width: 15mm; height: 15mm; }
+.board.europe .hero b { font-size: 25pt; }
+.board.europe .hero small { font-size: 9pt; margin-top: 1mm; }
+.board.europe .medal-r b { font-size: 11pt; }
+.board.europe .yr { font-size: 7pt; }
+.board.europe .resdisc .ic { width: 7.6mm; height: 7.6mm; }
+.board .yard { border-radius: 3mm; background: #00000038; border: .4mm dashed color-mix(in oklab, var(--cream) 45%, transparent); }

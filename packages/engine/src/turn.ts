@@ -135,8 +135,9 @@ const nearSettlements = (s: State, p: number) => {
   const pl = s.players[p];
   return s.settlements.filter((x) => x.alive && (adjacent(s, pl.ship, x.cell) || (typeof pl.inf === 'number' && adjacent(s, pl.inf, x.cell))));
 };
-/** Selling moves the price only after the whole action. */
-export function demand(s: State, r: Resource, n: number) {
+/** Selling moves the price only after the whole action. A seller with `noDemand` for the resource leaves the track alone. */
+export function demand(s: State, r: Resource, n: number, seller?: number) {
+  if (seller !== undefined && mods(s, seller, 'noDemand').some((m) => m.resources.includes(r))) return;
   const size = s.players.length;
   s.demand[r] += n;
   const steps = Math.floor(s.demand[r] / size);
@@ -217,7 +218,7 @@ export function actionsFor(s: State, p: number, card: string): { action: string;
   add('gift', none ?? (anyGift ? (total(pl.wh) ? null : 'needs 1 resource') : pl.wh.goods ? null : 'needs 1 goods'),
     natives((x) => s.hostility[x.tribe] > 0).flatMap((o) => (anyGift ? stockKinds(pl.wh).map((r) => ({ ...o, r })) : [o])));
   add('preach', none ?? (s.nativesLeft ? null : 'no native agents left'), natives((x) => preachCost(s, p, x.tribe, card) <= pl.crosses));
-  add('alliance', none ?? (a.edu === 2 ? null : 'needs higher education'),
+  add('alliance', none ?? (a.edu >= s.def.settings.natives.allianceEdu ? null : 'needs higher education'),
     natives((x) => x.ally === null && combinedHostility(s, p, x.tribe) <= allianceMax(s, p)));
   return out;
 }
@@ -302,7 +303,7 @@ const actions: Record<string, (s: State, p: number, c: any) => void> = {
     for (let i = 0; i < n; i++) {
       s.players[p].wh[c.r as Resource]--;
       addGold(s, p, sellPrice(s, p, c.card, c.r), 'customs');
-      demand(s, c.r, 1);
+      demand(s, c.r, 1, p);
     }
   },
   smuggle(s, p, c) {
@@ -322,6 +323,8 @@ const actions: Record<string, (s: State, p: number, c: any) => void> = {
     const hits = set.natives.giftByPrice ? 0 : dice(s, set.natives.giftDice).filter((d) => set.combat.successFaces.includes(d)).length;
     setHostility(s, x.tribe, s.hostility[x.tribe] - (set.natives.giftByPrice ? s.price[r] : set.natives.giftBase) - hits);
     log(s, { e: 'gift', p, settlement: x.n, hits });
+    // A gift that calms the tribe fully allies this settlement with the giver (natives.giftAllies).
+    if (set.natives.giftAllies && x.ally === null && s.hostility[x.tribe] === 0) { x.ally = p; log(s, { e: 'alliance', p, settlement: x.n }); }
   },
   preach(s, p, c) {
     const x = s.settlements[c.settlement - 1];
@@ -359,9 +362,9 @@ decision('discardHand', {
 task('trade', (s, t) => {
   const from = t.from ?? 'hold';
   if (stockKinds(s.players[t.p][from as 'hold' | 'wh']).some((r) => !t.done.includes(r))) ask(s, { kind: 'trade', player: t.p, card: t.card, done: t.done, sold: t.sold, from });
-  else finishTrade(s, t.sold);
+  else finishTrade(s, t.p, t.sold);
 });
-function finishTrade(s: State, sold: Partial<Record<Resource, number>>) { for (const [r, n] of Object.entries(sold)) demand(s, r as Resource, n!); }
+function finishTrade(s: State, p: number, sold: Partial<Record<Resource, number>>) { for (const [r, n] of Object.entries(sold)) demand(s, r as Resource, n!, p); }
 decision('trade', {
   options(s, d) {
     // The Europe market sells from the hold; a custom house (DD-100) from the warehouse.
@@ -371,7 +374,7 @@ decision('trade', {
     return [...out, { c: 'done' }];
   },
   resolve(s, d, c) {
-    if (c.c === 'done') return finishTrade(s, d.sold);
+    if (c.c === 'done') return finishTrade(s, d.player, d.sold);
     const r = c.r as Resource;
     s.players[d.player][(d.from ?? 'hold') as 'hold' | 'wh'][r] -= c.n;
     addGold(s, d.player, c.n * sellPrice(s, d.player, d.card, r), d.from === 'wh' ? 'customs' : 'trade');

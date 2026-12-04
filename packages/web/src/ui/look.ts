@@ -14,7 +14,7 @@ function dealings(hostility: number, ally: number | null) {
   // A gift costs 1 resource of any kind (DD-78); without dice its result is fixed (DD-86).
   if (hostility > 0) rows.push(`<b>${pick(ACT.gift)}</b> ${Places.plus(-1, 'goods', 15)}: ${icon('hostility', 14)} ${n.giftByPrice ? t('look.gift_price') : n.giftDice ? `−${n.giftBase}…−${n.giftBase + n.giftDice}, ${t('look.for_or', { more, v: n.giftBase + 1 })}` : `−${n.giftBase}`}`);
   rows.push(`<b>${pick(ACT.preach)}</b> ${hostility ? Places.plus(-hostility, 'crosses', 15) : t('places.free')}: ${t('look.native_agent')}`);
-  if (ally === null) rows.push(`<b>${pick(ACT.alliance)}</b> ${hostility <= n.allianceMax ? t('look.educated_agent') : t('look.hostility_less', { allianceMax: n.allianceMax })}`);
+  if (ally === null) rows.push(`<b>${pick(ACT.alliance)}</b> ${hostility <= n.allianceMax ? t(n.allianceEdu ? 'look.educated_agent' : 'look.any_agent') : t('look.hostility_less', { allianceMax: n.allianceMax })}`);
   return `<ul class="deals">${rows.map((r) => `<li>${r}</li>`).join('')}</ul>`;
 }
 /** What a cell is and gives, for any open cell that is clicked. */

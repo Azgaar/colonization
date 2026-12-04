@@ -8,7 +8,7 @@ import { Sprite } from '../map/sprites.ts';
 import { Places, type Spaces } from '../places.ts';
 import { Sim } from '../sim.ts';
 import { S } from '../state.ts';
-import { Texts, trait, work } from '../texts.ts';
+import { Texts, traits, work } from '../texts.ts';
 import { lore } from './fans.ts';
 import { goods, hull } from './goods.ts';
 
@@ -111,7 +111,7 @@ function europe(sp: Spaces) {
   const tip = (id: string) => (why(id) ? ` title="${why(id)}"` : '');
   const market =`<div class="zone" data-space="eu:market"><h4>${t('market')} ${lab('eu:market')}</h4><div class="mk">${RES.map((r) => `${icon(r, 32)}<span class="bar"><i style="width:${D.price[r] * 20}%"></i></span><b>${D.price[r]}</b><span class="dm" title="${t('demand')}">${D.players.map((_, i) => `<i class="${i < D.demand[r] ? 'on' : ''}"></i>`).join('')}</span>`).join('')}</div><p class="note">${t('scenes.circles_good')}</p><div class="hold">${hull()}<span>${Places.sum(P.hold) ? `${t('scenes.worth')} <b>${Places.worth(S.card)} ${icon('gold', 22)}</b>${Places.inEurope() ? '' : `<br><small>${t('scenes.ship_europe')}</small>`}` : t('places.hold_empty')}</span>${Places.tokens('eu:market')}</div></div>`;
   const extra = `${S.card && sp['eu:some']?.options ? `<div class="tls wide"><div class="tl" data-space="eu:some"><img src="art/crate.webp" alt=""><span><b>${t('fans.sell2')}</b></span></div></div>` : ''}${P.damage ? `<div class="tls wide"><div class="tl" data-space="eu:yard"${tip('eu:yard')}><img src="${art.building('shipyard')}" alt=""><span><b>${pick(ACT.repair)}</b></span><span class="rs">${lab('eu:yard')}</span></div></div>` : ''}`;
-  const agents = D.pier.map(([x, n]) => deck({ id: `pier:${x}`, pic: art.agent(x), name: pick(D.agents[x]), does: trait(x) || t('fans.no_talent'), note: n > 1 ? t('fans.pile', { n }) : '', cost: `${icon('gold', 16)}${sp[`pier:${x}`]?.cost ?? D.agents[x].price}`, cls: `ag${(D.agents[x].price ?? 0) > P.gold ? ' dear' : ''}`, tip: why(`pier:${x}`) })).join('') + (S.card ? `<div class="dk newp" data-space="pier:new"${tip('pier:new')}><span class="rot">↻</span><b>${t('fans.new_agents')}</b></div>` : '');
+  const agents = D.pier.map(([x, n]) => deck({ id: `pier:${x}`, pic: art.agent(x), name: `<span class="edu">${eduIcon(D.agents[x].edu)}</span>${pick(D.agents[x])}`, does: traits(x).join(' '), note: n > 1 ? t('fans.pile', { n }) : '', cost: `${icon('gold', 16)}${sp[`pier:${x}`]?.cost ?? D.agents[x].price}`, cls: `ag${(D.agents[x].price ?? 0) > P.gold ? ' dear' : ''}`, tip: why(`pier:${x}`) })).join('') + (S.card ? `<div class="dk newp" data-space="pier:new"${tip('pier:new')}><span class="rot">↻</span><b>${t('fans.new_agents')}</b></div>` : '');
   const pier = agents + recruit(sp);
   const salon = D.salon.map((f) => deck({ id: `salon:${f}`, pic: art.father(f), name: pick(D.fathers[f]), does: Texts.father(f, 14), story: lore(f), cost: `${icon('bells', 16)}${D.fathers[f].bells}`, cls: `fa${D.fathers[f].bells > P.bells ? ' dear' : ''}`, tip: why(`salon:${f}`) })).join('');
   $('sEu').innerHTML = `${back()}<div class="in"><h2>${t('europe')}${wallet()}</h2><div class="two eu"><div>${market}${extra}</div><div><h4>${t('pier')} <small>${t('scenes.up_2')} · ${t('scenes.agents_vp', { n: D.settings.score.agentsPerPoint, vp: vp(1) })}</small></h4><div class="row-dk">${pier}</div><h4>${t('salon')} <small>${t('scenes.up_2')} · ${t('scenes.each_father', { vp: vp(D.settings.score.father) })}</small></h4><div class="row-dk">${salon}</div></div></div></div>`;

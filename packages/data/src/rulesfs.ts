@@ -23,8 +23,7 @@ export const readRuleset = (id: string) => JSON.parse(readFileSync(file(id), 'ut
 const write = (r: Ruleset) => writeFileSync(file(r.id), JSON.stringify(r, null, 2) + '\n');
 /** The rules (board, the master itself) and the sandbox rulesets on disk. */
 export const allRulesets = (): Record<string, Ruleset> => ({ board: rulesets.board!, ...Object.fromEntries(RULESET_IDS.map((id) => [id, readRuleset(id)])) });
-const today = () => new Date().toISOString().slice(0, 10);
-const log = (entry: string) => writeFileSync(decisionsPath, addDecision(readFileSync(decisionsPath, 'utf8'), entry, today()));
+const log = (entry: Parameters<typeof addDecision>[1]) => writeFileSync(decisionsPath, addDecision(readFileSync(decisionsPath, 'utf8'), entry));
 
 /** Where an effect field is kept: the sheet and the row of the card whose `$fx` holds it, and the field inside `$fx`. */
 const FX: Record<string, { sheet: string; field: (f: string) => string[] | null }> = {

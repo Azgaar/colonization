@@ -80,7 +80,7 @@
       "copies": 5,
       "nickname": "chapel",
       "name": "часовня",
-      "effect": "→ 2 ✝️",
+      "effect": "→ 3 ✝️",
       "education": "📖",
       "price": "2 🪵",
       "image": "chapel.png",
@@ -88,22 +88,22 @@
         "work": {
           "kind": "produce",
           "icon": "crosses",
-          "amount": 2
+          "amount": 3
         }
       },
-      "$checked": "cef719f736"
+      "$checked": "222732d888"
     },
     {
       "copies": 5,
       "nickname": "stockade",
       "name": "частокол",
-      "effect": "+1 🗡️ колонии, набег не берёт построек",
+      "effect": "+1 🗡️ колонии, набег не разрушает постройки",
       "price": "2 🪵",
       "image": "stockade.png",
       "$fx": {
         "defence": 1
       },
-      "$checked": "084549729d"
+      "$checked": "7745ef20e3"
     },
     {
       "copies": 5,
@@ -196,32 +196,32 @@
       "copies": 1,
       "nickname": "church",
       "name": "церковь",
-      "effect": "🎓: → 4 ✝️",
+      "effect": "🎓: → 5 ✝️",
       "education": "🎓",
       "requires": "часовня",
-      "price": "4 🪵",
+      "price": "3 🪵",
       "image": "church.png,50,80,100",
       "$fx": {
         "work": {
           "kind": "produce",
           "icon": "crosses",
-          "amount": 4
+          "amount": 5
         }
       },
-      "$checked": "e0d5fff2f9"
+      "$checked": "8e82bed5ac"
     },
     {
       "copies": 1,
       "nickname": "fort",
       "name": "форт",
-      "effect": "+2 🗡️ колонии, без набегов",
+      "effect": "+2 🗡️ колонии, защищает от набегов",
       "requires": "частокол",
       "price": "3 🪵",
       "image": "fort.png",
       "$fx": {
         "defence": 2
       },
-      "$checked": "5ea79f99e7"
+      "$checked": "db219372b8"
     },
     {
       "copies": 1,

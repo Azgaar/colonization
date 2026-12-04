@@ -53,7 +53,7 @@ export function record(s: State, choices: Choice[], names: string[], ruleset: st
   const n = s.players.length, maps = () => s.players.map(() => ({}) as Record<string, number>);
   const r: GameRecord = {
     seed: s.seed, ruleset, n, nations: s.players.map((p) => p.nation), bots: names, first: -1, rounds: s.round, reason: s.over!.reason, choices: choices.length, plays: 0,
-    winners: s.over!.winners, scores: s.over!.players.map((p) => p.score), parts: s.over!.players.map((p) => Object.fromEntries(p.parts.map((x) => [x.label, x.value]))),
+    winners: s.over!.winners, scores: s.over!.players.map((p) => p.score), parts: s.over!.players.map((p) => p.parts.reduce<Record<string, number>>((o, x) => ({ ...o, [x.label]: (o[x.label] ?? 0) + x.value }), {})),
     sides: s.over!.players.map((p) => p.side), colonies: s.over!.players.map((p) => p.colonies), founded: s.players.map((_, p) => s.colonies.filter((c) => c.owner === p).length),
     qualifies: s.over!.players.map((p) => p.qualifies), loyalist: s.war!.loyalist, tactic: s.war!.tactic, pool: s.war!.pool, refBy: {},
     foundRounds: s.players.map(() => []), scoreByRound: [], priceEnd: { ...s.price }, gold: maps(), bells: maps(), crosses: maps(), tax: [], actions: maps(), hired: maps(),

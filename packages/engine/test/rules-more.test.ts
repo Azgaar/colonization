@@ -26,6 +26,16 @@ describe('Combat', () => {
     expect(attackOptions(s, 0, 'corsair').map((o) => o.mode)).toEqual(['naval']);
     expect(attackOptions(s, 0, 'captain').map((o) => o.mode)).toEqual(['naval']);
   });
+  it('a bonus per card counts every card on its side, itself included', () => {
+    const per = boardWith({ 'agents.captain.mods': [{ mod: 'combat', token: 'infantry', add: 1, perCard: true }, { mod: 'combat', token: 'ship', add: 1, perCard: true }] });
+    const s = duel(2, per);
+    const part = (a: string[], d: string[], side: 'attack' | 'defence') =>
+      combatStrength(s, { attacker: 0, defender: 1, token: 'infantry', mode: 'land', target: 'infantry', from: at(5, 5), cell: at(5, 6), bombard: false, card: a[0], a: a.slice(1), d, top: null } as never)[side].parts.find((x) => x.label === 'captain')?.value;
+    expect(part(['captain'], [], 'attack')).toBe(1);
+    expect(part(['captain', 'colonist', 'soldier'], [], 'attack')).toBe(3);
+    expect(part(['soldier'], ['captain', 'colonist'], 'defence')).toBe(2);
+    expect(attackOptions(s, 0, 'captain').map((o) => o.mode)).toEqual(['land']);
+  });
   it('[C-2] both sides add cards secretly, the defender may add the unseen top card', () => {
     const s = duel();
     Object.assign(P(s, 1), { hand: ['colonist'], deck: ['soldier'], discard: [] });
@@ -437,6 +447,8 @@ describe('Natives', () => {
     rig(s, 5, 5, 5);
     play(s, 'colonist', 'gift');
     expect(s.hostility.sioux).toBe(0);
+    // A gift that brings the hostility to 0 allies that settlement with the giver (DD-194).
+    expect(s.settlements.map((x) => x.ally)).toEqual([0, null]);
   });
   it('[N-4] a token must be adjacent', () => {
     const s = village({ hostility: 0 });
@@ -511,7 +523,8 @@ describe('Natives', () => {
   it('[N-9] alliance', () => {
     const s = village({ hostility: 1 });
     turn(s, 0, 'colonist', 'politician', 'scout');
-    expect([canPlay(s, 'colonist', 'alliance'), canPlay(s, 'politician', 'alliance'), canPlay(s, 'scout', 'alliance')]).toEqual([false, true, true]);
+    // Any agent (DD-195).
+    expect([canPlay(s, 'colonist', 'alliance'), canPlay(s, 'politician', 'alliance'), canPlay(s, 'scout', 'alliance')]).toEqual([true, true, true]);
     s.hostility.sioux = 2;
     expect(canPlay(s, 'scout', 'alliance')).toBe(false);
     s.hostility.sioux = 1;
@@ -650,16 +663,13 @@ describe('Founding Father rules', () => {
     onGain(s, 'olaudah_equiano');
     expect([...P(s).hand, ...P(s).discard].sort()).toEqual(['colonist', 'colonist', 'farmer', 'slave']);
   });
-  it('[B-4] Las Casas: free preaching, no attacks on natives', () => {
+  it('[B-4] Las Casas: no attacks on natives', () => {
     const s = game(1);
     world(s, { [at(5, 5)]: 'grassland', [at(5, 6)]: 'grassland' });
     P(s).inf = at(5, 5);
     settle(s, 'sioux', at(5, 6), { hostility: 5 });
     father(s, 0, 'bartolome_de_las_casas');
     expect(attackOptions(s, 0, 'dragoon')).toEqual([]);
-    turn(s, 0, 'colonist', 'sailor');
-    play(s, 'colonist', 'preach');
-    expect(P(s).discard).toContain('indian');
   });
   it('[B-5] production Fathers count their icon only', () => {
     const s = game(1);
@@ -1052,7 +1062,7 @@ describe('War', () => {
     s.ref = 3;
     start(s);
     s.war!.sieges[0].stacks = { 1: ['captain', 'colonist', 'corsair', 'brave', 'militia', 'mercenary'] };
-    expect(siegeStrength(s, s.war!.sieges[0]).attack.total).toBe(3 + 3 + 2 + s.def.settings.war.allyCubes + 1 + 1);
+    expect(siegeStrength(s, s.war!.sieges[0]).attack.total).toBe(3 + 6 + 2 + s.def.settings.war.allyCubes + 1 + 1); // the Captain: 1 for each of the 6 cards in its stack
   });
   it('[W-10] defence strength', () => {
     const s = eve(2);
@@ -1092,7 +1102,7 @@ describe('War', () => {
       expect(s.war!.sieges[0].fell).toBe(true);
       return s.war!.sieges[0].takenBy;
     };
-    expect(fall('captain')).toBe(1);
+    expect(fall('dragoon')).toBe(1);
     expect(fall('soldier', 6, 2)).toBe(1);
     expect(fall('soldier', 2, 6)).toBe(null);
     expect(fall('colonist')).toBe(null);
@@ -1129,10 +1139,10 @@ describe('War', () => {
   });
   it('[W-21] points for everything else, rounded down', () => {
     const s = game(1);
-    Object.assign(P(s), { gold: 9, crosses: 7, deck: Array(9).fill('colonist'), hand: [], discard: [] });
+    Object.assign(P(s), { gold: 12, crosses: 7, deck: Array(9).fill('colonist'), hand: [], discard: [] });
     build(s, 0, 'docks', 'chapel');
     father(s, 0, 'squanto');
-    // DD-174: 3 🟡 a point; DD-176: 3 ✝️ a point
+    // 4 🟡 a point; DD-176: 3 ✝️ a point
     expect(scorePlayer(s, 0).parts).toEqual([{ label: 'agents', value: 1 }, { label: 'crosses', value: 2 }, { label: 'gold', value: 3 }, { label: 'buildings', value: 2 }, { label: 'fathers', value: 1 }]);
     P(s).fathers = ['jakob_fugger'];
     expect(scorePlayer(s, 0).parts).toContainEqual({ label: 'gold', value: 4 });

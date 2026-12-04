@@ -1,0 +1,55 @@
+/* Dark veil — the picture runs edge to edge and sinks into a deep veil of the deck's colour; the name in gold display caps, the rules in cream type straight on the dark, no boxes. */
+.card { --night: color-mix(in oklab, var(--deck) 38%, #07090c); --gold-l: #e9c46a; }
+.card .field { background: var(--night); }
+.card .window .art { filter: saturate(1.04) contrast(1.03); }
+/* the veil: from clear to the deck's night, rising well above the text */
+.card .panel { margin: 0 -3mm -3mm; padding: 0 3mm 3mm; background: none; border-radius: 0; }
+.card .panel::after { content: none; }
+.card .panel::before { content: ""; position: absolute; left: -3mm; right: -3mm; top: -24mm; bottom: 0; background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--night) 66%, transparent) 26%, color-mix(in oklab, var(--night) 90%, transparent) 40%, var(--night) 54%); }
+/* a picture that stops above the foot fades out into the night instead of ending on a line */
+.card:not(.agent) .window { -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 96%); mask-image: linear-gradient(to bottom, #000 62%, transparent 96%); }
+.card .text { padding: 6.4mm 5mm 7mm; color: #f3ead6; }
+/* the name: gold display caps over a hairline with a diamond */
+.card .tab { top: -2mm; transform: translate(-50%, -50%); background: none; box-shadow: none; height: auto; padding: 0 0 2.2mm; min-width: 0; max-width: 56mm; border-radius: 0; }
+.card .tab::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 26mm; height: 1.4mm; transform: translateX(-50%); background: linear-gradient(90deg, transparent, var(--gold-l) 30%, var(--gold-l) 70%, transparent) 50% 50%/100% .22mm no-repeat, conic-gradient(from 45deg, var(--gold-l) 0 25%, transparent 0 50%, var(--gold-l) 0 75%, transparent 0) 50% 50%/1.2mm 1.2mm no-repeat; }
+.card .tab span { font: 700 13pt/1 "Cormorant SC", var(--title); letter-spacing: .08em; color: var(--gold-l); text-shadow: 0 .3mm 1.2mm #000c; }
+.card .talent, .card .plain, .card .big, .card .huge { color: #f3ead6; }
+.card .flav { color: color-mix(in oklab, #f3ead6 78%, transparent); font-family: "Cormorant Garamond", var(--serif); font-size: 8.4pt; font-weight: 600; font-style: italic; }
+.card .note { color: color-mix(in oklab, #f3ead6 60%, transparent); }
+.card .kicker { color: var(--gold-l); font-family: "Cormorant Garamond", var(--serif); font-size: 8.6pt; font-weight: 600; }
+.card .eff { color: #fff; }
+.card .rule { background: linear-gradient(color-mix(in oklab, var(--gold-l) 50%, transparent), color-mix(in oklab, var(--gold-l) 50%, transparent)) 50% 50%/100% .22mm no-repeat, radial-gradient(circle, var(--gold-l) .5mm, transparent .6mm) 50% 50%/1.6mm 1.6mm no-repeat; }
+/* story cards */
+.card.story .text { padding-top: 7mm; color: #f3ead6; }
+.steps p::before { background: var(--gold-l); width: 1.3mm; height: 1.3mm; transform: rotate(45deg); border-radius: .2mm; }
+.opt { background: #ffffff12; border-left: .6mm solid var(--gold-l); border-radius: .6mm; }
+.opt b { color: var(--gold-l); }
+.opt .cost { color: color-mix(in oklab, #f3ead6 65%, transparent); }
+.opt .rolls i { background: var(--gold-l); color: #1a1408; }
+/* tribes */
+.card.tribe .stat b { color: #f3ead6; }
+.card.tribe .stat .ic { color: #f3ead6; }
+.card.tribe .stat small { color: color-mix(in oklab, #f3ead6 60%, transparent); }
+/* minis and tiles */
+.card.mini .panel { margin: 0 -3mm -3mm; padding: 0 3mm 2mm; }
+.card.tile .panel { margin: 0 -3mm -3mm; padding: 0 3mm 2mm; }
+.card.mini .panel::before { top: -14mm; }
+.card.tile .panel::before { top: -9mm; }
+.card.mini .text, .card.tile .text { padding-top: 3.4mm; }
+.card.mini .tab, .card.tile .tab { top: -1mm; padding-bottom: 1.4mm; box-shadow: none; background: none; }
+.card.mini .tab::after, .card.tile .tab::after { width: 16mm; }
+.card.mini .tab span { font-size: 9.6pt; }
+.card.tile .tab span { font-size: 7.6pt; }
+/* backs: night field, a fine gold compass, the icon in a gold ring, the name in caps */
+.card.back .field { background: radial-gradient(circle at 50% 46%, color-mix(in oklab, var(--deck) 60%, #07090c), var(--night) 72%); }
+.card.back .keyline { inset: 3.4mm; border-radius: 1.6mm; border: .25mm solid var(--gold-l); opacity: .7; box-shadow: inset 0 0 0 .7mm var(--night), inset 0 0 0 .92mm color-mix(in oklab, var(--gold-l) 50%, transparent); }
+.card.back .lines g, .card.back .lines path { stroke: #e9c46a; }
+.card.back .lines path:last-child { fill: #e9c46a; }
+.card.back .disc { background: var(--night); box-shadow: 0 0 0 .4mm var(--gold-l), 0 0 0 1.2mm var(--night), 0 0 0 1.4mm color-mix(in oklab, var(--gold-l) 60%, transparent); }
+.card.back .disc .ic { color: var(--gold-l); }
+.card.back .title { font: 700 12pt/1 "Cormorant SC", var(--title); letter-spacing: .24em; color: var(--gold-l); }
+.card.back .tab { top: auto; bottom: 7.4mm; transform: translateX(-50%); background: none; box-shadow: none; }
+.card.back.mini .tab { top: auto; bottom: 4.6mm; }
+.card.back .tab span { font: 700 11pt/1 "Cormorant SC", var(--title); letter-spacing: .16em; color: #f3ead6; }
+.card.back.mini .title { font-size: 8pt; }
+.card.back.mini .tab span { font-size: 8pt; }

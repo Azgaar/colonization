@@ -1,6 +1,6 @@
 # Data specification
 
-How the rules become game data. Since 2026-11-27 the rules live in `rules/` (one file per sheet of the old `Colonization.xlsx`, every cell as printed, plus each card's effect `$fx`, English name `$en` and text check `$checked`, and `settings.json`); `pnpm rules:build` compiles them with the importer described below, reading the same columns, and `pnpm rules:sheet publish` writes them back to the Google Sheet that Dextrous prints from. The spreadsheet is no longer edited by hand.
+How the rules become game data. Since 2026-11-27 the rules live in `rules/` (one file per sheet of the old `Colonization.xlsx`, every cell as printed, plus each card's effect `$fx`, English name `$en` and text check `$checked`, and `settings.json`); `pnpm rules:build` compiles them with the importer described below, reading the same columns. The spreadsheet is no longer edited by hand.
 
 ## 1. Sheets
 

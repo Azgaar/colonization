@@ -211,16 +211,16 @@ export function importWorkbook(sheets: RawSheet[], mx: Machine): ImportResult {
   for (const r of table('Events')) {
     const id = toId(r.get('nickname'));
     review('event', id, 'Events', r.row, r.get('effect 1'), r.get('effect 2'), r.get('effect 3'), r.get('effect 4'));
-    add(events, { id, ru: r.get('name'), en: r.get('nickname'), flavor: r.get('flavor') || undefined, do: effect(mx.events, id, 'Events', r.row) ?? [] }, 'Events', r.row);
-    mark(`events.${id}`, events[id], r, { ru: 'name', en: 'nickname', flavor: 'flavor', do: 'effect 1' });
+    add(events, { id, ru: r.get('name'), en: r.get('nickname'), flavor: r.get('flavor') || undefined, story: r.get('story') || undefined, do: effect(mx.events, id, 'Events', r.row) ?? [] }, 'Events', r.row);
+    mark(`events.${id}`, events[id], r, { ru: 'name', en: 'nickname', flavor: 'flavor', story: 'story', do: 'effect 1' });
   }
   const poiCards = (sheet: string, kind: string, map: Record<string, Node[]>) => {
     const out: Record<string, PoiCardDef> = {};
     for (const r of table(sheet)) {
       const id = toId(r.get('nickname'));
       review(kind, id, sheet, r.row, r.get('effect 1'));
-      add(out, { id, ru: r.get('name'), en: r.get('nickname'), flavor: r.get('flavor') || undefined, do: effect(map, id, sheet, r.row) ?? [] }, sheet, r.row);
-      mark(`${kind}s.${id}`, out[id], r, { ru: 'name', en: 'nickname', flavor: 'flavor', do: 'effect 1' });
+      add(out, { id, ru: r.get('name'), en: r.get('nickname'), flavor: r.get('flavor') || undefined, story: r.get('story') || undefined, do: effect(map, id, sheet, r.row) ?? [] }, sheet, r.row);
+      mark(`${kind}s.${id}`, out[id], r, { ru: 'name', en: 'nickname', flavor: 'flavor', story: 'story', do: 'effect 1' });
     }
     return out;
   };
@@ -247,6 +247,7 @@ export function importWorkbook(sheets: RawSheet[], mx: Machine): ImportResult {
     else if (ICONS[m[2]]) loot = { res: ICON_RESOURCE[ICONS[m[2]] as keyof typeof ICON_RESOURCE], amount: Number(m[1]) };
     else err('Indians', r.row, 'loot', `unknown loot "${m[2]}"`);
     add(tribes, { id, ru: r.get('name'), en: r.get('nickname'), terrain: t, hostility: r.num('initial alert'), population: r.num('initial population'), copies: r.num('copies'), loot }, 'Indians', r.row);
+    texts[`region.${id}`] = r.get('region');
     mark(`tribes.${id}`, tribes[id], r, { ru: 'name', en: 'nickname', terrain: 'terrain', hostility: 'initial alert', population: 'initial population', copies: 'copies', loot: 'loot' });
   }
 

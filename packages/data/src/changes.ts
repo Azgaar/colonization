@@ -91,27 +91,27 @@ export function dropOverride(ruleset: Ruleset, id: string): { ruleset: Ruleset; 
   return { ruleset: { ...ruleset, overrides: ruleset.overrides.filter((x) => x !== o) }, override: o };
 }
 
-/** One brief decision-log line for an applied or dropped change: its id and English table wording (or why it was tried). */
-export function decisionText(action: 'applied' | 'dropped', o: Override): string {
+/** A decision's status in the log: a closed list. */
+export type DecisionStatus = 'Applied' | 'Open' | 'Rejected';
+/** One brief decision-log entry for an applied or dropped change: its status, id and English table wording (or why it was tried). */
+export function decisionText(action: 'applied' | 'dropped', o: Override): { status: DecisionStatus; text: string } {
   const brief = (s: string) => s.split(' / ')[0]!.trim().replace(/\.$/, '');
-  return action === 'applied' ? `Applied \`${o.id}\`: ${brief(o.table!)}` : `Dropped \`${o.id}\`: ${brief(o.why || '-')}`;
+  return action === 'applied' ? { status: 'Applied', text: `\`${o.id}\`: ${brief(o.table!)}` } : { status: 'Rejected', text: `\`${o.id}\`: ${brief(o.why || '-')}` };
 }
 
-/** Append a row to the "Decided by the designer (date)" table, creating that section after the last such one. */
-export function addDecision(log: string, entry: string, date: string): string {
+/** Append a row to the "Log" table, creating that section at the end. */
+export function addDecision(log: string, entry: { status: DecisionStatus; text: string }): string {
   const next = Math.max(0, ...[...log.matchAll(/\| DD-(\d+) \|/g)].map((m) => Number(m[1]))) + 1;
-  const line = `| DD-${next} | ${entry.replace(/\|/g, '\\|').replace(/\n/g, ' ')} |`;
+  const line = `| DD-${next} | ${entry.status} | ${entry.text.replace(/\|/g, '\\|').replace(/\n/g, ' ')} |`;
   const lines = log.split('\n');
-  const heads = lines.flatMap((l, i) => (/^## Decided by the designer/.test(l) ? [i] : []));
-  const own = lines.findIndex((l) => l === `## Decided by the designer (${date})`);
-  const endOf = (h: number) => { let i = h + 1; while (i < lines.length && !lines[i].startsWith('## ')) i++; return i; };
-  if (own >= 0) {
-    let i = endOf(own);
-    while (i > own && !lines[i - 1].startsWith('|')) i--;
+  const head = lines.indexOf('## Log');
+  if (head >= 0) {
+    let i = head + 1;
+    while (i < lines.length && !lines[i].startsWith('## ')) i++;
+    while (i > head && !lines[i - 1].startsWith('|')) i--;
     lines.splice(i, 0, line);
   } else {
-    const at = heads.length ? endOf(heads[heads.length - 1]) : lines.length;
-    lines.splice(at, 0, `## Decided by the designer (${date})`, '', '| # | Decision |', '|---|---|', line, '');
+    lines.push('## Log', '', '| ID | Status | Description |', '|---|---|---|', line, '');
   }
   return lines.join('\n');
 }

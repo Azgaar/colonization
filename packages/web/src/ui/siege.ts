@@ -14,7 +14,7 @@ export const crest = (side: number | 'king' | 'patriots') => (typeof side === 'n
 export const colorOf = (side: number | 'king' | 'patriots') => (typeof side === 'number' ? D.players[side]!.color : side === 'king' ? '#7a1d22' : '#2b4a6b');
 export type Siege = NonNullable<Snapshot['war']>['sieges'][number];
 /** The chance that a colony holds when the attack is `gap` stronger than its defence, under the King's tactic (none for a patriots' attack on the loyalist). */
-export const holdOdds = (gap: number, tactic: string) => { const n = Math.min(10, Math.max(0, gap)), q = 2 / 3; return n === 0 ? 1 : tactic === 'extended_supply_lines' ? q ** n + (n * q ** (n - 1)) / 3 : tactic === 'surprise_assault' ? 0.5 ** n : q ** n; };
+export const holdOdds = (gap: number, tactic: string) => { const n = Math.min(10, Math.max(0, gap)), q = 2 / 3; return n === 0 ? 1 : tactic === 'extended_supply_lines' ? (5 / 6) ** n : tactic === 'surprise_assault' ? 0.5 ** n : q ** n; };
 const signed = (v: number | string) => (typeof v === 'number' && v > 0 ? `+${v}` : `${v}`);
 /** What a banner says: its strength, whether cards still hide part of it, and the effects that make it. */
 export interface Says { total: number; hidden: boolean; lines: Line[] }
@@ -27,11 +27,11 @@ export const banner = (color: string, pic: string, title: string, total: number,
   `<div class="sban" style="--c:${color}">${pic}<h3>${title}</h3>${late && before ? `<div class="sbody" ${late}><div class="sold">${says(before)}</div><div class="slate">${says({ total, hidden, lines })}</div></div>` : says({ total, hidden, lines })}</div>`;
 
 /** An agent as in the hand: the picture, the name on a light ribbon, its strength here with the sword. */
-export const card = (k: string, o: { w?: number; power?: number; cls?: string; attrs?: string; n?: number; button?: boolean } = {}) => {
+export const card = (k: string, o: { w?: number; power?: number; per?: boolean; cls?: string; attrs?: string; n?: number; button?: boolean } = {}) => {
   const tag = o.button ? 'button' : 'div';
   // A small card has no room for its name: the picture and the strength tell it, the name shows on hover.
   const w = o.w ?? 92, nm = pick(D.agents[k]!);
-  return `<${tag} class="scard${o.cls ?? ''}" style="--w:${w}px" ${w < 56 ? `title="${nm}"` : ''} ${o.attrs ?? ''}><img src="${art.agent(k)}" alt="${w < 56 ? nm : ''}">${w < 56 ? '' : `<span class="rib">${nm}</span>`}${o.power === undefined ? '' : `<b class="spw">${o.power}${icon('power', 13)}</b>`}${(o.n ?? 1) > 1 ? `<i class="sct">×${o.n}</i>` : ''}</${tag}>`;
+  return `<${tag} class="scard${o.cls ?? ''}" style="--w:${w}px" ${w < 56 ? `title="${nm}"` : ''} ${o.attrs ?? ''}><img src="${art.agent(k)}" alt="${w < 56 ? nm : ''}">${w < 56 ? '' : `<span class="rib">${nm}</span>`}${o.per ? `<b class="spw">${icon('power', 13)}×${icon('card', 13)}</b>` : o.power === undefined ? '' : `<b class="spw">${o.power}${icon('power', 13)}</b>`}${(o.n ?? 1) > 1 ? `<i class="sct">×${o.n}</i>` : ''}</${tag}>`;
 };
 /** A card face down, with its owner's token on it. */
 export const back = (p: number | null, w = 60) => `<div class="scard sback" style="--w:${w}px">${p === null ? '' : `<span class="stok">${Places.em(p, 22)}</span>`}</div>`;
@@ -80,8 +80,10 @@ export const fight = (target: string, cell: number, defender: number | null) => 
 export const stage = (title: string, left: string, leftRow: string, center: string, right: string, rightRow: string, below = '') =>
   `<div class="siege"><h2>${title}</h2><div class="sduel"><div class="sside">${left}<div class="srow">${leftRow}</div></div><div class="smid">${center}</div><div class="sside">${right}<div class="srow">${rightRow}</div></div></div>${below ? `<div class="shand">${below}</div>` : ''}</div>`;
 
-/** A war card's or agent's strength in the war: a card adds only its 🗡️ there. */
-export const warPower = (k: string) => (k === 'brave' ? D.settings.war.allyCubes : k === 'militia' || k === 'mercenary' ? 1 : Math.max(0, ...D.agents[k]!.mods.flatMap((m) => (m.mod === 'combat' && !m.vs && !m.terrain ? [m.add] : []))));
+/** A war card's or agent's strength in the war: a card adds only its 🗡️ there; `side` is how many cards its owner has in that stack (a Captain counts each). */
+export const warPower = (k: string, side = 1) => (k === 'brave' ? D.settings.war.allyCubes : k === 'militia' || k === 'mercenary' ? 1 : Math.max(0, ...D.agents[k]!.mods.flatMap((m) => (m.mod === 'combat' && !m.vs && !m.terrain ? [m.perCard ? m.add * side : m.add] : []))));
+/** Whether a card's 🗡️ grows with the cards beside it (the Captain): shown as 🗡 × 🂠 where no stack is known yet. */
+export const perCard = (k: string) => !!D.agents[k]?.mods.some((m) => m.mod === 'combat' && m.perCard);
 /** The faces that win in this war, and how many successes are needed: the board's, or the King's tactic's. */
 const warDice = (x: { counter?: boolean }) => { const e = D.war ? D.tacticEffects[D.war.tactic] : undefined; return x.counter ? { faces: D.settings.combat.successFaces.length, need: 1 } : { faces: e?.t === 'successFrom' ? e.faces.length : D.settings.combat.successFaces.length, need: e?.t === 'minSuccesses' ? e.value : 1 }; };
 /** The chance a colony holds against `atk`, defended by `def`, worst and best with its hidden cards: each adds 0 to 3 in the war. */
@@ -102,7 +104,7 @@ export type Stacks = (readonly [number, readonly string[]])[];
 export const stacksOf = (x: Siege) => { const l: Stacks = Object.entries(x.stacks).map(([q, c]) => [Number(q), c] as const); return { below: l.filter(([q]) => q === x.owner), above: l.filter(([q]) => q !== x.owner) }; };
 /** Cards of others, still face down: how many, and what they add. */
 export const unseen = (l: Stacks) => l.filter(([q]) => q !== me).reduce((m, [, c]) => m + c.length, 0);
-export const unseenPower = (l: Stacks) => l.filter(([q]) => q !== me).reduce((m, [, c]) => m + c.reduce((k, x) => k + warPower(x), 0), 0);
+export const unseenPower = (l: Stacks) => l.filter(([q]) => q !== me).reduce((m, [, c]) => m + c.reduce((k, x) => k + warPower(x, c.length), 0), 0);
 
 /**
  * The front lines (W-7) as the table lays them out: each player's board with a slot for each colony. On a slot: the redcoats and the attackers' stacks above,
@@ -114,7 +116,7 @@ export function frontLines(sieges: readonly Siege[], act: (i: number) => string 
   sieges.forEach((x, i) => {
     const { below, above } = stacksOf(x), hidD = unseen(below), hidA = unseen(above);
     const def = x.defence.total - (counted ? unseenPower(below) : 0), atk = x.attack.total - (counted ? unseenPower(above) : 0);
-    const fan = (l: Stacks) => l.map(([p, c]) => `<div class="sfan">${c.map((k) => (p === me ? card(k, { w: 38, power: warPower(k) }) : back(p, 38))).join('')}</div>`).join('');
+    const fan = (l: Stacks) => l.map(([p, c]) => `<div class="sfan">${c.map((k) => (p === me ? card(k, { w: 38, power: warPower(k, c.length) }) : back(p, 38))).join('')}</div>`).join('');
     const a = act(i), tag = a === null ? 'div' : 'button', struck = x.cubes > 0 || above.length > 0;
     const slot = `<${tag} class="slot${a === null ? '' : ' can'}" ${a ?? ''}><b class="sname" title="${colonyName(x)}">${colonyName(x)}</b><div class="szone up">${redcoats(x.cubes)}${fan(above)}</div>`
       + `<div class="svs"><span class="d">${def}${hidD ? '<em>+?</em>' : ''}</span>${icon('power', 15)}<span class="a">${struck ? `${atk}${hidA ? '<em>+?</em>' : ''}` : '–'}</span></div>`

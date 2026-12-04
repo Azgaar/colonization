@@ -8,12 +8,12 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import texts from "../packages/data/generated/texts.json" with { type: "json" };
 import { type GameDef, getPath, loadRuleset } from "../packages/data/src/index.ts";
 import en from "../packages/web/locales/en.json" with { type: "json" };
 import { COLONIAL } from "../packages/web/src/colonial.ts";
 import { iconize as emoji, ICONS, shape } from "../packages/web/src/icons.ts";
-import { describe, RES } from "./describe.ts";
+import { cardText, warLine } from "../packages/data/src/cardtext.ts";
+import { RES } from "../packages/data/src/describe.ts";
 import { ornamentsCss } from "./ornaments.ts";
 import rulings from "./rulings.json" with { type: "json" };
 
@@ -21,9 +21,9 @@ type Lang = "en" | "ru";
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const R: GameDef = loadRuleset("board");
 const S = R.settings;
-const D = describe(R);
-const PRINTED = texts as Record<string, string>,
-  EN = en as Record<string, string>;
+const EN = en as Record<string, string>;
+/** Every card's text, from the one source the game and the printed cards use too. */
+const CT = cardText(R, EN);
 const ART = "../../packages/web/art";
 const EDU = ["👒", "📖", "🎓"];
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -140,10 +140,8 @@ const fatherArt = (id: string) => `${ART}/father/${id === "benedict_arnold" ? "e
 const buildingArt = (id: string) => `${ART}/building/${id === "workshop" ? "blacksmiths_shop" : id}.webp`;
 const entry = (pic: string, title: string, meta: string, body: string, cls = "") =>
   `<div class="entry${cls ? ` ${cls}` : ""}">${pic}<div><h4><span>${title}</span>${meta ? `<small>${meta}</small>` : ""}</h4>${body}</div></div>`;
-const talent = (a: GameDef["agents"][string], l: Lang) => {
-  const t = l === "ru" ? cap(PRINTED[`agent.${a.base}`] ?? "") : D.talent(a.mods);
-  return `<p>${t ? stop(t) : L(l, "No talent.", "Без свойства.")}</p>`;
-};
+/** An agent's talent as its card says it. */
+const talent = (a: GameDef["agents"][string], l: Lang) => `<p>${CT.agent(a, l).join("<br>")}</p>`;
 /** A sentence closed with a full stop, unless it already ends in one. */
 const stop = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
 const agentEntry = (a: GameDef["agents"][string], l: Lang, meta: string) =>
@@ -155,9 +153,16 @@ const emblem = (n: GameDef["nations"][string]) =>
 /** A card's story line: the printed Russian one (rules/), or its English in the game's locale (`flavor.<kind>.<id>`). */
 const flavor = (c: Card, l: Lang, kind: string) => {
   if (!c.flavor) return "";
-  const t = l === "ru" ? c.flavor : EN[`flavor.${kind}.${c.id}`];
+  const t = CT.flavor(kind, c, l);
   if (!t) throw new Error(`en.json: no flavor.${kind}.${c.id}`);
   return `<p class="flav">${esc(t)}</p>`;
+};
+/** What happens in the story as a card's effects play (rules/, column "story"; English `story.<kind>.<id>`): under its text. */
+const tale = (c: Card & { story?: string }, l: Lang, kind: string) => {
+  if (!c.story) return "";
+  const t = CT.story(kind, c, l);
+  if (!t) throw new Error(`en.json: no story.${kind}.${c.id}`);
+  return `<p class="flav tale">${esc(t)}</p>`;
 };
 /** How a card works in full (rulebook/rulings.json, keyed "<kind>.<id>", English and Russian): printed under the card's own text in the reference. */
 const RULINGS = rulings as Record<string, { en: string; ru: string }>;
@@ -304,7 +309,7 @@ const TABLES: Record<string, (l: Lang) => string> = {
           .filter(a => !a.unique)
           .map(a => name(a, l))
           .join(", ");
-        return `<div class="entry nation">${img(`${ART}/nation/${n.id}.webp`, "art")}<div><h4><span>${emblem(n)} ${nation(n, l)}</span><small class="stars" title="${n.stars}">${"★".repeat(n.stars)}<i>${"★".repeat(5 - n.stars)}</i></small></h4><p><b>${L(l, "Starting agents", "Стартовые агенты")}:</b> ${own ? `${name(own, l)}, ` : ""}${deck}.</p>${own ? `<p class="own">${img(agentArt(own.base))}<span><b>${name(own, l)}</b> ${EDU[own.edu]}, ${L(l, "the nation’s unique agent", "уникальный агент нации")}: ${stop(l === "ru" ? (PRINTED[`agent.${own.base}`] ?? "") : D.talent(own.mods))}</span></p>` : ""}</div></div>`;
+        return `<div class="entry nation">${img(`${ART}/nation/${n.id}.webp`, "art")}<div><h4><span>${emblem(n)} ${nation(n, l)}</span><small class="stars" title="${n.stars}">${"★".repeat(n.stars)}<i>${"★".repeat(5 - n.stars)}</i></small></h4><p><b>${L(l, "Starting agents", "Стартовые агенты")}:</b> ${own ? `${name(own, l)}, ` : ""}${deck}.</p>${own ? `<p class="own">${img(agentArt(own.base))}<span><b>${name(own, l)}</b> ${EDU[own.edu]}, ${L(l, "the nation’s unique agent", "уникальный агент нации")}: ${CT.agent(own, l).join("; ")}</span></p>` : ""}</div></div>`;
       })
       .join("")}</div>`,
   agents: l =>
@@ -322,41 +327,17 @@ const TABLES: Record<string, (l: Lang) => string> = {
   /** Agents no one can hire, recruit or teach: the Convert, then the war cards (DD-123), with the web's placeholder art for militia and mercenaries. */
   specialAgents: l => {
     const w = S.war,
-      war: [[string, string], string, string, [string, string]][] = [
-        [
-          ["Brave", "Воин"],
-          agentArt("brave"),
-          copies(S.natives.maxSettlements, l),
-          [
-            `Fights with ${w.allyCubes} 🗡️. At the start of the war every player takes one for each settlement allied to them.`,
-            `Сражается с ${w.allyCubes} 🗡️. В начале войны каждый игрок берёт по одному за каждое союзное ему поселение.`
-          ]
-        ],
-        [
-          ["Militia", "Ополчение"],
-          `${ART}/role/patriot.webp`,
-          `1 🔔 · ${copies(w.militiaCards, l)}`,
-          [
-            "Fights with 1 🗡️. At the start of the war a patriot pays 1 🔔 to swap an agent without 🗡️ for one.",
-            "Сражается с 1 🗡️. В начале войны патриот платит 1 🔔, чтобы обменять на него агента без 🗡️."
-          ]
-        ],
-        [
-          ["Mercenary", "Наёмник"],
-          agentArt("highlander"),
-          `${w.mercenaryGold} 🟡 · ${copies(w.mercenaryCards, l)}`,
-          [
-            `Fights with 1 🗡️. At the start of the war anyone may buy one for ${w.mercenaryGold} 🟡.`,
-            `Сражается с 1 🗡️. В начале войны любой может купить его за ${w.mercenaryGold} 🟡.`
-          ]
-        ]
+      war: [string, [string, string], string, string, [number, [number, string][]]][] = [
+        ["brave", ["Brave", "Воин"], agentArt("brave"), copies(S.natives.maxSettlements, l), [w.allyCubes, []]],
+        ["militia", ["Militia", "Ополчение"], `${ART}/role/patriot.webp`, `1 🔔 · ${copies(w.militiaCards, l)}`, [1, [[1, "bells"], [1, "cards"]]]],
+        ["mercenary", ["Mercenary", "Наёмник"], agentArt("highlander"), `${w.mercenaryGold} 🟡 · ${copies(w.mercenaryCards, l)}`, [1, [[w.mercenaryGold, "gold"]]]]
       ];
     return `<div class="cards">${Object.values(R.agents)
       .filter(a => a.kind === "native")
       .map(a => agentEntry(a, l, copies(a.copies, l)))
       .join(
         ""
-      )}${war.map(([n, art, meta, text]) => entry(img(art), L(l, ...n), meta, `<p>${L(l, ...text)}</p>`)).join("")}</div>`;
+      )}${war.map(([id, n, art, meta, [power, cost]]) => entry(img(art), L(l, ...n), meta, `<p>${warLine(power, cost, l)}</p>${ruling(`agent.${id}`, l)}`)).join("")}</div>`;
   },
   buildings: l =>
     `<div class="cards">${Object.values(R.buildings)
@@ -366,7 +347,7 @@ const TABLES: Record<string, (l: Lang) => string> = {
           img(buildingArt(b.id), "art"),
           name(b, l),
           `${b.timber} 🟫 · ${b.work?.kind === "teach" ? (b.edu ? `${L(l, "student", "ученик")} ${EDU[b.edu]}` : L(l, "any student", "любой ученик")) : b.work ? `${L(l, "worker", "работник")} ${EDU[b.edu]}` : L(l, "no worker", "без работника")}`,
-          `<p>${l === "ru" ? (PRINTED[`building.${b.id}`] ?? "") : `${D.work(b)}.`}</p>${b.requires ? `<p class="req">${L(l, "Needs", "Требует")}: ${name(R.buildings[b.requires]!, l)}. ${L(l, "Only one", "Только одна")}.</p>` : ""}${ruling(`building.${b.id}`, l)}`,
+          `<p>${CT.building(b, l).join("<br>")}</p>${b.requires ? `<p class="req">${L(l, "Requires", "Требуется")}: ${name(R.buildings[b.requires]!, l)}. ${L(l, "Only one", "Только одна")}.</p>` : ""}${ruling(`building.${b.id}`, l)}`,
           b.improvement ? "imp" : ""
         )
       )
@@ -379,7 +360,7 @@ const TABLES: Record<string, (l: Lang) => string> = {
           img(fatherArt(f.id)),
           name(f, l),
           `${f.bells} 🔔`,
-          `${flavor(f as Card, l, "father")}<p>${stop(l === "ru" ? (PRINTED[`father.${f.id}`] ?? "") : esc(EN[`father.${f.id}`] ?? ""))}</p>${ruling(`father.${f.id}`, l)}`
+          `${flavor(f as Card, l, "father")}<p>${stop(l === "ru" ? CT.father(f, l) : esc(CT.father(f, l)))}</p>${ruling(`father.${f.id}`, l)}`
         )
       )
       .join("")}</div>`,
@@ -391,8 +372,8 @@ const TABLES: Record<string, (l: Lang) => string> = {
           name(e, l),
           "",
           (l === "ru"
-            ? `${flavor(e as Card, l, "event")}${printed(PRINTED[`event.${e.id}`])}`
-            : `${flavor(e as Card, l, "event")}<p>${D.event(e as never)}</p>`) + ruling(`event.${e.id}`, l),
+            ? `${flavor(e as Card, l, "event")}${printed(CT.event(e, l))}`
+            : `${flavor(e as Card, l, "event")}<p>${CT.event(e, l)}</p>`) + tale(e, l, "event") + ruling(`event.${e.id}`, l),
           "event"
         )
       )
@@ -419,7 +400,7 @@ const TABLES: Record<string, (l: Lang) => string> = {
           "",
           name(t, l),
           "",
-          `<p>${l === "ru" ? (PRINTED[`tactic.${t.id}`] ?? "") : D.tactic(t)}</p>${ruling(`tactic.${t.id}`, l)}`,
+          `<p>${CT.tactic(t, l)}</p>${ruling(`tactic.${t.id}`, l)}`,
           "plain"
         )
       )
@@ -461,8 +442,8 @@ function poiCards(o: GameDef["ruins"], kind: "ruin" | "wreck", l: Lang): string 
         name(c, l),
         "",
         (l === "ru"
-          ? `${flavor(c as Card, l, kind)}${printed(PRINTED[`${kind}.${c.id}`])}`
-          : flavor(c as Card, l, kind) + D.poi(c as never)) + ruling(`${kind}.${c.id}`, l),
+          ? `${flavor(c as Card, l, kind)}${printed(CT.poi(kind, c, l))}`
+          : flavor(c as Card, l, kind) + CT.poi(kind, c, l)) + tale(c, l, kind) + ruling(`${kind}.${c.id}`, l),
         "event"
       )
     )

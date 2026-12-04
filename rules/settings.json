@@ -111,6 +111,8 @@
     "afterAttack": 5,
     "giftResource": "any",
     "giftByPrice": true,
+    "giftAllies": true,
+    "allianceEdu": 0,
     "settlementDefence": 1,
     "populationDefends": false
   },
@@ -167,7 +169,7 @@
     "loyalistColony": 4,
     "perBell": 1,
     "agentsPerPoint": 5,
-    "goldPerPoint": 3,
+    "goldPerPoint": 4,
     "crossesPerPoint": 3,
     "building": 1,
     "father": 1,

@@ -83,11 +83,11 @@ describe('apply and drop', () => {
     const r = rs([{ id: 'a', conversion: 'direct', table: 'A', set: {} }, { id: 'b', set: {} }], true, 'proposed');
     expect(dropOverride(r, 'b').ruleset.overrides.map((o) => o.id)).toEqual(['a']);
   });
-  it('appends a dated decision', () => {
-    const log = '# D\n\n## Decided by the designer (2026-11-25)\n\n| # | Decision |\n|---|---|\n| DD-1 | x |\n| DD-2 | y |\n\n## Open\n\ntext\n';
-    const once = addDecision(log, 'promoted a', '2026-11-27');
-    expect(once).toContain('| DD-2 | y |\n\n## Decided by the designer (2026-11-27)\n\n| # | Decision |\n|---|---|\n| DD-3 | promoted a |\n\n## Open');
-    expect(addDecision(once, 'dropped b', '2026-11-27')).toContain('| DD-3 | promoted a |\n| DD-4 | dropped b |\n\n## Open');
+  it('appends a decision', () => {
+    const log = '# D\n\n## Log\n\n| ID | Status | Description |\n|---|---|---|\n| DD-1 | Applied | x |\n| DD-2 | Rejected | y |\n\n## Source edits\n\ntext\n';
+    const once = addDecision(log, { status: 'Applied', text: 'promoted a' });
+    expect(once).toContain('| DD-2 | Rejected | y |\n| DD-3 | Applied | promoted a |\n\n## Source edits');
+    expect(addDecision('# D\n', { status: 'Rejected', text: 'b' })).toContain('## Log\n\n| ID | Status | Description |\n|---|---|---|\n| DD-1 | Rejected | b |\n');
   });
 });
 

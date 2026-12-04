@@ -104,9 +104,14 @@ export function planDefence(v: View, cards: string[], opts: { freeCubes: number;
  * A patriot weighs holding its own colonies against taking a loyalist one, where it scores only if it brings the most strength;
  * the loyalist weighs taking patriot colonies against guarding its own. Face-down cards of others count at their expected strength.
  */
+/** What a card adds to my stack on a slot: a Captain counts every card beside it, and each card counts once more for a Captain there. */
+export function addedPower(v: View, card: string, siege: number): number {
+  const s = v.state, x = s.war!.sieges[siege], stack = x.stacks[v.player] ?? [], sum = (c: string[]) => c.reduce((n, y) => n + warStrength(s, y, x.cell, c.length), 0);
+  return sum([...stack, card]) - sum(stack);
+}
 export function deployGain(v: View, card: string, siege: number): number {
   const s = v.state, war = s.war!, me = v.player, x = war.sieges[siege], sc = s.def.settings.score;
-  const p = warStrength(s, card, x.cell);
+  const p = addedPower(v, card, siege);
   if (p <= 0) return -0.01;
   const loyal = war.loyalist === me, { faces, need } = odds(s);
   const gap = siegeGap(v, x);
@@ -114,7 +119,7 @@ export function deployGain(v: View, card: string, siege: number): number {
     if (loyal) return (holdChance(gap - p) - holdChance(gap)) * (sc.loyalistColony + sc.patriotColony * 0.3 + lastColonyStake(s, me) * othersFall(v, me, siege));
     // Mine only if I bring the most: count my share against the strongest other patriot.
     const by: Record<number, number> = {};
-    for (const [k, c] of Object.entries(x.stacks)) if (Number(k) !== x.owner) by[Number(k)] = c.reduce((n, y) => n + (y === '?' ? hiddenCard(v, Number(k)) : warStrength(s, y, x.cell)), 0);
+    for (const [k, c] of Object.entries(x.stacks)) if (Number(k) !== x.owner) by[Number(k)] = c.reduce((n, y) => n + (y === '?' ? hiddenCard(v, Number(k)) : warStrength(s, y, x.cell, c.length)), 0);
     const mine = (by[me] ?? 0) + p, rival = Math.max(0, ...Object.entries(by).filter(([q]) => Number(q) !== me).map(([, n]) => n));
     // A tie is settled by a die.
     const share = mine > rival ? 1 : mine === rival ? 0.5 : 0.15;

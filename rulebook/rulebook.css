@@ -91,6 +91,7 @@ h3 + p { break-after: avoid; }
 .entry p > span:not(.rv) { display: block; }
 .entry p > span:not(.rv) + span:not(.rv) { margin-top: .4mm; }
 .entry .flav { font: italic 400 8pt/1.25 var(--serif); color: #6d6149; }
+.entry .tale { padding-top: 1mm; border-top: .2mm solid #6d614940; }
 .entry .req { color: var(--mute); font-size: 7.8pt; }
 .entry .ruling { margin: .6mm 0 0; font-size: 7.8pt; line-height: 1.27; color: #4a5654; }
 .opts { list-style: none; padding: 0; margin: .4mm 0 0; }

@@ -2,13 +2,13 @@ import type { ChoiceOption, Resource } from '@col/data';
 import { RESOURCES } from '@col/data';
 import type { Choice } from '@col/engine';
 import {
-  buildingYield, buildPrice, cardStrength, refuseCubes, cellYield, fatherLimit, foundCost, map, mercenaryMax, militiaMax, nextU32, recruitCost, scorePlayer, seedRng, sellPrice, settlementDefence, siegeStrength, taxRate, util, warStrength,
+  buildingYield, buildPrice, cardStrength, deployTargets, refuseCubes, cellYield, fatherLimit, foundCost, map, mercenaryMax, militiaMax, nextU32, recruitCost, scorePlayer, seedRng, sellPrice, settlementDefence, siegeStrength, taxRate, util, warStrength,
 } from '@col/engine';
 import type { Bot } from './random.ts';
 import { firstStep, landPaths, shipPaths, type Paths } from './paths.ts';
-import { agentValue, buildingValue, fatherValue, giftGain, hireValue, lead, nodesValue, raidExposure, read, recruitPick, siteValue, rivalWarPathLoss, warPathGain, warPoints, type Situation } from './value.ts';
+import { agentValue, allyPoints, buildingValue, fatherValue, giftGain, hireValue, lead, nodesValue, raidExposure, read, recruitPick, siteValue, rivalWarPathLoss, warPathGain, warPoints, type Situation } from './value.ts';
 import { cardPower, outlook } from './outlook.ts';
-import { deployGain, planDefence } from './war.ts';
+import { addedPower, deployGain, planDefence, siegeGap } from './war.ts';
 import { BASE, type Weights } from './weights.ts';
 
 /** A choice weighed: its score and why; the goal bot's own reason when `why` holds more (the search bot's), and for a move the cell the token heads for. */
@@ -156,7 +156,7 @@ function nativeValue(x: Situation, n: number): number {
   let v = 0;
   if (s.nativesLeft > 0 && pl.crosses >= h) v = Math.max(v, preachValue(x, h));
   if (canGift(x)) v = Math.max(v, giftValue(x, n));
-  if (z.ally === null && h <= 1 && x.cards.some((c) => s.def.agents[c].edu === 2 || s.def.agents[c].base === 'scout')) v = Math.max(v, allyValue(x));
+  if (z.ally === null && h <= 1 && x.cards.some((c) => s.def.agents[c].edu >= s.def.settings.natives.allianceEdu || s.def.agents[c].base === 'scout')) v = Math.max(v, allyValue(x));
   const best = Math.max(0, ...pl.hand.map((c) => (c === '?' ? 0 : cardStrength(s, c, 'infantry', true, z.cell))));
   if (best > 0) v = Math.max(v, conquestValue(x, n, 1 + best));
   return v;
@@ -166,11 +166,13 @@ const canGift = (x: Situation) => (x.s.def.settings.natives.giftResource === 'an
 function giftValue(x: Situation, n: number, r?: Resource): number {
   const z = x.s.settlements[n - 1], wh = x.s.players[x.me].wh;
   if (!r) return Math.max(-9, ...(x.s.def.settings.natives.giftResource === 'any' ? RESOURCES.filter((k) => wh[k] > 0) : ['goods' as Resource]).map((k) => giftValue(x, n, k)));
-  return (z.ally === null && x.s.hostility[z.tribe] >= 2 ? 0.5 * allyValue(x) : 0) + giftGain(x, z.tribe, r) - x.res[r] - (x.last ? 0.6 : 0.1);
+  // With natives.giftAllies a gift that brings the hostility to 0 makes the alliance itself.
+  const h = x.s.hostility[z.tribe], allies = x.s.def.settings.natives.giftAllies && x.s.def.settings.natives.giftByPrice && x.s.price[r] >= h;
+  return (z.ally === null ? (allies ? allyValue(x) : h >= 2 ? 0.5 * allyValue(x) : 0) : 0) + giftGain(x, z.tribe, r) - x.res[r] - (x.last ? 0.6 : 0.1);
 }
 /** Raids a preaching may bring: hostility rises by 1, unless John Eliot keeps it calm. */
 const preachAnger = (x: Situation, tribe: string) => (x.s.players[x.me].fathers.includes('john_eliot') ? 0 : Math.max(0, raidExposure(x, tribe, x.s.hostility[tribe] + 1) - raidExposure(x)));
-const allyValue = (x: Situation) => x.w.alliance * 3 * x.strength * (1 - x.loyal) + (x.s.players[x.me].fathers.includes('peter_minuit') ? 1 : 0);
+const allyValue = (x: Situation) => x.w.alliance * 3 * x.strength * (1 - x.loyal) + x.s.players[x.me].fathers.reduce((n, f) => n + allyPoints(x.s, f), 0);
 const preachValue = (x: Situation, cost: number) => x.w.native * 1.2 + (x.last ? 0 : agentValue(x, 'indian')) - cost * x.w.cross * 0.6 - 0.1;
 function conquestValue(x: Situation, n: number, strength: number): number {
   const { s, w } = x, z = s.settlements[n - 1], t = s.def.tribes[z.tribe];
@@ -194,6 +196,13 @@ function conquestValue(x: Situation, n: number, strength: number): number {
 
 // --- Turn ------------------------------------------------------------------------
 
+/** Goals that lead to the first colony. */
+const FIRST = new Set(['settle', 'explore', 'fetch', 'pick up', 'board']);
+/** Before the first colony an action on the way to it is worth the colony, not a share of it: a round without one costs a round of production. Goals are still ranked by `worth`. */
+const goalValue = (x: Situation, g: Goal, points: number) => (x.colonies === 0 && x.canFound && FIRST.has(g.name) ? Math.max(worth(g, points), g.value) : worth(g, points));
+/** What passing with cards in hand costs: an action that does nothing is still better. */
+const PASS = 0.3;
+
 function scoreTurn(x: Situation): Considered[] {
   const { s, me, v, w } = x, pl = s.players[me];
   const sPaths = pl.damage === 0 ? shipPaths(s, pl.ship) : null;
@@ -204,7 +213,8 @@ function scoreTurn(x: Situation): Considered[] {
 
   const base: Considered[] = [];
   for (const c of v.legal) {
-    if (c.c === 'pass') { base.push({ choice: c, score: 0, why: 'pass' }); continue; }
+    // Keeping a card is rarely worth an action: the hand only refills to its size, so a kept card takes a new one's place.
+    if (c.c === 'pass') { base.push({ choice: c, score: pl.hand.length ? -PASS : 0, why: 'pass' }); continue; }
     if (c.c === 'recruit') { base.push({ choice: c, score: (0.5 + recruitPick(x, 1)) * 0.9 - recruitCost(s) * w.cross * 1.1 + (x.last ? -0.3 : 0.3), why: 'recruit with crosses' }); continue; }
     const card = c.card as string;
     let score = 0, why = c.a as string, to: number | undefined;
@@ -222,14 +232,14 @@ function scoreTurn(x: Situation): Considered[] {
         if (typeof y === 'string' || b.work?.kind !== 'produce') break;
         const n = y.total;
         if (b.work.icon === 'bells') score = n * x.bell + endGame(x, n);
-        else if (b.work.icon === 'crosses') score = Math.min(n, s.def.settings.crosses.max - pl.crosses) * crossWorth(x) * (x.last ? 0.1 : 1);
+        else if (b.work.icon === 'crosses') score = Math.min(n, s.def.settings.crosses.max - pl.crosses) * (x.last ? w.cross : x.cross);
         else score = n * Math.max(x.res.goods, x.gold * s.price.goods * 0.6 * w.trade * (x.left > 1 ? 1 : 0)) - x.res.crops * 0.5;
         break;
       }
-      case 'moveShip': { const g = top(sg, points(card)); score = g ? worth(g, points(card)) : -0.1; why = g ? `ship: ${g.name}` : 'ship'; to = g?.to; break; }
+      case 'moveShip': { const g = top(sg, points(card)); score = g ? goalValue(x, g, points(card)) : -0.1; why = g ? `ship: ${g.name}` : 'ship'; to = g?.to; break; }
       case 'moveInfantry': {
         const p = points(card), g = pl.inf === 'ship' ? top(sg.filter((q) => q.then === 'disembark' && q.dist <= 1), p) : top(lg, p);
-        score = g ? worth(g, p) : -0.1; why = g ? `infantry: ${g.name}` : 'infantry'; to = g?.to; break;
+        score = g ? goalValue(x, g, p) : -0.1; why = g ? `infantry: ${g.name}` : 'infantry'; to = g?.to; break;
       }
       case 'found': score = siteValue(x, pl.inf as number) * (x.last ? 0.6 : 1); break;
       case 'attack': score = attackValue(x, c); break;
@@ -295,17 +305,15 @@ function endGame(x: Situation, n: number): number {
   return Math.max(-5, Math.min(5, 0.35 * x.w.rush * (now - later) + 0.15 * x.w.rush * now));
 }
 
-/** Crosses decide ties for the loyalist, so they are a risk to anyone who wants that role. */
-const crossWorth = (x: Situation) => x.cross;
-
 function attackValue(x: Situation, c: Choice): number {
   const { s, me, w } = x, cell = c.cell as number, card = c.card as string, pl = s.players[me];
   const st = util.settlementAt(s, cell);
   const kind = c.mode === 'bombard' ? 'best' : (c.token as 'ship' | 'infantry');
   const from = c.token === 'ship' || pl.inf === 'ship' ? pl.ship : (pl.inf as number);
-  let a = 1 + cardStrength(s, card, kind, !!st, from) + (c.mode === 'landing' || c.mode === 'shore' ? -1 : 0);
+  const side = (cards: string[]) => sideStrength(s, cards, kind, !!st, from), alone = side([card]);
+  let a = alone + (c.mode === 'landing' || c.mode === 'shore' ? -1 : 0);
   // One more supporter could be added from hand.
-  const help = Math.max(0, ...pl.hand.filter((h) => h !== card).map((h) => 1 + cardStrength(s, h, kind, !!st, from)));
+  const help = Math.max(0, ...pl.hand.filter((h) => h !== card).map((h) => side([card, h]) - alone));
   if (st) return Math.max(conquestValue(x, st.n, a), conquestValue(x, st.n, a + help) - 0.7);
   a += help * 0.5;
   const col = util.colonyAt(s, cell), terrain = s.def.terrain[s.map.terrain[cell]!].defence;
@@ -338,7 +346,7 @@ function scoreMove(x: Situation, intent: Intent): Considered[] {
   // Arrived where the move was going: the next action happens there. Only a ship that sailed in this move has arrived: an intent left from an
   // earlier move (the advisor picks the action with another bot, so the turn never cleared it) must not end a new one before it starts.
   const full = util.mods(s, me, 'move', m.card).reduce((n, q) => n + q.add, s.def.settings.move.points);
-  if (intent.goal?.startsWith('to Europe') && m.token === 'ship' && m.points < full && map.inEurope(s, pl.ship)) { put((c) => c.c === 'end', 99, 'arrived'); return out; }
+  if (intent.goal?.startsWith('to Europe') && m.token === 'ship' && m.points < full && map.inEurope(s, pl.ship)) { put((c) => c.c === 'end', 99, 'arrived'); handOver(x, out); return out; }
   if (main) intent.goal = idOf(main);
   for (const g of goals) {
     const score = here(g);
@@ -359,7 +367,23 @@ function scoreMove(x: Situation, intent: Intent): Considered[] {
   // Unload timber and food picked up at sea when passing home.
   const useful = (['timber', 'food'] as const).reduce((n, r) => n + pl.hold[r] * Math.max(0, x.res[r] - s.price[r] * x.gold * x.w.trade * 0.8), 0);
   if (useful > 0) put((c) => c.c === 'cargo', 0.2 + useful, 'unload');
+  handOver(x, out);
   return out;
+}
+
+/** The moving token would stop: hand the points left to the other token (DD-73) when it has somewhere worth going. */
+function handOver(x: Situation, out: Considered[]) {
+  const { s, me } = x, m = s.move!, pl = s.players[me];
+  const sw = out.find((o) => o.choice.c === 'switch');
+  if (!sw || m.points <= 0) return;
+  const end = out.find((o) => o.choice.c === 'end')?.score ?? 0;
+  if (out.some((o) => o !== sw && o.choice.c !== 'end' && o.score > end)) return;
+  const ship = m.token === 'infantry';
+  if (ship ? pl.damage > 0 : typeof pl.inf !== 'number') return;
+  const start = ship ? pl.ship : (pl.inf as number);
+  const goals = ship ? shipGoals(x, start, shipPaths(s, start)) : landGoals(x, start, landPaths(s, me, [start]));
+  const best = goals.filter((g) => g.to !== start || g.then).reduce<Goal | null>((b, g) => (!b || worth(g, m.points) > worth(b, m.points) ? g : b), null);
+  if (best && worth(best, m.points) > 0) { sw.score = end + worth(best, m.points); sw.why = `${ship ? 'ship' : 'infantry'}: ${best.name}`; }
 }
 
 // --- Everything else -----------------------------------------------------------------
@@ -474,17 +498,22 @@ function stockLoss(x: Situation, n: number): number {
   return vals.slice(0, n).reduce((a, b) => a + b, 0);
 }
 
+/** A side's strength from its cards: 1 for each and their 🗡️, a Captain's counting the cards beside it. */
+const sideStrength = (s: Situation['s'], cards: string[], kind: 'infantry' | 'ship' | 'best', native: boolean, cell: number) =>
+  cards.reduce((n, k) => n + 1 + cardStrength(s, k, kind, native, cell, cards.length), 0);
+
 function commitValue(x: Situation, c: Choice): number {
   const { s, me, w } = x, d = s.pending!, b = s.combat!;
   if (c.c === 'done') return 0;
   const native = b.target === 'settlement';
   if (d.side === 'a') {
     const kind = b.bombard ? 'best' : b.token;
-    const now = 1 + cardStrength(s, b.card, kind, native, b.from) + b.a.reduce((n, k) => n + 1 + cardStrength(s, k, kind, native, b.from), 0) + (b.mode === 'landing' || b.mode === 'shore' ? -1 : 0);
+    const mine = [b.card, ...b.a], side = sideStrength(s, mine, kind, native, b.from);
+    const now = side + (b.mode === 'landing' || b.mode === 'shore' ? -1 : 0);
     const terrain = s.def.terrain[s.map.terrain[b.cell]!].defence;
     const foe = b.defender === null ? null : s.players[b.defender];
     const guard = terrain + (native ? settlementDefence(s, util.settlementAt(s, b.cell)!.pop) : 1 + Math.min(3, foe!.hand.length) * 0.5 + (b.target === 'colony' ? 1 + (util.has(foe!, 'fort') ? 2 : util.has(foe!, 'stockade') ? 1 : 0) : 0));
-    const add = 1 + cardStrength(s, c.card as string, kind, native, b.from);
+    const add = sideStrength(s, [...mine, c.card as string], kind, native, b.from) - side;
     const z = native ? util.settlementAt(s, b.cell)! : null;
     const loot = z && z.pop === 1 ? (s.def.tribes[z.tribe].loot.gold ?? 0) * x.gold : 0;
     const stake = native ? w.native * (x.bell + 0.5 + loot) : w.raid * (x.bell + 1.2);
@@ -493,8 +522,7 @@ function commitValue(x: Situation, c: Choice): number {
   const kind = b.target === 'ship' ? 'ship' : 'infantry';
   const stake = b.target === 'colony' ? 1.6 + util.total(s.players[me].wh) * 0.2 : b.target === 'ship' ? 1.5 + cargoValue(x, s.players[me].hold) : 1.2;
   if (c.c === 'top') return 0.15;
-  const add = 1 + cardStrength(s, c.card as string, kind, false, b.cell);
-  const mine = b.d.reduce((n, k) => n + 1 + cardStrength(s, k, kind, false, b.cell), 0);
+  const mine = sideStrength(s, b.d, kind, false, b.cell), add = sideStrength(s, [...b.d, c.card as string], kind, false, b.cell) - mine;
   return mine >= 4 ? -1 : stake * 0.22 * add - 0.7;
 }
 
@@ -521,12 +549,19 @@ function warValue(x: Situation, c: Choice): number {
       return -Math.abs((c.n as number) - r.plan.mercs);
     }
     case 'deploy': {
+      // Passing for good while a card would still add 🗡️ somewhere wastes it: that scores below any placement, beyond the bots' noise.
+      if (c.c === 'pass') return hand.some((k) => deployTargets(s, me).some((i) => addedPower(v, k, i) > 0)) ? -1 : 0;
       if (c.c !== 'place') return 0;
       const gain = deployGain(v, c.card as string, c.siege as number);
-      if (war.loyalist === me) return gain;
       // Follow the whole hand's plan: colonies it means to hold get the cards, those it gives up get none, so cards are not spread thin.
-      const r = planDefence(v, hand, { freeCubes: 0, perBell, maxMilitia: 0, maxMercs: 0, bellCost, goldCost }), k = r.mine.indexOf(c.siege as number);
-      return k < 0 ? gain : gain + (r.plan.cubes[k] > 0 ? 0.5 : -0.5);
+      const r = war.loyalist === me ? null : planDefence(v, hand, { freeCubes: 0, perBell, maxMilitia: 0, maxMercs: 0, bellCost, goldCost }), k = r ? r.mine.indexOf(c.siege as number) : -1;
+      const score = !r || k < 0 ? gain : gain + (r.plan.cubes[k] > 0 ? 0.5 : -0.5);
+      // A card left in hand is wasted: it counts as an agent after the war whether it fought or not. So at the start of a turn, a card that adds 🗡️
+      // somewhere is placed rather than passing for good (see 'pass' above); when no card changes a chance, it goes to my colony under most pressure,
+      // one I mean to hold first.
+      if (d.siege !== undefined || addedPower(v, c.card as string, c.siege as number) <= 0) return score;
+      const y = war.sieges[c.siege as number], held = r && k >= 0 && r.plan.cubes[k] > 0 ? 50 : 0, pressure = y.owner === me ? Math.max(-40, Math.min(40, siegeGap(v, y))) + 50 : 0;
+      return Math.max(score, 0.001 + 0.00001 * (held + pressure));
     }
     case 'betray': {
       if (c.c !== 'betray') return 0;

@@ -10,13 +10,15 @@ const tactic = (s: State) => s.def.tactics[s.war!.tactic].effect;
 /** Cards that exist only in the war (DD-123): a Brave for each ally, militia and mercenaries bought. */
 export const WAR_CARDS = ['brave', 'militia', 'mercenary'] as const;
 export const isWarCard = (card: string) => (WAR_CARDS as readonly string[]).includes(card);
-/** A card's 🗡️ in the war: a war card's printed value, or an agent's best combat bonus. A face-down card ('?') counts 0. */
-export function warStrength(s: State, card: string, cell: number): number {
+/** A card's 🗡️ in the war: a war card's printed value, or an agent's best combat bonus; `side` is how many cards its owner has on the slot.
+ * A face-down card ('?') counts 0. */
+export function warStrength(s: State, card: string, cell: number, side = 1): number {
   if (card === 'brave') return s.def.settings.war.allyCubes;
   if (card === 'militia' || card === 'mercenary') return 1;
-  return cardStrength(s, card, 'best', false, cell);
+  return cardStrength(s, card, 'best', false, cell, side);
 }
-const strengthOf = (s: State, cards: string[], cell: number) => cards.reduce((n, c) => n + warStrength(s, c, cell), 0);
+/** One player's stack on a slot. */
+const strengthOf = (s: State, cards: string[], cell: number) => cards.reduce((n, c) => n + warStrength(s, c, cell, cards.length), 0);
 
 /** Whether a colony is the loyalist's, besieged by the patriots. */
 export const loyalistColony = (s: State, x: Siege) => s.war!.loyalist === x.owner;
@@ -216,7 +218,7 @@ export function siegeStrength(s: State, x: Siege): { attack: Explained; defence:
   const own = strengthOf(s, x.stacks[x.owner] ?? [], x.cell);
   if (loyalistColony(s, x)) {
     // Patriots against a loyalist colony: their cards against the colony, its terrain and buildings, the loyalist's tokens and guard; the King's tactic plays no part.
-    a.push({ label: 'patriot cards', value: strengthOf(s, enemyCards(x), x.cell) });
+    a.push({ label: 'patriot cards', value: Object.entries(x.stacks).reduce((n, [q, c]) => (Number(q) === x.owner ? n : n + strengthOf(s, c, x.cell)), 0) });
     d.push({ label: 'colony', value: set.baseDefence }, { label: 'terrain', value: s.def.terrain[s.map.terrain[x.cell]!].defence }, ...buildingDefence(s, x.owner));
     d.push({ label: 'tokens', value: near * set.tokenBonus }, { label: 'army', value: own });
     return { attack: ex(a), defence: ex(d), ref: 0, loyalist: 0 };

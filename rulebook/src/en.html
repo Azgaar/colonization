@@ -151,7 +151,8 @@
             <li>
               <b>The agent deck.</b> Each player chooses a nation (see Players below) and takes from the common agents
               the ones its starting deck lists; the nation’s unique agent is its own card. Shuffle the remaining common
-              agents into one deck, so its make-up depends on the nations in play. Deal agents onto the <b>pier</b> until
+              agents into one deck, so its make-up depends on the nations in play. Common agents are the ones with a price in
+              the bottom right corner; set every other agent card aside until a rule calls for it. Deal agents onto the <b>pier</b> until
               <rv p="settings.pier.slots"></rv> different agents show; a repeat goes on top of its own stack and you
               keep dealing.
             </li>
@@ -207,7 +208,7 @@
           </p>
           <p>
             Any agent can take any standard action and adds its talent where it applies, except where an action asks for
-            a certain agent: an <b>attack</b> needs an agent with 🗡️, an <b>alliance</b> one with 🎓, and
+            a certain agent: an <b>attack</b> needs an agent with 🗡️ and
             <b>work in a building</b> enough education. The <b>criminal</b> and the <b>slave</b> may only produce or be
             retrained in a school; they still count 1 in battle as support, and may be discarded to pay a card
             cost.
@@ -378,7 +379,7 @@
           </p>
           <p>Cells and buildings may be worked any number of times in a round.</p>
 
-          <h4>Work in a building</h4>
+          <h4>Produce in a building</h4>
           <p>
             Instead of a cell, the agent may work in one of your buildings, one building per action. The agent’s
             education must be at least the building’s. A workshop turns 1 🟩 into 1 🟧, a town hall makes 🔔, a
@@ -603,8 +604,8 @@
               <rv p="settings.natives.afterAttack"></rv>.
             </li>
             <li>
-              <b>Alliance:</b> at hostility <rv p="settings.natives.allianceMax"></rv> or lower, an agent with 🎓 may
-              ally with a settlement that has no ally yet. Put your marker on its card. In the war, each ally gives you
+              <b>Alliance:</b> at hostility <rv p="settings.natives.allianceMax"></rv> or lower, any agent may
+              ally with a settlement that has no ally yet. A gift that brings the hostility to 0 makes the alliance too. Put your marker on its card. In the war, each ally gives you
               a Brave card worth <rv p="settings.war.allyCubes"></rv> 🗡️. The alliance ends if the hostility reaches
               <rv p="settings.natives.allianceBreak"></rv>.
             </li>
@@ -656,7 +657,7 @@
               natives stir last.
             </li>
             <li>
-              “The player with the most”: in a tie, the one closest clockwise from the first player, starting with the
+              “Most” (“Most 🟧”, the player with the most): in a tie, the one closest clockwise from the first player, starting with the
               first player. If nobody has any, nothing happens.
             </li>
             <li>Stock means your warehouse, not your ship’s hold.</li>
@@ -683,19 +684,19 @@
               nothing happens.
             </li>
             <li>
-              “Needs an agent with 🗡️” or “needs a scout”: the agent you played for this move, or one you discard from
+              “(🗡️ agent)” or “(scout)” after an option: the agent you played for this move, or one you discard from
               your hand.
             </li>
             <li>A scout ignores effects marked 💀.</li>
             <li>
-              “The nearest settlement” is counted in steps from your token, diagonal steps included; you break ties.
+              “The nearest 🛖” is counted in steps from your token, diagonal steps included; you break ties.
               With no settlement on the map, skip that part.
             </li>
             <li>
-              “The move ends”: the points left are lost, for both tokens, and a later 💨 on the card does nothing, but
+              “Move ends”: the points left are lost, for both tokens, and a later 💨 on the card does nothing, but
               the rest of the card still happens.
             </li>
-            <li>Gains into the hold fill only its free space; the rest is lost.</li>
+            <li>“To ⛵” means into the ship’s hold; gains there fill only its free space; the rest is lost.</li>
             <li>Losses of ✝️ and 🔔 stop at 0, but an option that costs 🔔 needs you to have them.</li>
             <li>Used cards go to a discard, shuffled into a new deck if the deck runs out.</li>
           </ul>
@@ -1081,8 +1082,8 @@
               events, keep cubes out of the Royal Army and can become allies.
             </li>
             <li>
-              <b>Allies fight for you.</b> At hostility <rv p="settings.natives.allianceMax"></rv> or less an agent with
-              🎓 can make an alliance, and each ally sends a Brave worth <rv p="settings.war.allyCubes"></rv> 🗡️ to the
+              <b>Allies fight for you.</b> A gift that brings the hostility to 0, or an alliance action at
+              hostility <rv p="settings.natives.allianceMax"></rv> or less, makes an ally, and each ally sends a Brave worth <rv p="settings.war.allyCubes"></rv> 🗡️ to the
               war.
             </li>
             <li>

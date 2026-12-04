@@ -328,6 +328,8 @@ export function agentValue(x: Situation, card: string): number {
 }
 export const hireValue = (x: Situation, card: string, price: number) => (agentValue(x, card) + 0.1 * x.left * (x.cards.length < 8 ? 1 : 0)) * x.w.hire - price * x.gold;
 
+/** End-game points per allied settlement that a Father gives (Minuit, Las Casas). */
+export const allyPoints = (s: State, f: string) => s.def.fathers[f].mods.reduce((n, m) => n + (m.mod === 'pointsPerAlliance' ? m.value : 0), 0);
 export function fatherValue(x: Situation, f: string): number {
   const { s, w, me } = x, pl = s.players[me], left = x.left - (x.last ? 0.5 : 0);
   const pat = 1 - x.loyal, allies = s.settlements.filter((z) => z.alive && z.ally === me).length;
@@ -336,11 +338,11 @@ export function fatherValue(x: Situation, f: string): number {
     christopher_columbus: () => 0.15 * left * w.explore,
     // Read from the card's data, so a changed effect is valued as it is.
     thomas_hooker: () => fxValue(x, f), eli_whitney: () => fxValue(x, f), john_rolfe: () => fxValue(x, f), squanto: () => fxValue(x, f), pedro_cabral: () => fxValue(x, f), francis_drake: () => fxValue(x, f), jakob_fugger: () => pl.gold * Math.max(0, 1 / (s.def.fathers.jakob_fugger!.mods.find((m) => m.mod === 'goldPerPoint')?.value ?? s.def.settings.score.goldPerPoint) - 1 / s.def.settings.score.goldPerPoint), 
-    ponce_de_leon: () => 1.4 * w.hire, francisco_pizarro: () => (s.def.fathers[f].mods.some((m) => m.mod === 'lootGold') ? fxValue(x, f) : 0.4 * w.native), bartolome_de_las_casas: () => 0.25 * left * w.native, hernan_cortes: () => 0.2 * left * w.native,
+    ponce_de_leon: () => 1.4 * w.hire, francisco_pizarro: () => (s.def.fathers[f].mods.some((m) => m.mod === 'lootGold') ? fxValue(x, f) : 0.4 * w.native), bartolome_de_las_casas: () => allyPoints(s, f) * (allies + 0.2 * w.alliance) + (s.def.fathers[f].mods.some((m) => m.mod === 'preachFree') ? 0.25 * left * w.native : 0), hernan_cortes: () => 0.2 * left * w.native,
     juan_de_sepulveda: () => 0.6, francisco_de_orellana: () => 0.25 * left * w.explore, walter_raleigh: () => 1 * w.hire,
     henry_hudson: () => agentValue(x, 'captain'), samuel_de_champlain: () => !s.def.fathers[f].onGain.some((n) => n.n === 'freeColony') ? fxValue(x, f) : (x.sites.length && x.colonies < s.def.settings.colony.max ? Math.max(0.5, warPoints(x, { colony: 0.5 }) - warPoints(x)) * w.colony + (x.colonies ? 1.5 : 4) : 0),
     john_smith: () => (s.def.fathers[f].onGain.length ? fxValue(x, f) : 0.3 * w.alliance),
-    peter_minuit: () => allies + 0.2 * w.alliance, william_bradford: () => Math.min(5, pl.crosses) * Math.max(0, x.bell), pocahontas: () => 0.3 * w.alliance, roger_williams: () => left * w.cross * 0.5,
+    peter_minuit: () => allyPoints(s, f) * (allies + 0.2 * w.alliance), william_bradford: () => Math.min(5, pl.crosses) * Math.max(0, x.bell), pocahontas: () => 0.3 * w.alliance, roger_williams: () => left * w.cross * 0.5,
     john_eliot: () => 0.2 * left * w.native, michiel_de_ruyter: () => 0.2 * w.raid,
     robert_de_la_salle: () => ((!util.has(pl, 'stockade') || !util.has(pl, 'fort')) && pl.buildings.length < 6 ? buildingValue(x, 'stockade') : 0),
     william_penn: () => (x.colonies < 3 ? 0.8 : 0), benjamin_franklin: () => 2 * Math.max(0, x.bell) * left * 2.5 * (util.has(pl, 'town_hall') ? 1 : 0.2),
@@ -375,6 +377,8 @@ function fxValue(x: Situation, f: string): number {
     else if (m.mod === 'sellPrice') v += 1.2 * left * m.add * x.gold;
     // No more trips to Europe to sell and hire.
     else if (m.mod === 'europeAnywhere') v += 0.5 * left * w.trade;
+    // Prices of these resources no longer fall from own sales.
+    else if (m.mod === 'noDemand') v += 0.3 * left * m.resources.length * w.trade;
     else if (m.mod === 'lootGold') v += 0.1 * left * m.add * x.gold * w.native;
   }
   return v;
@@ -385,7 +389,7 @@ export function nodesValue(x: Situation, list: Node[]): number {
   const { w, s, me } = x;
   let v = 0;
   for (const n of list) switch (n.n) {
-    case 'gain': v += (n.gold ?? 0) * x.gold + (n.bells ?? 0) * x.bell + (n.crosses ?? 0) * (x.loyal > 0.5 ? -0.15 : w.cross);
+    case 'gain': v += (n.gold ?? 0) * x.gold + (n.bells ?? 0) * x.bell + (n.crosses ?? 0) * w.cross;
       for (const r of RESOURCES) v += ((n.wh?.[r] ?? 0) + (n.hold?.[r] ?? 0) * 0.9) * x.res[r]; break;
     case 'lose': v -= Math.min(n.crosses ?? 0, s.players[me].crosses) * w.cross + (n.bells ?? 0) * x.bell; break;
     case 'endMove': v -= 0.15 * Math.max(0, s.move?.points ?? 0); break;

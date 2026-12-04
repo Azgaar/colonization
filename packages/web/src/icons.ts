@@ -22,6 +22,7 @@ export const ICONS: Record<string, Icon> = {
   // Pieces, people and war
   ship: { shape: 'ship', tooltip: 'icon.ship', description: 'icon.ship.about', emoji: ['⛵'] },
   pawn: { shape: 'pawn', tooltip: 'icon.pawn', description: 'icon.pawn.about', emoji: ['♟'] },
+  card: { shape: 'card', tooltip: 'icon.card', description: 'icon.card.about' },
   cards: { shape: 'cards', tooltip: 'icon.cards', description: 'icon.cards.about' },
   population: { shape: 'population', tooltip: 'icon.population', description: 'icon.population.about', emoji: ['👥'] },
   power: { shape: 'power', tooltip: 'icon.power', description: 'icon.power.about', emoji: ['🗡'] },

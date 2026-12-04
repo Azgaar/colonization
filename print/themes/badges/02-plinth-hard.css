@@ -1,0 +1,15 @@
+/* Plinth, hard — the card stands on a band of its deck's colour, cut straight; the badges sit on it in cream, either side under the panel. */
+.card .badges { position: relative; display: flex; align-items: center; margin: -3mm -3mm -3mm; padding: 3.7mm calc(3mm + var(--pad) + .6mm) 4.3mm; background: var(--deck); }
+.card .panel { margin-bottom: 0; z-index: 1; }
+.card .badges .medal { position: relative; top: auto; left: auto; right: auto; }
+.card .badges .medal.tr { margin-left: auto; }
+.card .badges .req, .card .badges .swords { top: 50%; bottom: auto; transform: translate(-50%, -50%); }
+.card .badges .medal .ic:not(.c) { color: var(--cream); }
+.card .badges .medal b, .card .badges .medal.coin b { color: var(--cream); }
+.card.mini .badges { padding: 3.4mm calc(3mm + var(--pad) + .4mm) 3.9mm; }
+.card.tile .badges { padding: 3.3mm calc(3mm + var(--pad) + .2mm) 3.4mm; }
+.card.tile .badges .medal { --size: 3.6mm; --num: 7.8pt; }
+/* a card with no badges has no band: the panel keeps its margin */
+.card:not(:has(> .badges)) .panel { margin-bottom: var(--pad); }
+/* swords alone (war cards) hold the band as tall as a badge would */
+.card .badges:not(:has(.medal)) .swords { position: relative; left: auto; top: auto; transform: none; margin: 0 auto; height: 7mm; align-items: center; }

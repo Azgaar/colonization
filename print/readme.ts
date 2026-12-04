@@ -1,0 +1,97 @@
+/** README.md for one language's folder: what is in the box, every file with its counts, sizes and stock, how to print, what to buy. */
+import { type Component, total } from "./layout.ts";
+import { L, type Lang, R, S } from "./model.ts";
+import { theme } from "./theme.ts";
+
+export function readme(all: Component[], sheets: Record<string, number>, l: Lang) {
+  const rows = all.map(c => {
+    const n = total(c),
+      size = c.round ? `⌀ ${c.w} mm` : `${c.w} × ${c.h} mm`,
+      backs = c.pieces.some(p => p.back) ? L(l, "two-sided", "двусторонние") : L(l, "one side", "односторонние");
+    return `| ${c.title[l]} | \`${c.id}.pdf\` | ${n} | ${size} | ${backs} | ${sheets[c.id] ?? "—"} | ${c.stock[l]} |`;
+  });
+  const pop = Math.max(...Object.values(R.tribes).map(t => t.population));
+  const black = S.natives.maxSettlements * pop + 10,
+    red = Object.keys(R.tribes).length + S.rounds.max * (S.players.max - 1) * S.tax.refuseRef,
+    res = S.players.max * 6;
+  const pages = Object.values(sheets).reduce((a, b) => a + b, 0);
+  if (l === "ru")
+    return `# Колонизация — файлы для печати
+
+Собрано командой \`pnpm print\` из правил (\`rules/\`) и рисунков игры. Поменяли карту, правило или число — запустите команду снова, и все файлы обновятся.
+
+Оформление: карты — \`${theme.cards}\`, значки — \`${theme.badges}\`, поля — \`${theme.boards}\`. Другие варианты — \`pnpm print:variants\`, выбор — в \`print/theme.json\`.
+
+## Что внутри
+
+Всё печатается дома на A4: ${pages} листов (с оборотами).
+
+| Компонент | Файл | Штук | Размер | Стороны | Листов A4 | Материал |
+|---|---|---|---|---|---|---|
+${rows.join("\n")}
+
+## Как печатать
+
+- Масштаб 100 % (без «вписать в страницу»). Детали стоят вплотную, с зазором 2 мм; метки реза — по краям листа.
+- Двусторонние детали: за листом лиц идёт лист оборотов, уже зеркальный. Двусторонняя печать с переворотом по длинному краю.
+- Карты: 59 × 92 мм (евро-покер, протекторы 61 × 94), по 9 на листе. Отцы-основатели: 44 × 68 мм (евро-мини), по 16. Постройки: плитки 36 × 30 мм, без оборота.
+- Планшет Европы — один лист A4. Планшеты колоний — по 3 на листе. Игровое поле разрезано на части с запасом 2 мм за линией реза: обрежьте по меткам и состыкуйте по порядку (ряд и столбец внизу листа).
+- Места вне планшетов отмечены язычками по краю: салон и причал у планшета Европы; осада колоний 1–3 (сверху), колода и сброс (по бокам), отцы-основатели (снизу) у планшета колонии.
+- Фрагменты карты — два варианта: \`01-map-tiles\` (живописная земля, основной) и \`02-map-tiles-vector\` (плоский стиль, для сравнения на тестах). Нужен один комплект. Так же и игровое поле: \`03-map-board\` и \`04-map-board-vector\`.
+
+## Жетоны на 3D-принтере
+
+Вместо картонных жетонов (файлы 16–22) их можно напечатать: \`pnpm print:3d\` пишет в \`print/dist/3d/\` модели STL и 3MF по цветам, готовые столы и свою инструкцию.
+
+## Что докупить
+
+- Кубики ресурсов, по ~${res} каждого цвета: синие (еда), коричневые (древесина), зелёные (сырьё), оранжевые (товары), светло-серые (серебро).
+- Красные кубики, ~${red}: королевская армия в казармах и враждебность племён.
+- Чёрные кубики, ~${black}: население поселений, отметки руин и кораблекрушений.
+- 6 обычных кубиков d6.
+- Протекторы 61 × 94 мм (евро-покер) и 45 × 68 мм (евро-мини), по желанию.
+
+## Галерея
+
+Папка \`gallery/\`: картинка каждого компонента — все разные детали и обороты по одной, обрезанные по линии реза, со скруглёнными углами, на белом.
+`;
+  return `# Colonization — print files
+
+Built by \`pnpm print\` from the rules (\`rules/\`) and the game's art. Change a card, a rule or a number, run the command again, and every file follows.
+
+Design: cards \`${theme.cards}\`, badges \`${theme.badges}\`, boards \`${theme.boards}\`. See the other designs with \`pnpm print:variants\`; choose in \`print/theme.json\`.
+
+## What is in the box
+
+Everything prints at home on A4: ${pages} sheets (backs included).
+
+| Component | File | Pieces | Size | Sides | A4 sheets | Stock |
+|---|---|---|---|---|---|---|
+${rows.join("\n")}
+
+## How to print
+
+- Print at 100 % (no "fit to page"). Pieces sit 2 mm apart; the crop marks are at the sheet's edges.
+- Two-sided pieces: each sheet of fronts is followed by its backs, already mirrored. Print duplex, flipping on the long edge.
+- Cards: 59 × 92 mm (euro poker, 61 × 94 sleeves), nine to a sheet. Founding Fathers: 44 × 68 mm (euro mini), sixteen. Buildings: 36 × 30 mm tiles, no back.
+- The Europe board is one A4 sheet. Colony boards: three to a sheet. The map board is cut into parts with 2 mm beyond each cut line: trim to the marks and butt the parts in order (row and column under each sheet).
+- Places off the boards are tabs on their edges: the salon and the pier by the Europe board; colonies 1–3 under siege (above), the deck and the discard (sides), the Founding Fathers (below) by a colony board.
+- Map tiles come in two sets: \`01-map-tiles\` (painted ground, the main set) and \`02-map-tiles-vector\` (flat style, to compare in playtests). One set is needed. The map board likewise: \`03-map-board\` and \`04-map-board-vector\`.
+
+## 3D-printed tokens
+
+Instead of the board tokens (files 16–22) you can print them: \`pnpm print:3d\` writes STL and 3MF models by colour, ready plates and their own instructions to \`print/dist/3d/\`.
+
+## To buy
+
+- Resource cubes, about ${res} of each colour: blue (food), brown (timber), green (crops), orange (goods), light grey (silver).
+- Red cubes, about ${red}: the Royal Army in the barracks and the tribes' hostility.
+- Black cubes, about ${black}: settlement population, ruin and wreck markers.
+- 6 ordinary d6 dice.
+- 61 × 94 mm (euro poker) and 45 × 68 mm (euro mini) sleeves (optional).
+
+## Gallery
+
+\`gallery/\`: a picture of each component: every different piece and back once, cut to the trim line with rounded corners, on white.
+`;
+}

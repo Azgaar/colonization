@@ -84,7 +84,7 @@ export function war() {
   const d = known(x.defence, hidD, unseenPower(below), open), a = king(known(x.attack, hidA, unseenPower(above), open));
   const d0 = known(x.defence, hidD, unseenPower(below), false), a0 = king(known(x.attack, hidA, unseenPower(above), false));
   let k = 0;
-  const row = (l: Stacks) => l.map(([p, c]) => c.map((card0) => (p === me ? card(card0, { w: 58, power: warPower(card0) }) : flip(p, card0, 58, warPower(card0), open ? how : '', k++))).join('')).join('');
+  const row = (l: Stacks) => l.map(([p, c]) => c.map((card0) => (p === me ? card(card0, { w: 58, power: warPower(card0, c.length) }) : flip(p, card0, 58, warPower(card0, c.length), open ? how : '', k++))).join('')).join('');
   const out = !struck(x) ? t('war.untouched') : x.fell ? (x.takenBy !== null && x.takenBy !== undefined ? `${t('war.taken')} ${Places.name(x.takenBy)}` : t('war.lost_king')) : t('holds');
   // Good or bad only for a player who was in it; a siege of others' is told plainly.
   const tone = !struck(x) ? '' : x.owner === me ? (x.fell ? 'bad' : 'good') : x.takenBy === me ? 'good' : x.stacks[me]?.length ? 'bad' : '';

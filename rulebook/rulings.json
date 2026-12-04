@@ -116,8 +116,8 @@
     "ru": "Лоялист не тратит ✝️ и берёт карты ополчения бесплатно, не обменивая агентов, при сборе войск. Если карт не хватает, он берёт оставшиеся. Без лоялиста не действует."
   },
   "tactic.extended_supply_lines": {
-    "en": "One success is not enough: the colony holds.",
-    "ru": "Одного успеха недостаточно: колония устояла."
+    "en": "Only the Royal Army is affected: its siege dice succeed only on a 6, so a 5 misses. Patriots attacking a loyalist colony roll as usual, with 5 and 6 as successes.",
+    "ru": "Действует только на королевскую армию: её кубики осады успешны лишь на 6, а 5 — промах. Патриоты, атакующие колонию лоялиста, бросают как обычно: успех на 5 и 6."
   },
   "father.christopher_columbus": {
     "en": "Every fragment with land on it that you reveal, by exploring or by a card, puts the crop into your ship’s hold, whichever token revealed it. If the hold is full, the crop is lost.",
@@ -176,8 +176,8 @@
     "ru": "Один раз, когда вы его получаете: 5 еды на склад — цена колонии. Чтобы основать её, по-прежнему нужны пешка на клетке и действие."
   },
   "father.john_rolfe": {
-    "en": "Once, when you take him: two planters from the agent deck or the common discard, as many as are there.",
-    "ru": "Один раз, когда вы его получаете: два агента земледелец из колоды агентов или общего сброса, сколько их там есть."
+    "en": "Europe trade and the custom house. Your crops are still paid at the current price, which falls when others sell crops.",
+    "ru": "Торговля в Европе и таможня. Сырьё по-прежнему продаётся по текущей цене, а она падает, когда сырьё продают другие."
   },
   "father.thomas_hooker": {
     "en": "Once, when you take him: 6 crosses.",
@@ -284,8 +284,8 @@
     "ru": "Обстреливает с вашего корабля сушу или с вашей пешки корабль рядом с ней. У него нет 🗡️ пешки, поэтому он не может вести обычную атаку на суше."
   },
   "agent.captain": {
-    "en": "Can lead an attack with either token.",
-    "ru": "Может вести атаку любой фишкой."
+    "en": "Can lead an attack with either token. Count every card on your side, the Captain, the played card and the defender’s top card included, with 🗡️ or without. Two Captains each count all of them. In the war: every card in your own stack on that slot.",
+    "ru": "Может вести атаку любой фишкой. Считаются все карты на вашей стороне, включая капитана, разыгранную карту и верхнюю карту колоды защитника, с 🗡️ и без. Два капитана считают каждый все карты. На войне: все карты вашей стопки на этом слоте."
   },
   "agent.negotiant": {
     "en": "At the custom house too.",
@@ -322,6 +322,18 @@
   "agent.indian": {
     "en": "Any production that gives food: the sea, a food bonus, or the docks. It adds no 🗡️. When it leaves your agent pool, it returns to the Convert pile.",
     "ru": "Любая добыча, которая даёт рыбу: море, бонус рыбы или доки. 🗡️ он не добавляет. Покидая ваш пул агентов, возвращается в стопку неофитов."
+  },
+  "agent.brave": {
+    "en": "At the start of the war every player takes one for each settlement allied to them.",
+    "ru": "В начале войны каждый игрок берёт по одному за каждое союзное ему поселение."
+  },
+  "agent.militia": {
+    "en": "At the start of the war a patriot pays 1 🔔 and swaps an agent without 🗡️ for one (the {cards} on the card).",
+    "ru": "В начале войны патриот платит 1 🔔 и обменивает на него агента без 🗡️ ({cards} на карте)."
+  },
+  "agent.mercenary": {
+    "en": "At the start of the war anyone may buy one.",
+    "ru": "В начале войны любой может купить его."
   },
   "building.warehouse": {
     "en": "The limit holds at every moment: the moment you would have more, discard the excess.",

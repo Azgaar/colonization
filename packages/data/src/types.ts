@@ -20,7 +20,8 @@ export interface Named { id: string; ru: string; en: string }
 export type Mod =
   | { mod: 'production'; icons?: Icon[]; add: number; terrain?: TerrainId; island?: number; enables?: boolean }
   | { mod: 'move'; add: number }
-  | { mod: 'combat'; token: TokenKind; add: number; vs?: 'native'; terrain?: TerrainId }
+  /** `perCard`: `add` for each card on the owner's side in this battle, this one included. */
+  | { mod: 'combat'; token: TokenKind; add: number; vs?: 'native'; terrain?: TerrainId; perCard?: true }
   /** Added once per battle for the owner's side, not per card. */
   | { mod: 'battle'; add: number; vs?: 'native'; token?: TokenKind; role?: 'attack' }
   | { mod: 'cost'; of: 'hire' | 'build' | 'preach'; add: number }
@@ -38,6 +39,8 @@ export type Mod =
   | { mod: 'pointsPerPatriotColony'; value: number } | { mod: 'betray'; add: number }
   /** The ship counts as in Europe for trade, hire and repair, wherever it is. */
   | { mod: 'europeAnywhere' }
+  /** The player's sales of these resources don't go on the demand track. */
+  | { mod: 'noDemand'; resources: Resource[] }
   /** Gold for each native settlement the player destroys. */
   | { mod: 'lootGold'; add: number };
 
@@ -137,9 +140,10 @@ export type BuildingWork =
   | { kind: 'market' }
   | { kind: 'repair' };
 export interface FatherDef extends Named { /** Russian lore line: years of life and who they were. */ flavor?: string; category: string; bells: number; mods: Mod[]; onGain: Node[] }
-/** `flavor` is the Russian story line printed above the effects. */
-export interface EventDef extends Named { flavor?: string; do: Node[] }
-export interface PoiCardDef extends Named { flavor?: string; do: Node[] }
+/** `flavor` is the Russian story line printed above the effects; `story`, the Russian of what happens in the story as the effects play
+ * ("Deserters go over to the Crown", what each roll finds), printed below them. */
+export interface EventDef extends Named { flavor?: string; story?: string; do: Node[] }
+export interface PoiCardDef extends Named { flavor?: string; story?: string; do: Node[] }
 export interface TribeDef extends Named { terrain: TerrainId; hostility: number; population: number; copies: number; loot: { gold?: number; res?: Resource; amount?: number } }
 export type TacticEffect =
   | { t: 'perCubes'; add: number; per: number } | { t: 'perOcean'; add: number; per: number }
@@ -209,6 +213,10 @@ export interface Settings {
     giftResource: 'goods' | 'any';
     /** On: a gift lowers hostility by the Europe price of the resource given, not by giftBase and dice. */
     giftByPrice: boolean;
+    /** On: a gift that brings the tribe's hostility to 0 allies that settlement, if it has no ally, with the giver (DD-O-28). */
+    giftAllies: boolean;
+    /** Education an agent needs to make an alliance (2: higher, 🎓; 0: any agent). */
+    allianceEdu: number;
     /** A settlement defends with its terrain plus this, and plus its population while `populationDefends` is on. */
     settlementDefence: number; populationDefends: boolean };
   activation: { giftMaxHostility: number; raidMinHostility: number; gift: number;
@@ -289,7 +297,7 @@ export interface Override {
 /** `base` names a ruleset whose overrides come first: `pc` is `board` plus its own changes. */
 /** `packages`: named sets of this ruleset's overrides (by id) meant to be tried together, as in `proposed`. */
 export interface Ruleset { id: string; title: string; base?: string; sandbox?: boolean; overrides: Override[]; packages?: Record<string, string[]> }
-/** Where a value is printed: a cell of a sheet in rules/ (as published to the Google Sheet), or a key in rules/settings.json. `row` is null for a new row. */
+/** Where a value is printed: a cell of a sheet in rules/, or a key in rules/settings.json. `row` is null for a new row. */
 export interface Source { sheet: string; row: number | null; column: string | null; header: string }
 export interface GameDef extends GameData { rulesetId: string; rulesetHash: string }
 /** Path → [sheet, row, column letter, header] of the cell it was read from. Deeper paths fall back to the nearest recorded parent. */

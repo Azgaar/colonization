@@ -9,8 +9,10 @@
   "scripts": {
     "rules:build": "node packages/data/src/cli.ts",
     "rules:review": "node packages/data/src/cli.ts --review",
-    "rules:sheet": "node packages/data/src/sheet.ts",
     "rulebook": "node rulebook/build.ts",
+    "print": "node print/build.ts",
+    "print:variants": "node print/variants.ts",
+    "print:3d": "node print/three/build.ts",
     "rules": "node packages/data/src/rules.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p packages/web && tsc --noEmit -p packages/web/sw && pnpm lab:typecheck",

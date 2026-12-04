@@ -1163,9 +1163,13 @@
   }
   .gd {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .gd .pn {
+    grid-column: 1;
   }
   .gd aside {
+    grid-row: auto;
     margin-top: 34px;
     gap: 6px;
   }

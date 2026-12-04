@@ -1,16 +1,13 @@
 /* The Almanac (FR-U-20), F1, the book in the top line or the game menu: the rulebook's chapters, its advice and glossary, and every card of the game, with a search over all of it.
  * Every number comes from the rules being played, so a changed ruleset reads true here as well. The rulebook's text: rulebook/src (taken by rulebook/web.ts);
- * the cards: the rules themselves, the English said in full as the rulebook does (rulebook/describe.ts), the Russian as printed, and how each card works in full (rulebook/rulings.json). */
-import { getPath, type AgentDef, type GameDef } from '@col/data';
+ * the cards: their texts as printed on them (packages/data cardText, shared with the printed cards and the rulebook), and how each card works in full (rulebook/rulings.json). */
+import { getPath, warLine, type AgentDef, type GameDef } from '@col/data';
 import book from '../generated/rulebook.json' with { type: 'json' };
-import printedTexts from '../../../data/generated/texts.json' with { type: 'json' };
 import rulingsJson from '../../../../rulebook/rulings.json' with { type: 'json' };
-import { describe } from '../../../../rulebook/describe.ts';
 import { $, art, cap, D, lang, pick, t } from '../data.ts';
 import { eduIcon, icon, iconize as emoji, ICONS } from '../icons.ts';
 import { Sim } from '../sim.ts';
-import { Texts, trait, work } from '../texts.ts';
-import { all, costs, table } from './cards.ts';
+import { draw, talent, Texts, trait, work } from '../texts.ts';
 import { esc } from './md.ts';
 
 /** A page of the Almanac. `meta` is the line under its name; `of` and `at` send it to a heading of another page (a rulebook chapter's parts). */
@@ -25,7 +22,6 @@ export const guideOpen = () => G.open;
 
 
 /* ---- words and signs ---- */
-const PRINTED = printedTexts as Record<string, string>;
 const RULINGS = rulingsJson as Record<string, { en: string; ru: string }>;
 type Book = { chapters: { title: string; lead: string; img: string; part: string; html: string }[]; glossary: [string, string][]; refs: Record<string, { lead?: string; head?: string }> };
 const BOOK = book as unknown as Record<'en' | 'ru', Book>;
@@ -44,6 +40,9 @@ const link = (id: string, label: string) => `<button class="lk" data-guide-at="$
 const p = (s: string) => (s ? `<p>${s}</p>` : '');
 /** A card's story line: printed in Russian on the card, English from the locale. */
 const flavor = (k: 'father' | 'event' | 'ruin' | 'wreck', id: string) => { const s = D.flavor[k][id] && (lang() === 'ru' ? D.flavor[k][id] : t(`flavor.${k}.${id}`)); return s ? `<p class="flav">${esc(s)}</p>` : ''; };
+
+/** What happens in the story as a card's effects play, under them. */
+const tale = (k: 'event' | 'ruin' | 'wreck', id: string) => { const s = Texts.story(k, id); return s ? `<p class="flav tale">${esc(s)}</p>` : ''; };
 
 /** A value of the rules as the rulebook names it (`<rv p="…">`): a path into the rules, or one worked out from them. */
 function value(R: GameDef, path: string): string {
@@ -95,9 +94,8 @@ let built: { key: string; groups: Group[]; hay: Map<string, string> } | null = n
 function shelves(): Group[] {
   const R = Sim.s.def, key = `${lang()}|${R.rulesetHash}`;
   if (built?.key === key) return built.groups;
-  const ru = lang() === 'ru', B = BOOK[ru ? 'ru' : 'en'], E = describe(R), S = R.settings, ic = (n: string, s = 17) => icon(n, s);
+  const ru = lang() === 'ru', B = BOOK[ru ? 'ru' : 'en'], S = R.settings, ic = (n: string, s = 17) => icon(n, s);
   const name = (x: { en: string; ru: string }) => esc(cap(pick(x)));
-  const printed = (k: string) => (PRINTED[k] ? iconize(stop(cap(PRINTED[k]))) : '');
   const cards = (n: number) => t('guide.cards', { n });
   const ref = (k: string) => { const r = B.refs[k] ?? {}; return { ...r, lead: r.lead && filled(R, r.lead) }; };
   const groups: Group[] = [];
@@ -120,53 +118,57 @@ function shelves(): Group[] {
     id: `agents.${a.id}`, title: name(a), img: art.agent(a.id), sub: `${a.price === null ? '' : `${a.price}${ic('gold', 15)} · `}${trait(a.id)}`, head,
     meta: [a.price === null ? '' : `${a.price} ${ic('gold')}`, eduIcon(a.edu), a.unique ? unique(a) : cards(a.copies)].filter(Boolean),
     ruling: `agent.${a.base}`,
-    body: () => p((ru ? printed(`agent.${a.base}`) : iconize(stop(E.talent(a.mods)))) || t('guide.no_talent')),
+    body: () => p(talent(a.id).join('<br>')) + (warPower(a) ? p(draw(warLine(warPower(a), [], ru ? 'ru' : 'en', a.mods.some((m) => m.mod === 'combat' && m.perCard)), 17)) : ''),
   });
+  /** An agent's 🗡️ in the final war, as printed on its card: its best combat bonus by land or by sea, without those against natives or on one terrain. */
+  const warPower = (a: AgentDef) => {
+    const by = { infantry: 0, ship: 0 };
+    for (const m of a.mods) if (m.mod === 'combat' && m.vs !== 'native' && !m.terrain) by[m.token] += m.add;
+    return Math.max(by.infantry, by.ship);
+  };
   const byPrice = (a: AgentDef, b: AgentDef) => (a.price ?? 0) - (b.price ?? 0) || pick(a).localeCompare(pick(b), lang());
   const A = Object.values(R.agents), war = S.war, special = ref('specialAgents').head;
-  const warCard = (id: string, img: string, title: string, meta: string[], text: string): Entry => ({ id: `agents.${id}`, title, img, head: special, meta, body: () => p(text) });
+  const warCard = (id: string, img: string, title: string, meta: string[], power: number, cost: [number, string][]): Entry => ({ id: `agents.${id}`, title, img, head: special, meta, ruling: `agent.${id}`, body: () => p(draw(warLine(power, cost, ru ? 'ru' : 'en'), 17)) });
   groups.push({ id: 'agents', title: t('guide.g_agents'), lead: ref('agents').lead, look: 'tiles', shape: 'tall', entries: [
     ...A.filter((a) => a.kind === 'common').sort(byPrice).map((a) => agent(a, ref('agents').head)),
     ...A.filter((a) => a.unique).sort(byPrice).map((a) => agent(a, ref('nationAgents').head)),
     ...A.filter((a) => a.kind === 'native').map((a) => agent(a, special)),
-    warCard('brave', 'art/agent/brave.webp', t('guide.brave'), [cards(S.natives.maxSettlements)], t('guide.brave_text', { n: war.allyCubes, power: ic('power') })),
-    warCard('militia', art.agent('militia'), t('guide.militia'), [`1 ${ic('bells')}`, cards(war.militiaCards)], t('guide.militia_text', { power: ic('power'), bells: ic('bells') })),
-    warCard('mercenary', art.agent('mercenary'), t('guide.mercenary'), [`${war.mercenaryGold} ${ic('gold')}`, cards(war.mercenaryCards)], t('guide.mercenary_text', { n: war.mercenaryGold, power: ic('power'), gold: ic('gold') })),
+    warCard('brave', 'art/agent/brave.webp', t('guide.brave'), [cards(S.natives.maxSettlements)], war.allyCubes, []),
+    warCard('militia', art.agent('militia'), t('guide.militia'), [`1 ${ic('bells')}`, cards(war.militiaCards)], 1, [[1, 'bells'], [1, 'cards']]),
+    warCard('mercenary', art.agent('mercenary'), t('guide.mercenary'), [`${war.mercenaryGold} ${ic('gold')}`, cards(war.mercenaryCards)], 1, [[war.mercenaryGold, 'gold']]),
   ] });
   groups.push({ id: 'buildings', title: t('guide.g_buildings'), lead: ref('buildings').lead, look: 'tiles', shape: 'square', entries: Object.values(R.buildings).sort((a, b) => Number(a.improvement) - Number(b.improvement) || a.timber - b.timber).map((b): Entry => ({
-    id: `buildings.${b.id}`, title: name(b), img: art.building(b.id), sub: work(b.id), imp: b.improvement, ruling: `building.${b.id}`,
+    id: `buildings.${b.id}`, title: name(b), img: art.building(b.id), sub: `${b.timber}${ic('timber', 15)} · ${work(b.id)}`, imp: b.improvement, ruling: `building.${b.id}`,
     meta: [`${b.timber} ${ic('timber')}`, b.work?.kind === 'teach' ? t('guide.student', { edu: b.edu ? eduIcon(b.edu) : t('guide.anyone') }) : b.work ? t('guide.worker', { edu: eduIcon(b.edu) }) : t('guide.no_worker'), cards(b.copies)],
-    body: () => p(ru ? printed(`building.${b.id}`) : iconize(stop(E.work(b)))) + (b.requires ? p(t('guide.needs', { b: link(`buildings.${b.requires}`, name(R.buildings[b.requires])) })) : ''),
+    body: () => p(work(b.id)) + (b.requires ? p(t('guide.needs', { b: link(`buildings.${b.requires}`, name(R.buildings[b.requires])) })) : ''),
   })) });
   groups.push({ id: 'fathers', title: t('guide.g_fathers'), lead: ref('fathers').lead, look: 'tiles', shape: 'tall', entries: Object.values(R.fathers).sort((a, b) => a.bells - b.bells || pick(a).localeCompare(pick(b), lang())).map((f): Entry => ({
     id: `fathers.${f.id}`, title: name(f), img: art.father(f.id), sub: `${f.bells} ${ic('bells', 15)}`, ruling: `father.${f.id}`,
     meta: [`${f.bells} ${ic('bells')}`, t(`guide.cat_${f.category}`)],
     body: () => `${flavor('father', f.id)}${p(stop(Texts.father(f.id, 17)))}`,
   })) });
-  const event = (id: string) => (ru ? p(Texts.event(id, 17)) : iconize(E.event(R.events[id] as never)).replace(/<span>/g, '<p>').replace(/<\/span>/g, '</p>'));
+  const event = (id: string) => p(Texts.event(id, 17)) + tale('event', id);
   groups.push({ id: 'events', title: t('guide.g_events'), lead: ref('events').lead, look: 'tiles', shape: 'wide', entries: Object.values(R.events).map((e): Entry => ({ id: `events.${e.id}`, title: name(e), img: `art/event/${e.id}.webp`, ruling: `event.${e.id}`, body: () => `${flavor('event', e.id)}${event(e.id)}` })) });
   for (const k of ['ruins', 'wrecks'] as const) {
     const kind = k === 'ruins' ? 'ruin' : 'wreck';
     groups.push({ id: k, title: t(`guide.g_${k}`), lead: ref('ruins').lead, look: 'tiles', shape: 'wide', entries: Object.values(R[k]).map((c): Entry => ({
       id: `${k}.${c.id}`, title: name(c), img: `art/event/${c.id}.webp`, ruling: `${kind}.${c.id}`,
-      body: () => {
-        const opts = c.do.flatMap((n) => (n.n === 'choice' ? n.options : []));
-        return `${flavor(kind, c.id)}${p(cap(all(c.do)))}${table(c.do)}${opts.length ? `<ul class="opts">${opts.map((o) => { const k2 = costs(o.cost); return `<li><b>${esc(pick([o.en, o.ru]))}</b>${k2 ? ` <small>${k2}</small>` : ''}: ${all(o.do) || (table(o.do) ? '' : t('cards.nothing'))}${table(o.do)}</li>`; }).join('')}</ul>` : ''}`;
-      },
+      body: () => `${flavor(kind, c.id)}${ru ? p(Texts.poi(kind, c.id, 17)) : Texts.poi(kind, c.id, 17)}${tale(kind, c.id)}`,
     })) });
   }
   groups.push({ id: 'nations', title: t('guide.g_nations'), lead: ref('nations').lead, look: 'tiles', shape: 'wide', entries: Object.values(R.nations).sort((a, b) => a.stars - b.stars).map((n): Entry => {
     const own = n.deck.map((id) => R.agents[id]).find((a) => a?.unique), deck = n.deck.map((id) => R.agents[id]).filter((a) => a && !a.unique);
     return { id: `nations.${n.id}`, title: esc(pick(D.names.nations[n.id])), img: art.nation(n.id), sub: '★'.repeat(n.stars), meta: [`<span class="stars">${'★'.repeat(n.stars)}<i>${'★'.repeat(Math.max(0, 5 - n.stars))}</i></span>`, `<span class="emb" style="background:${n.color}"><img src="${art.emblem(n.id)}" alt=""></span>`],
-      body: () => `${p(`<b>${t('guide.start_agents')}:</b> ${[own, ...deck].filter((a): a is AgentDef => !!a).map((a) => link(`agents.${(a.unique ? a : A.find((x) => x.kind === 'common' && x.base === a.base) ?? a).id}`, name(a))).join(', ')}`)}${own ? p(`${link(`agents.${own.id}`, `<b>${name(own)}</b>`)} ${eduIcon(own.edu)}: ${(ru ? printed(`agent.${own.base}`) : iconize(stop(E.talent(own.mods)))) || t('guide.no_talent')}`) : ''}` };
+      body: () => `${p(`<b>${t('guide.start_agents')}:</b> ${[own, ...deck].filter((a): a is AgentDef => !!a).map((a) => link(`agents.${(a.unique ? a : A.find((x) => x.kind === 'common' && x.base === a.base) ?? a).id}`, name(a))).join(', ')}`)}${own ? p(`${link(`agents.${own.id}`, `<b>${name(own)}</b>`)} ${eduIcon(own.edu)}: ${talent(own.id).join('; ')}`) : ''}` };
   }) });
   groups.push({ id: 'tribes', title: t('guide.g_tribes'), lead: ref('tribes').lead, look: 'tiles', shape: 'square', entries: Object.values(R.tribes).sort((a, b) => a.terrain.localeCompare(b.terrain) || pick(a).localeCompare(pick(b), lang())).map((x): Entry => {
     const loot = x.loot.gold ? `${x.loot.gold} ${ic('gold')}` : `${x.loot.amount ?? 0} ${ic(x.loot.res ?? 'goods')}`;
     return { id: `tribes.${x.id}`, title: name(x), img: art.tribe(x.id), sub: `${ic(x.terrain, 15)} ${name(R.terrain[x.terrain])}`, ruling: `tribe.${x.id}`,
-      meta: [`${ic('population')} ${x.population}`, `${ic('hostility')} ${x.hostility}`, `${t('loot')} ${loot}`, cards(x.copies)],
+      meta: [esc(Texts.region(x.id)), `${ic('population')} ${x.population}`, `${ic('hostility')} ${x.hostility}`, `${t('loot')} ${loot}`, cards(x.copies)],
+      text: () => `${Texts.region(x.id)} ${name(R.terrain[x.terrain])}`,
       body: () => p(`${t('terrain')}: ${link(`terrain.${x.terrain}`, `${ic(x.terrain)} ${name(R.terrain[x.terrain])}`)}`) };
   }) });
-  groups.push({ id: 'tactics', title: t('guide.g_tactics'), look: 'toc', entries: Object.values(R.tactics).map((x): Entry => ({ id: `tactics.${x.id}`, title: name(x), sub: iconize(esc(Texts.tactic(x.id))), ruling: `tactic.${x.id}`, body: () => p(iconize(stop(ru ? Texts.tactic(x.id) : E.tactic(x)))) })) });
+  groups.push({ id: 'tactics', title: t('guide.g_tactics'), look: 'toc', entries: Object.values(R.tactics).map((x): Entry => ({ id: `tactics.${x.id}`, title: name(x), sub: Texts.tactic(x.id), ruling: `tactic.${x.id}`, body: () => p(stop(Texts.tactic(x.id, 17))) })) });
   groups.push({ id: 'terrain', title: t('guide.g_terrain'), look: 'tiles', shape: 'sign', entries: Object.values(R.terrain).map((x): Entry => {
     const tribes = Object.values(R.tribes).filter((r) => r.terrain === x.id);
     return { id: `terrain.${x.id}`, title: name(x), img: x.id, sub: x.yields.map((y) => ic(y, 15)).join(' ') || '—',
@@ -227,14 +229,18 @@ function shelf(g: Group): string {
   }).join('')}</div>`;
 }
 function page(g: Group, e: Entry): string {
-  const shown = g.entries.filter((x) => !x.of), i = shown.indexOf(e), prev = shown[i - 1], next = shown[i + 1];
   const r = e.ruling && RULINGS[e.ruling], how = r ? `<div class="ruling"><h4>${t('guide.ruling')}</h4><p>${iconize(r[lang() === 'ru' ? 'ru' : 'en'])}</p></div>` : '';
   const crumb = `<button class="crumb" data-guide-at="${g.id}">${esc(g.title)}</button>`;
   const head = g.id === 'book'
     ? `${e.img ? `<img class="banner" src="${e.img}" alt="">` : ''}${crumb}<h2>${e.title}</h2>${e.sub ? `<p class="lead">${iconize(e.sub)}</p>` : ''}`
     : `<header class="ce${e.img ? ` ${g.shape}` : ''}">${e.img ? pic(g, e.img, 'pic') : ''}<div>${crumb}<h2>${e.title}</h2>${e.meta?.length ? `<p class="meta">${e.meta.map((m) => `<span>${m}</span>`).join('')}</p>` : ''}</div></header>`;
+  return `${head}<div class="body">${e.body()}${how}</div>`;
+}
+/** The previous and next pages of the shelf, under the page and out of its scroll, so they stay in one place. */
+function steps(g: Group, e: Entry): string {
+  const shown = g.entries.filter((x) => !x.of), i = shown.indexOf(e), prev = shown[i - 1], next = shown[i + 1];
   const step = (x: Entry | undefined, back: boolean) => (x ? `<button class="${back ? 'pv' : 'nx'}" data-guide-at="${x.id}"><small>${back ? '‹' : '›'}</small> ${x.title.replace(/<[^>]+>/g, '')}</button>` : '<span></span>');
-  return `${head}<div class="body">${e.body()}${how}</div><nav class="pn">${step(prev, true)}${step(next, false)}</nav>`;
+  return `<nav class="pn">${step(prev, true)}${step(next, false)}</nav>`;
 }
 /** The index on the left: the shelves, or what was found. */
 function index(): string {
@@ -264,7 +270,7 @@ export function guide() {
   shown = key;
   const f = find(G.at) ?? find('book')!, target = f.e?.of ? find(f.e.of)! : f, typing = document.activeElement?.matches('[data-guide-q]');
   el.innerHTML = `<div class="gd" role="dialog" aria-label="${t('guide.almanac')}"><aside><input class="gq" type="search" data-guide-q placeholder="${t('guide.search')}" aria-label="${t('guide.search')}" value="${esc(G.q)}"><nav class="ix${G.q.trim() ? ' hits' : ''}">${index()}</nav></aside>
-<article data-shelf="${target.g.id}">${target.e ? page(target.g, target.e) : shelf(target.g)}</article>
+<article data-shelf="${target.g.id}">${target.e ? page(target.g, target.e) : shelf(target.g)}</article>${target.e ? steps(target.g, target.e) : ''}
 <button class="x" data-guide-close>${t('close')}</button></div>`;
   const a = el.querySelector('article')!, input = el.querySelector<HTMLInputElement>('[data-guide-q]')!;
   el.querySelector('nav.ix .sub .on')?.scrollIntoView({ block: 'nearest' });
@@ -290,6 +296,16 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'F1') { e.preventDefault(); G.open = !G.open; guide(); }
   else if (e.key === 'Escape' && G.open) { e.stopImmediatePropagation(); if (G.q && (e.target as HTMLElement).matches?.('[data-guide-q]')) { G.q = ''; (e.target as HTMLInputElement).value = ''; showIndex(); } else close(); }
   else if (e.key === 'Enter' && G.open && (e.target as HTMLElement).matches?.('[data-guide-q]')) { const h = hits(G.q)[0]; if (h) { G.at = h.e.id; guide(); } }
+  // The arrows (and in the search while it is empty): left and right turn the shelf's pages (right on a shelf opens its first), up and down go to the shelf before or after.
+  else if (G.open && e.key.startsWith('Arrow') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !((e.target as HTMLElement).matches?.('input, textarea') && (e.target as HTMLInputElement).value)) {
+    const f = find(G.at);
+    if (!f) return;
+    let to: string | undefined;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') to = f.e ? $('guide').querySelector<HTMLElement>(`.pn .${e.key === 'ArrowLeft' ? 'pv' : 'nx'}`)?.dataset.guideAt : e.key === 'ArrowRight' ? f.g.entries.find((x) => !x.of)?.id : undefined;
+    else { const l = shelves(), i = l.findIndex((g) => g.id === f.g.id); to = l[i + (e.key === 'ArrowUp' ? -1 : 1)]?.id; }
+    if (!to) return;
+    e.preventDefault(); G.at = to; G.shut = ''; guide();
+  }
 }, true);
 // While it is open, the game's own keys (the cards' numbers, Enter) stay out of it.
 document.addEventListener('keydown', (e) => { if (G.open) e.stopPropagation(); });
