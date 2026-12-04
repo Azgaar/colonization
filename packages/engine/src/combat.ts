@@ -33,7 +33,11 @@ export function buildingDefence(s: State, p: number): Part[] {
   // Defences add up: a stockade and the fort beside it count both (DD-93).
   const list = pl.buildings.filter((b) => building(s, b).defence);
   const parts = list.map((b) => ({ label: b, value: building(s, b).defence! }));
-  for (const m of mods(s, p, 'colonyDefence')) if (list.includes(m.building)) parts.push({ label: `fathers:${m.building}`, value: m.add });
+  // A Father's bonus for those buildings is one line under the Father's name (Kościuszko: +1 with a stockade, +1 more with a fort).
+  for (const f of pl.fathers) {
+    const add = s.def.fathers[f].mods.reduce((n, m) => n + (m.mod === 'colonyDefence' && list.includes(m.building) ? m.add : 0), 0);
+    if (add) parts.push({ label: `fathers:${f}`, value: add });
+  }
   return parts;
 }
 

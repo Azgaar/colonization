@@ -48,7 +48,7 @@ function standings(ranked: NonNullable<typeof D.over>['players']) {
   const over = D.over!, labels = [...new Set(ranked.flatMap((x) => x.parts.map((q) => q.label)))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
   const val = (x: (typeof ranked)[number], l: string) => x.parts.find((q) => q.label === l)?.value ?? 0, best = labels.map((l) => Math.max(...ranked.map((x) => val(x, l))));
   const cols = `grid-template-columns:minmax(0,1fr) repeat(${labels.length},34px) 52px`;
-  const head = `<li class="ehead" style="${cols}"><span></span>${labels.map((l) => `<span title="${named(l)}">${sign(l)}</span>`).join('')}<span>${icon('vp', 20)}</span></li>`;
+  const head = `<li class="ehead" style="${cols}"><span></span>${labels.map((l) => `<span title="${named(l)}" role="img" aria-label="${named(l)}">${sign(l)}</span>`).join('')}<span title="${t('vp')}" role="img" aria-label="${t('vp')}">${icon('vp', 20)}</span></li>`;
   return `<ol class="erank">${head}${ranked.map((x) => `<li class="${x.qualifies ? '' : 'out'}${x.player === me ? ' me' : ''}" style="${cols}"><b><span class="enm">${Places.name(x.player)}</span>${x.side === 'loyalist' ? ` <span title="${t('loyalist')}">${icon('king', 17)}</span>` : ''}${over.winners.includes(x.player) ? ` <span title="${t('ending.winner')}">${icon('winner', 17)}</span>` : ''}</b>${labels.map((l, q) => { const v = val(x, l); return `<span class="${v && v === best[q] ? 'best' : ''}">${v || '–'}</span>`; }).join('')}<strong>${x.score}</strong></li>`).join('')}</ol>`;
 }
 /** Why a tie on points went the way it did (W-16): more gold, then more agents; equal on both, the win is shared. */

@@ -37,11 +37,11 @@ const PAGES: Record<Exclude<TitlePage, "main" | "new" | "bench">, () => string> 
 <button class="wide" data-open-file>${t('title.open_saved')}</button>`,
   options: () => `<h2>${t('title.options')}</h2>${settings(false)}`,
   about: () => `<h2>${t('title.about')}</h2>
-<p class="lead">${t('title.colonization_board')}</p>
+<p class="lead">${t('title.colonization_board', { year: year(1) })}</p>
 <h3>${t('title.game_brief')}</h3><ul>
 <li>${t('title.turn_play')}</li>
 <li>${t('title.round_ends')}</li>
-<li>${t('title.15_bells')}</li>
+<li>${t('title.war_comes', { bells: D.settings.war.bells, rounds: D.settings.rounds.max, from: D.settings.war.loyalistFrom })}</li>
 <li>${t('title.colonies_hold')}</li></ul>
 <h3>${t('title.controls')}</h3><dl>
 ${matchMedia('(pointer: coarse)').matches
@@ -105,6 +105,7 @@ export function title() {
     ['data-t-page="options"', t('title.options'), false],
     ['data-t-page="about"', t('title.about'), false]
   ];
+  // The page's text scrolls inside it (`.pin`), not the page itself: a blurred backdrop on a scrolling box flickers over the moving map.
   // The name and the menu rise in once, when the title screen opens; a page slides in when it is opened, not when it is redrawn.
   const first = !was || was === "new",
     fresh = was !== page;
@@ -112,7 +113,7 @@ export function title() {
   el.innerHTML = `<div class="veil" aria-hidden="true"><div class="mist a"></div><div class="mist b"></div></div>
 <header class="brand${first ? " enter" : ""}"><h1>${t('title.colonization')}</h1><p>${t('title.new_world')}</p><div class="tag">${t('title.tagline', { year: year(1) })}</div></header>
 <nav class="menu-t${first ? " enter" : ""}">${items.map(([a, n, off], i) => `<button ${a} class="${page !== "main" && a.includes(`"${page}"`) ? "on" : ""}" ${off ? "disabled" : ""} style="--i:${i}"><b>${n}</b></button>`).join("")}</nav>
-${page === "main" ? "" : `<section class="page${fresh ? " anim" : ""}">${PAGES[page]()}<button class="pback" data-t-page="main">${t('back')}</button></section>`}
+${page === "main" ? "" : `<section class="page${fresh ? " anim" : ""}"><div class="pin">${PAGES[page]()}<button class="pback" data-t-page="main">${t('back')}</button></div></section>`}
 <small class="ver">v${version}${Pwa.update ? `<button data-sw-update>${t('pwa.update_now')}</button>` : ""}</small>`;
 }
 /** Open the title screen from the game. */

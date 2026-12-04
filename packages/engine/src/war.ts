@@ -1,7 +1,7 @@
 import type { Choice, Explained, Part, PlayerResult, Siege, State } from './types.ts';
 import { ask, decision, log, push, task } from './core.ts';
 import { dice } from './rng.ts';
-import { addBells, addGold, coloniesOf, collection, collectionSize, count, isMilitary, mods } from './util.ts';
+import { addBells, addGold, coloniesOf, collection, collectionSize, count, isMilitary, mods, tokensLeft } from './util.ts';
 import { distance, nb } from './map.ts';
 import { buildingDefence, cardStrength } from './combat.ts';
 
@@ -174,9 +174,12 @@ decision('mercenaries', {
   },
 });
 
-/** Where a player may place cards (W-7): the loyalist on their own colonies or any patriot's; a patriot on their own or the loyalist's, never another patriot's. */
-export const deployTargets = (s: State, p: number) =>
-  s.war!.sieges.flatMap((x, i) => (x.owner === p || p === s.war!.loyalist || x.owner === s.war!.loyalist ? [i] : []));
+/** Where a player may place cards (W-7): the loyalist on their own colonies or any patriot's; a patriot on their own or the loyalist's, never another patriot's.
+ *  A new stack on an enemy's slot takes one of the player's nation tokens: with none left, only slots they already attack. */
+export const deployTargets = (s: State, p: number) => {
+  const free = tokensLeft(s, p) > 0;
+  return s.war!.sieges.flatMap((x, i) => (x.owner === p || ((p === s.war!.loyalist || x.owner === s.war!.loyalist) && (free || !!x.stacks[p]?.length)) ? [i] : []));
+};
 // W-7: clockwise from the loyalist, each turn one or more cards face down on one slot, or a pass for good; until everyone has passed.
 task('deploy', (s, t) => {
   const q = s.war!.turn, n = q.length;

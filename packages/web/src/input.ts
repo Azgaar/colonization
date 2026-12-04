@@ -138,6 +138,8 @@ export function onCell(c: number | null, x: number, y: number) {
 }
 document.addEventListener('click', async (e: MouseEvent) => {
   const el = e.target as Element, q = (s: string) => el.closest<HTMLElement>(s); let x: HTMLElement | null;
+  // The click that ends a drag of the map only moved the view: it plays nothing, even where it lets go on a lit cell.
+  if (e.detail > 0 && q('.map-stage') && Board.stage.panned()) return;
   if ((x = q('[data-opt]'))) { const at = S.pickAt, o = at && Places.spaces(S.card)[at.id]?.options?.[+x.dataset.opt!]; if (at && o) { const c = Places.spaces(S.card)[at.id]?.cell; choose(o, c === undefined ? at.id : `cell:${c}`); } return; }
   // An agent is lifted by the pointer (above); from the keyboard or a screen reader, a click picks it or puts it down.
   if ((x = q('[data-agent]'))) { if (e.detail === 0 && Sim.kind() === 'turn' && !Sim.busy && !X.reports.length) { S.card = S.card === x.dataset.agent ? null : x.dataset.agent!; S.pickAt = null; S.look = null; bub().hidden = true; paint(); } return; }
@@ -176,7 +178,8 @@ document.addEventListener('click', async (e: MouseEvent) => {
   else if ((x = q('[data-cam]'))) { const c = x.dataset.cam; if (c === 'in' || c === 'out') Board.stage.zoomBy(c === 'in' ? 1.25 : 0.8); else if (c === 'home') Board.home(); else Board.fit(); }
   else if (q('[data-auto]')) { const r = D.round; U.menu = false; await Sim.auto((s) => s.round > r || !!s.war); clearNews(); Sim.news(); settle(); }
   else if (q('[data-menu]')) { U.menu = !U.menu; U.king = U.sheet = false; U.vp = null; paint(); }
-  else if (q('[data-king]')) { U.king = !U.king; U.sheet = U.menu = false; U.vp = null; paint(); }
+  // The King's box is not shown over an agent in hand: opening it puts the agent down.
+  else if (q('[data-king]')) { U.king = !U.king; U.sheet = U.menu = false; U.vp = null; if (U.king) { S.card = S.actor = S.pickAt = null; bub().hidden = true; } paint(); }
   else if ((x = q('[data-vp]'))) { const i = +x.dataset.vp!; U.vp = U.vp === i ? null : i; U.king = U.menu = false; paint(); }
   else if (q('[data-sheet]')) { U.sheet = !U.sheet; U.page = null; U.king = U.menu = false; U.vp = null; paint(); }
   else if ((x = q('[data-page]'))) { U.page = x.dataset.page || null; paint(); }

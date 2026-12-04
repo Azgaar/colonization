@@ -599,8 +599,10 @@
     transform: none;
     width: auto;
     max-height: none;
-    padding: 16px 16px 18px;
     border-radius: 16px;
+  }
+  .title .page .pin {
+    padding: 16px 16px 18px;
   }
   .title .page.anim {
     animation: fade-in 0.3s both;

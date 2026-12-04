@@ -160,7 +160,9 @@ export interface Settings {
     /** 🟡 the first player starts with. */
     startGold: number;
     /** 🟡 more for each seat after the first, clockwise: seat k (from 0) starts with startGold + k × seatGold. */
-    seatGold: number };
+    seatGold: number;
+    /** Nation tokens each nation has: one marks each alliance, one each enemy colony slot attacked in the war; none left, neither can be done. */
+    nationTokens: number };
   hand: { size: number };
   rounds: { max: number; firstYear: number; yearStep: number };
   tax: {

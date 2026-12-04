@@ -17,7 +17,9 @@ const wallet = () => `<span class="wallet">${(['gold', 'bells', 'crosses'] as co
 /** A card: picture, name, what it does, a note (what is missing), and the story line last, where it may be cut.
  * `flag` is what changes with the agent held (what it lacks here): laid over the foot of the picture, so the card keeps its size. `tip`, why it cannot be played now, is its tooltip. */
 interface Card { id?: string; pic: string; name: string; does?: string; note?: string; flag?: string; story?: string; cost?: string; cls?: string; tip?: string }
-const deck = ({ id = '', pic, name, does = '', note = '', flag = '', story = '', cost = '', cls = '', tip = '' }: Card) => `<div class="dk ${cls}"${id ? ` data-space="${id}"` : ''}${tip ? ` title="${tip}"` : ''}><img class="pic" src="${pic}" alt="">${cost ? `<span class="cost">${cost}</span>` : ''}${flag ? `<span class="flag">${flag}</span>` : ''}${id ? `<span class="tk">${Places.tokens(id)}</span>` : ''}<div class="dt"><b>${name}</b>${does ? `<small>${does}</small>` : ''}${note ? `<em>${note}</em>` : ''}${story ? `<i>${story}</i>` : ''}</div></div>`;
+/** A name whose longest word would not fit a narrow card shrinks with the card (`--fit`), rather than break inside the word. Cyrillic letters are wider. */
+const fit = (name: string) => { const w = Math.max(0, ...name.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '').split(/\s+/).map((x) => x.length + 0.15 * (x.match(/[\u0400-\u04ff]/g)?.length ?? 0))); return w > 8 ? ` style="--fit:${(136 / w).toFixed(1)}cqw"` : ''; };
+const deck = ({ id = '', pic, name, does = '', note = '', flag = '', story = '', cost = '', cls = '', tip = '' }: Card) => `<div class="dk ${cls}"${id ? ` data-space="${id}"` : ''}${tip ? ` title="${tip}"` : ''}><img class="pic" src="${pic}" alt="">${cost ? `<span class="cost">${cost}</span>` : ''}${flag ? `<span class="flag">${flag}</span>` : ''}${id ? `<span class="tk">${Places.tokens(id)}</span>` : ''}<div class="dt"><b${fit(name)}>${name}</b>${does ? `<small>${does}</small>` : ''}${note ? `<em>${note}</em>` : ''}${story ? `<i>${story}</i>` : ''}</div></div>`;
 const back = () => `<button class="back" data-close>${t('map')}</button>`;
 /** Victory points in a section's title, which every card under it gives at the end. */
 const vp = (n: number) => `<span class="gain" title="${t('vp')}">${n}${icon('vp', 16)}</span>`;
@@ -33,7 +35,7 @@ function land(home: Snapshot['colonies'][number], ys: Snapshot['land']) {
 }
 /** A colony's defence and where it comes from: the colony itself, its terrain, defensive buildings. */
 function defence(h: { cell: number; defence: number; parts: { label: string; value: number }[] }) {
-  const name = (l: string) => (l === 'colony' ? t('part.colony') : D.names.terrain[l] ? pick(D.names.terrain[l]).toLowerCase() : D.buildings[l] ? pick(D.buildings[l]).toLowerCase() : l);
+  const name = (l: string) => (l === 'colony' ? t('part.colony') : D.names.terrain[l] ? pick(D.names.terrain[l]).toLowerCase() : D.buildings[l] ? pick(D.buildings[l]).toLowerCase() : l.startsWith('fathers:') ? pick(D.fathers[l.slice(8)]!) : l);
   // What the King would bring against it if the war came now, as in the King's panel: the war is lost colony by colony, so it is seen where the colony is built up.
   const A = Places.army(), n = A.loyal === me ? null : A.per[h.cell] ?? 0, threat = n === null ? '' : ` · ${t('scenes.threat_now', { n, k: n * D.settings.war.refStrength, rc: icon('redcoat', 14), power: icon('power', 14) })}`;
   return `${t('defence')} ${icon('power', 14)} <b>${h.defence}</b> = ${h.parts.map((x) => `${name(x.label)} ${x.value}`).join(' + ')}${threat}`;
@@ -45,7 +47,8 @@ function building(b: string, sp: Spaces) {
   if (P.buildings.includes(b)) return deck({ id: `lot:${b}`, pic: art.building(b), name, does: (S.card && Places.label(sp[`lot:${b}`])) || work(b), cls: `bl built${def.improvement ? ' up' : ''}` });
   const s = sp[`build:${b}`], gone = D.left[b] <= 0, base = def.requires && !P.buildings.includes(def.requires);
   const note = gone ? t('scenes.none_left') : base ? `${t('scenes.needs')} ${cap(pick(D.buildings[def.requires!]))}` : '';
-  const flag = !note && S.card && s && !s.options ? (s.need ? Places.lack(s) : s.why) : '';
+  // With every place taken the reason is the same for every card: said once, in the title (colony), not on each.
+  const flag = !note && S.card && s && !s.options && P.buildings.length < D.settings.buildings.max ? (s.need ? Places.lack(s) : s.why) : '';
   return deck({ id: `build:${b}`, pic: art.building(b), name, does: work(b), note, flag, cost: `${s?.cost ?? def.timber}${icon('timber', 16)}`, cls: `bl plan${def.improvement ? ' up' : ''}${gone ? ' gone' : ''}${base ? ' locked' : ''}` });
 }
 /** What threatens the warehouse: the tribes whose villages would raid the player's colonies when the natives stir (none behind a fort), and an empty larder,
@@ -62,7 +65,7 @@ function colony(sp: Spaces) {
   // Seven basic buildings, each with the one improvement that can follow it.
   const basics = Object.keys(D.buildings).filter((b) => !D.buildings[b].improvement), next = (b: string) => Object.keys(D.buildings).find((x) => D.buildings[x].requires === b);
   const tree = `${basics.map((b) => building(b, sp)).join('')}${basics.map((b) => { const n = next(b); return n ? building(n, sp) : '<span></span>'; }).join('')}`;
-  const seats = `${P.fathers.map((f) => deck({ pic: art.father(f), name: pick(D.fathers[f]), does: Texts.father(f, 14), story: lore(f), cls: 'fa' })).join('')}${'<div class="dk seat"></div>'.repeat(Math.max(0, D.settings.fathers.max - P.fathers.length))}`;
+  const seats = `${P.fathers.map((f) => deck({ pic: art.father(f), name: pick(D.fathers[f]), does: Texts.father(f, 14), story: lore(f), cls: 'fa' })).join('')}${'<div class="dk seat"></div>'.repeat(Math.max(0, P.fathersMax - P.fathers.length))}`;
   const supply = S.card ? `<small>${pick(ACT.supply)}: ${sp.deck?.options ? `${Places.plus(-1, 'food')}, ${t('places.draw_1')}` : Places.label(sp.deck)}</small>` : '';
   $('sCol').style.backgroundImage = `url(${art.nation(P.nation)})`;
   // A name being typed survives the screen being drawn again.
@@ -70,8 +73,8 @@ function colony(sp: Spaces) {
   $('sCol').innerHTML = `${back()}<div class="in"><h2>${Places.name(me)}${wallet()}</h2><div class="two">
 <div><div class="lands n${homes.length}">${homes.map((h) => land(h, ys)).join('') || `<p>${t('scenes.no_colony')}</p>`}</div>${homes.length ? `<p class="defs">${homes.map((h) => `${homes.length > 1 ? `${colonyName(h)}: ` : ''}${defence(h)}`).join('<br>')}</p>` : ''}
 <div class="stores"><div data-space="deck" class="wz"><h4>${t('warehouse')} ${Places.sum(P.wh)}/${D.cap} ${supply}</h4><div class="heap wide">${goods(P.wh).map((r) => `<span>${icon(r, 27)}</span>`).join('')}${'<i></i>'.repeat(Math.max(0, D.cap - Places.sum(P.wh)))}</div></div><div><h4>${t('hold')}</h4>${hull()}</div></div>${perils()}</div>
-<div><h4>${t('buildings')} ${P.buildings.length}/${D.settings.buildings.max} <small>${t('scenes.each_building', { vp: vp(D.settings.score.building) })} · ${t('scenes.under_building')}</small></h4><div class="tree">${tree}</div>
-<h4>${t('fathers')} ${P.fathers.length}/${D.settings.fathers.max} <small>${t('scenes.each_father', { vp: vp(D.settings.score.father) })}</small></h4><div class="row-dk">${seats}</div></div></div></div>`;
+<div><h4>${t('buildings')} ${P.buildings.length}/${D.settings.buildings.max} <small>${t('scenes.each_building', { vp: vp(D.settings.score.building) })} · ${S.card && P.buildings.length >= D.settings.buildings.max ? t('scenes.no_place') : t('scenes.under_building')}</small></h4><div class="tree">${tree}</div>
+<h4>${t('fathers')} ${P.fathers.length}/${P.fathersMax} <small>${t('scenes.each_father', { vp: vp(D.settings.score.father) })}</small></h4><div class="row-dk">${seats}</div></div></div></div>`;
   const again = ed && $('sCol').querySelector<HTMLInputElement>(`[data-rename="${ed.cell}"]`);
   if (again) { again.value = ed.value; again.focus(); again.setSelectionRange(ed.at, ed.at); }
   const T = Board.terrain, k = T.width / W;

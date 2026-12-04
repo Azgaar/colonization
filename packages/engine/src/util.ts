@@ -15,6 +15,9 @@ export const removeOne = <T>(a: T[], x: T) => { const i = a.indexOf(x); if (i < 
 /** Player order for a phase, clockwise from the first player. */
 export const turnOrder = (s: State, from = s.first) => s.players.map((_, i) => (from + i) % s.players.length);
 
+/** Nation tokens a player has left: one lies on each ally's tribe card and on each enemy colony slot they attack in the war. */
+export const tokensLeft = (s: State, p: number) =>
+  s.def.settings.players.nationTokens - count(s.settlements, (x) => x.alive && x.ally === p) - (s.war ? count(s.war.sieges, (x) => x.owner !== p && !!x.stacks[p]?.length) : 0);
 export const coloniesOf = (s: State, p: number): Colony[] => s.colonies.filter((c) => c.owner === p);
 export const colonyAt = (s: State, cell: number) => s.colonies.find((c) => c.cell === cell);
 export const settlementAt = (s: State, cell: number): Settlement | undefined => s.settlements.find((x) => x.alive && x.cell === cell);

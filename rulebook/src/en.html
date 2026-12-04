@@ -183,7 +183,7 @@
             </li>
             <li>
               <b>Players.</b> Each player chooses a nation; two nations share each colour, and no two players may have
-              the same colour. Each takes their nation’s board, ship, pawn, colony markers and unique agent, and
+              the same colour. Each takes their nation’s board, ship, pawn, colony markers, <rv p="settings.players.nationTokens"></rv> nation tokens and unique agent, and
               shuffles it with the common agents they took into their own deck, at the left of their nation board; their discard goes at its right and their Founding Fathers below it. Gold, bells and crosses are tokens kept by the board. Everyone starts with no bells, crosses or resources. For a
               first game, choose a nation with one ★: they are the easiest. Choose a first player at random and give them
               the first-player marker and <rv p="settings.players.startGold"></rv> 🟡; going clockwise, each next player takes
@@ -617,7 +617,7 @@
             </li>
             <li>
               <b>Alliance:</b> at hostility <rv p="settings.natives.allianceMax"></rv> or lower, any agent may
-              ally with a settlement that has no ally yet. A gift that brings the hostility to 0 makes the alliance too. Put your marker on its card. In the war, each ally gives you
+              ally with a settlement that has no ally yet. A gift that brings the hostility to 0 makes the alliance too. Put one of your nation tokens on its card; with none left, you cannot ally. In the war, each ally gives you
               a Brave card worth <rv p="settings.war.allyCubes"></rv> 🗡️. The alliance ends if the hostility reaches
               <rv p="settings.natives.allianceBreak"></rv>.
             </li>
@@ -815,8 +815,10 @@
             </li>
           </ul>
           <p>
-            On an enemy’s slot, put your nation token on your stack, so everyone knows whose it is. If you place there
-            again, add the cards to that stack. Cards on your own slots need no token.
+            On an enemy’s slot, put one of your nation tokens on your stack, so everyone knows whose it is. If you place there
+            again, add the cards to that stack. Cards on your own slots need no token. The tokens on your allies’ cards
+            stay there, so of your <rv p="settings.players.nationTokens"></rv> you may have fewer to attack with: with none left, you attack no new colony,
+            but you may still add to your stacks and guard your own.
           </p>
           <div class="remember" data-title="Bluff">
             <p>

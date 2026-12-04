@@ -6,7 +6,7 @@ import { dice, shuffle } from './rng.ts';
 import {
   addBells, addCrosses, addGold, addRef, agent, building, canRemove, cardHas, changePrice, coloniesOf, combinedHostility,
   drawAgent, drawCard, fillPier, fillSalon, gainNative, has, mods, reducePopulation, removeOne, retire, setHostility, stockKinds,
-  takeFromPier, total, turnOrder, uniq,
+  takeFromPier, tokensLeft, total, turnOrder, uniq,
 } from './util.ts';
 import { adjacent, colonyProblem, shipInEurope } from './map.ts';
 import { attackOptions, startAttack } from './combat.ts';
@@ -218,7 +218,7 @@ export function actionsFor(s: State, p: number, card: string): { action: string;
   add('gift', none ?? (anyGift ? (total(pl.wh) ? null : 'needs 1 resource') : pl.wh.goods ? null : 'needs 1 goods'),
     natives((x) => s.hostility[x.tribe] > 0).flatMap((o) => (anyGift ? stockKinds(pl.wh).map((r) => ({ ...o, r })) : [o])));
   add('preach', none ?? (s.nativesLeft ? null : 'no native agents left'), natives((x) => preachCost(s, p, x.tribe, card) <= pl.crosses));
-  add('alliance', none ?? (a.edu >= s.def.settings.natives.allianceEdu ? null : 'needs higher education'),
+  add('alliance', none ?? (a.edu >= s.def.settings.natives.allianceEdu ? null : 'needs higher education') ?? (tokensLeft(s, p) > 0 ? null : 'no nation token left'),
     natives((x) => x.ally === null && combinedHostility(s, p, x.tribe) <= allianceMax(s, p)));
   return out;
 }
@@ -324,7 +324,7 @@ const actions: Record<string, (s: State, p: number, c: any) => void> = {
     setHostility(s, x.tribe, s.hostility[x.tribe] - (set.natives.giftByPrice ? s.price[r] : set.natives.giftBase) - hits);
     log(s, { e: 'gift', p, settlement: x.n, hits });
     // A gift that calms the tribe fully allies this settlement with the giver (natives.giftAllies).
-    if (set.natives.giftAllies && x.ally === null && s.hostility[x.tribe] === 0) { x.ally = p; log(s, { e: 'alliance', p, settlement: x.n }); }
+    if (set.natives.giftAllies && x.ally === null && s.hostility[x.tribe] === 0 && tokensLeft(s, p) > 0) { x.ally = p; log(s, { e: 'alliance', p, settlement: x.n }); }
   },
   preach(s, p, c) {
     const x = s.settlements[c.settlement - 1];

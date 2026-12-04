@@ -26,9 +26,11 @@ const run = promisify(execFile);
 const OUT = `${ROOT}/print/dist/3d-boards`,
   WORK = `${ROOT}/print/dist/.build/3d-boards`;
 const HEIGHT = 1, // five 0.2 mm layers
-  WALL = 0.8, // two lines of a 0.4 mm nozzle
-  TIE = 0.8, // the bars joining rings
+  LINE = 0.42, // the slicer's line width (0.4 mm nozzle)
+  WALL = 2 * LINE, // walls two lines wide
+  TIE = 2 * LINE, // the bars joining rings
   NEAR = 8, // rings this far apart or closer are tied to each other
+  EASE = 2, // a slide's channel widens into each nest along this radius
   COLOR = "#c9a24a";
 const BED = Number(process.argv.find(a => a.startsWith("--bed="))?.slice(6) ?? 180),
   EDGE = 4,
@@ -82,12 +84,7 @@ function ties(holes: Hole[], keep: Box[]): Box[] {
       const between = holes.some((o, k) => k !== i && k !== j && tie(holes[i]!, o) && tie(o, holes[j]!) && (tie(holes[i]!, o)!.gap < t.gap && tie(o, holes[j]!)!.gap < t.gap));
       if (between) continue;
       if (t.gap > 2 * WALL) {
-        const a = holes[i]!,
-          b = holes[j]!,
-          // ties where the board draws them, else one at the middle of the shared span
-          // (off the middle a round pocket's ring curves away from the gap, so these run from centre to centre: the pockets cut them back to the rings)
-          [l, r] = a.x < b.x ? [a, b] : [b, a],
-          boxes = a.tieY && b.tieY && t.box.h === TIE ? a.tieY.map(y => ({ x: l.x + l.w / 2, y: y - TIE / 2, w: r.x + r.w / 2 - (l.x + l.w / 2), h: TIE })) : [t.box];
+        const boxes = [t.box];
         if (!boxes.every(clear)) continue;
         out.push(...boxes);
       }
@@ -144,7 +141,7 @@ function shape(p: Piece, all: Hole[], before: Piece[], keep: Box[]) {
 offset(delta=-${WALL / 4}) offset(delta=${WALL / 4}) difference() {
   union() {
     offset(r=${WALL}) union() { ${p.holes.map(at).join(" ")} }
-    ${ties(p.holes, keep).map(t => at(t)).join("\n    ")}
+    ${ties(p.holes.filter(h => !h.slide), keep).map(t => at(t)).join("\n    ")}
   }
   ${all.map(at).join("\n  ")}
   ${before.length ? `offset(r=${WALL}) union() { ${before.flatMap(q => q.holes).map(at).join(" ")} }` : ""}
@@ -224,12 +221,66 @@ if (layouts.every(b => existsSync(page(b.id)))) {
   }
 } else console.log("overlays: build the boards first (node print/build.ts en 05-europe-board 06-nation-boards): without them ties may cross the panels' tabs, and there are no pictures");
 const shapes = new Map(pieces.map((p, i) => [p, shape(p, layouts.find(b => b.id === p.board)!.holes, pieces.slice(0, i).filter(q => q.board === p.board), keep.get(p.board) ?? [])]));
+/* ---- the round track: a slide for the round marker, a 16 mm glass cabochon. Two rails, bulging round a nest at each round;
+ * a floor two layers high: a ring round each nest's hole (a little smaller than the glass, so it settles in) with a
+ * lip on it round the glass, and between two nests three bars along the track joining the rings; the lip and the bars stand
+ * a little lower than the rails, so the glass stays put until it is pushed over them to the next nest.
+ * Simple flat shapes, sized in whole lines of a 0.42 mm extrusion. A test strip (three nests, a letter on a tab) to try first. ---- */
+type Slide = { id: string; waist: number; hole: number; floor: number; rim: number; bar: number; lip: { d: number; w: number }; top: number; about: string };
+/** The track as printed: what holds the glass is how high the lip and the bars stand (top), between the floor and the rails. */
+const slide = (id: string, top: number): Slide => ({
+  id,
+  waist: 16.1,
+  hole: 15.8,
+  floor: 0.4,
+  rim: 3 * LINE,
+  bar: 3 * LINE,
+  lip: { d: 16.4, w: LINE },
+  top,
+  about: `a 0.4 mm floor ring round each 15.8 mm nest, a one-line lip round the glass and three bars between nests, lip and bars ${top} mm high (rails ${HEIGHT} mm)`
+});
+const TRACK = slide("J", 0.6); // chosen by printing: 0.4 mm slid out too easily, 0.8 and 1 mm held too hard
+const VARIANTS: Slide[] = [TRACK];
+/** The bars' places across the track: its middle and the gilt lines .35 mm inside the printed 10 mm bar (print/boards.ts). */
+const BAR_Y = [-(5 - 0.175), 0, 5 - 0.175];
+const nests = layouts.find(b => b.id === "europe")!.holes.filter(h => h.slide).sort((a, b) => a.x - b.x),
+  NEST = nests[0]!.w,
+  PITCH = nests[1]!.x - nests[0]!.x;
+/** A slide of n nests, the first nest's centre at the origin, y up; with a lettered tab at its left end when it is a test strip; flat: its outline only. */
+function strip(v: Slide, n: number, tab: boolean, flat = false) {
+  const c = (i: number) => `translate([${f(i * PITCH)}, 0])`,
+    circles = Array.from({ length: n }, (_, i) => `${c(i)} circle(d=${NEST});`).join(" "),
+    holes = Array.from({ length: n }, (_, i) => `${c(i)} circle(d=${v.hole});`).join(" "),
+    channel = `translate([0, ${-v.waist / 2}]) square([${f((n - 1) * PITCH)}, ${v.waist}]);`,
+    pocket = `offset(r=-${EASE}) offset(r=${EASE}) union() { ${circles} ${channel} }`,
+    lug = tab ? `translate([${-NEST / 2 - WALL - 7}, -4]) offset(r=1) square([7, 8]);` : "",
+    // between two nests: three bars along the track, ring to ring, in the middle and on the printed track's two gilt lines
+    bars = Array.from({ length: n - 1 }, (_, i) => BAR_Y.map(y => `translate([${f(i * PITCH)}, ${f(y - v.bar / 2)}]) square([${f(PITCH)}, ${f(v.bar)}]);`).join(" ")).join(" "),
+    rails = `difference() { union() { offset(r=${WALL}) union() { ${circles} ${channel} } ${lug} } ${pocket} }`,
+    floor = `difference() { intersection() { ${pocket} offset(r=${v.rim}) union() { ${holes} } } ${holes} }`,
+    // the bars between nests stand as high as the lip, kept out of each nest
+    high = `difference() { intersection() { ${pocket} union() { ${bars} } } ${Array.from({ length: n }, (_, i) => `${c(i)} circle(d=${v.lip.d});`).join(" ")} }`;
+  // the lip: a ring on the floor ring, round the glass, that it has to rise over to leave the nest
+  const lip = `intersection() { ${pocket} union() { ${Array.from({ length: n }, (_, i) => `${c(i)} difference() { circle(d=${f(v.lip.d + 2 * v.lip.w)}); circle(d=${v.lip.d}); }`).join(" ")} } }`;
+  if (flat) return `union() { ${rails} ${floor} ${high} }`;
+  return `difference() {
+  union() { linear_extrude(${HEIGHT}) ${rails} linear_extrude(${v.floor}) ${floor} linear_extrude(${v.top}) ${high} translate([0, 0, ${v.floor - 0.01}]) linear_extrude(${f(v.top - v.floor + 0.01)}) ${lip} }
+  ${tab ? `translate([${-NEST / 2 - WALL - 3.5}, 0, ${HEIGHT - 0.4}]) linear_extrude(1) text("${v.id}", size=4.6, font="Liberation Sans:style=Bold", halign="center", valign="center");` : ""}
+}`;
+}
+/** The full track, placed in its piece's coordinates. */
+const track = (p: Piece, flat = false) => {
+  const ns = p.holes.filter(h => h.slide).sort((a, b) => a.x - b.x);
+  return `translate([${f(ns[0]!.x + ns[0]!.w / 2 - p.x0)}, ${f(p.h - (ns[0]!.y + ns[0]!.h / 2 - p.y0))}${flat ? "" : ", 0"}]) ${strip(TRACK, ns.length, false, flat)}`;
+};
+
 const meshes = new Map<Piece, Mesh>();
 await Promise.all(
   pieces.map(async p => {
     const file = `${WORK}/${p.board}-${p.name}`;
-    writeFileSync(`${file}.scad`, `linear_extrude(${HEIGHT}) { ${shapes.get(p)!} }`);
-    writeFileSync(`${file}.2d.scad`, shapes.get(p)!);
+    const slide = p.holes.some(h => h.slide);
+    writeFileSync(`${file}.scad`, slide ? `$fn = 96;\n${track(p)}` : `linear_extrude(${HEIGHT}) { ${shapes.get(p)!} }`);
+    writeFileSync(`${file}.2d.scad`, slide ? `$fn = 96;\n${track(p, true)}` : shapes.get(p)!);
     await Promise.all([run(OPENSCAD, ["-o", `${file}.stl`, `${file}.scad`], { maxBuffer: 1 << 26 }), run(OPENSCAD, ["-o", `${file}.svg`, `${file}.2d.scad`], { maxBuffer: 1 << 26 })]);
     const m = parseStl(readFileSync(`${file}.stl`, "utf8"));
     if (!m.t.length) throw new Error(`overlay ${p.board} ${p.name} came out empty`);
@@ -282,6 +333,31 @@ if (keep.size) {
   }
 }
 
+mkdirSync(`${OUT}/tests`, { recursive: true });
+const tests = await Promise.all(
+  VARIANTS.map(async v => {
+    const file = `${WORK}/round-test-${v.id}`;
+    writeFileSync(`${file}.scad`, `$fn = 96;\n${strip(v, 3, true)}`);
+    await run(OPENSCAD, ["-o", `${file}.stl`, `${file}.scad`], { maxBuffer: 1 << 26 });
+    const m = parseStl(readFileSync(`${file}.stl`, "utf8"));
+    writeFileSync(`${OUT}/tests/round-${v.id}.stl`, binaryStl(m, `round test ${v.id}`));
+    return m;
+  })
+);
+{
+  const objs: Obj[] = tests.map((m, i) => ({ name: `round-test-${VARIANTS[i]!.id}`, parts: [{ name: "strip", mesh: m, color: COLOR }] }));
+  const pl = plates(tests.map((m, i) => ({ obj: i, w: bounds(m).size[0]!, h: bounds(m).size[1]!, lo: bounds(m).lo })));
+  pl.forEach((items, k) => writeFileSync(`${OUT}/plates/round-tests${pl.length > 1 ? `-${k + 1}` : ""}.3mf`, threeMf(objs, items, "Colonization: round track tests")));
+  plateFiles.push({ name: "round-tests", board: "Round track tests (one of each variant)", pieces: tests.length });
+  // a picture of the four, tilted so the floors and chamfers show, each with a cabochon in its middle nest
+  const body = VARIANTS.map(
+    (v, i) =>
+      `translate([0, ${-i * 26}, 0]) { color("${COLOR}") import("${OUT}/tests/round-${v.id}.stl"); color([0.55, 0.75, 0.95, 0.55]) translate([${f(PITCH)}, 0, 0]) scale([1, 1, 0.35]) sphere(d=16, $fn=64); }`
+  ).join("\n");
+  writeFileSync(`${WORK}/round-tests.scad`, `color("#1d3a57") translate([-30, ${-VARIANTS.length * 26 + 9}, -1]) cube([100, ${VARIANTS.length * 26 + 8}, 1]);\n${body}`);
+  await run(OPENSCAD, ["-o", `${OUT}/previews/round-tests.png`, "--imgsize=1600,1400", "--viewall", "--autocenter", "--camera=0,0,0,50,0,20,0", "--colorscheme=Tomorrow", `${WORK}/round-tests.scad`], { maxBuffer: 1 << 26 });
+}
+
 const mm = (n: number) => `${+n.toFixed(1)}`;
 const rows = pieces.map(p => `| ${p.board} | \`stl/${p.board}-${p.name}.stl\` | ${mm(p.w)} × ${mm(p.h)} | ${mm(p.x0)}, ${mm(p.y0)} |`);
 writeFileSync(
@@ -295,6 +371,8 @@ Low grids glued on the printed Europe and nation boards, so cubes, building tile
 
 - \`plates/\` — plates for a ${BED} × ${BED} mm bed${BED === 180 ? " (Bambu Lab A1 mini)" : ""}; a piece longer than the bed lies diagonally. Print the Europe plates once and the nation plate once per nation board.
 ${plateFiles.map(p => `  - \`${p.name}.3mf\` — ${p.board}: ${p.pieces} piece${p.pieces > 1 ? "s" : ""}`).join("\n")}
+- \`tests/\` — short strips of the round track, three nests each, to choose how the cabochon is held:
+${VARIANTS.map(v => `  - \`round-${v.id}.stl\` — ${v.about}.`).join("\n")}
 - \`stl/\` — each piece alone.
 - \`previews/\` — each board with its pieces in place.
 
@@ -310,7 +388,8 @@ ${rows.join("\n")}
 
 - ${HEIGHT} mm high, walls ${WALL} mm (two lines of a 0.4 mm nozzle); no floor, so the board's art shows through every pocket.
 - A ring round every pocket; rings that touch merge into one wall, and ${TIE} mm ties join each ring to its neighbours, so each group of places is one piece.
-- Cube pockets 10.3 mm, centred in the printed 12 mm cells; building pockets 0.4 mm larger than the tile all round; round wells 16.3 mm for the 16 mm glass cabochon.
+- Cube pockets 10.3 mm, centred in the printed 12 mm cells; building pockets 0.4 mm larger than the tile all round.
+- The round track is a slide for the 16 mm glass cabochon: two rails bulging round a nest at each round, and in each nest a ring of floor ${TRACK.floor} mm high round a ${TRACK.hole} mm chamfered hole, so the glass settles into each nest and rides over the rings to the next.
 - Europe: three pieces, the round track; the left building piles with the market; the right piles with the demand cells and the barracks. A nation board: two pieces, the buildings; the warehouse with the hold.
 
 ## Printing and fitting

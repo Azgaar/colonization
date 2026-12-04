@@ -9,18 +9,17 @@
  *   in the first three layers, so it prints in the same two colours with no supports;
  * - ships, pawns and colonies: chunky silhouettes 6–7 mm thick, printed lying down, standing on a flat edge in play;
  * - every raised line is at least 0.8 mm wide and every gap at least 0.6 mm: thinner details are dropped, smaller gaps closed.
- * The pictures are the game's own: icons (packages/web/src/icons.ts), nation emblems (packages/web/art/emblem), the numbers in Alegreya Sans.
+ * The pictures are the game's own icons (packages/web/src/icons.ts), the numbers in Alegreya Sans; nation tokens are made by nations.ts.
  * Chrome draws each face; the outlines are traced from it (trace.ts) and OpenSCAD makes the solids.
  */
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { shape } from "../../packages/web/src/icons.ts";
-import { Chrome } from "../chrome.ts";
 import { COLOURS, nationsOf, R, ROOT } from "../model.ts";
 import { tokens } from "../tokens.ts";
 import { binaryStl, bounds, type Mesh, type Obj, parseStl, threeMf } from "./mesh.ts";
-import { trace } from "./trace.ts";
+import { draw, type Face, fix, type Item, polygon } from "./faces.ts";
 
 const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD", "/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD", "/usr/bin/openscad", "/usr/local/bin/openscad", "/opt/homebrew/bin/openscad"].find(
   p => p && existsSync(p)
@@ -29,109 +28,28 @@ if (!OPENSCAD) throw new Error("OpenSCAD not found: install it or set OPENSCAD")
 const run = promisify(execFile);
 const OUT = `${ROOT}/print/dist/3d`,
   WORK = `${ROOT}/print/dist/.build/3d`;
-const PPM = 40; // pixels a millimetre when the faces are drawn
 const RELIEF = 0.6, // three layers of 0.2 mm
   CHAMFER_LO = 0.4,
   CHAMFER_HI = 0.3,
   RIM = 1.0;
-const CREAM = "#f3ead3",
-  DARK = "#3a2a12";
+const CREAM = "#f3ead3";
 /** Raised art: a little bolder; then everything narrower than 0.8 mm dropped and every gap under 0.6 mm closed. */
 const FIX_RELIEF = { bold: 0.06, open: 0.4, close: 0.3 };
 const FIX_SOLID = { bold: 0, open: 0.4, close: 0.3 };
 
 /* ---- the pictures ---- */
-type Item = { svg?: string; text?: string; h: number; maxW?: number; solid?: boolean };
-type Row = { cy: number; gap: number; items: Item[] };
-type Face = { w: number; h: number; rows: Row[] };
 const svg24 = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="#000">${body}</svg>`;
 const icon = (k: string) => svg24(shape(k));
-const emblem = (id: string) => readFileSync(`${ROOT}/packages/web/art/emblem/${id}.svg`, "utf8");
-/** Pictures redrawn for 3D: the coin as a ring round a dot; the bell without its yoke; the tipi with its door; a three-masted ship (stern castle, bowsprit, billowed square sails, pennant); the pawn's neck; the colony as a house with chimney, door and window beside a palisade. */
+/** Pictures redrawn for 3D: the tipi with its door; a three-masted ship (stern castle, bowsprit, billowed square sails, pennant); the pawn's neck; the colony as a house with chimney, door and window beside a palisade. */
 const ART = {
-  gold: svg24(`<circle cx="12" cy="12" r="10" fill="#000"/><circle cx="12" cy="12" r="6.8" fill="#fff"/><circle cx="12" cy="12" r="4.3" fill="#000"/>`),
-  bells: svg24(`<path d="M12 6.85c-3.27 0-4.25 1.23-4.42 3.44l-.33 3.76c-.25 2.54-1.64 4.17-3.93 5.24V20.1h17.35v-.82c-2.29-1.06-3.68-2.7-3.93-5.24l-.33-3.76c-.16-2.21-1.15-3.44-4.42-3.44Z" fill="#000"/><rect x="10.4" y="3.6" width="3.2" height="4" rx="1" fill="#000"/><circle cx="12" cy="21.6" r="1.9" fill="#000"/>`),
   natives: svg24(`${shape("natives")}<path d="M12 14.6 10.2 21h3.6Z" fill="#fff"/>`),
   ship: svg24(`<path fill="#000" d="M2.6 11.8H6.2V14.2H17.4L21.8 13.4Q21 18.6 17 21H7.6Q4.2 19.8 2.6 11.8Z"/><path fill="#000" d="M20.3 14.6 23.4 10.6 24.3 11.4 21.4 15.3Z"/><rect fill="#000" x="6" y="5.4" width="1.2" height="9"/><rect fill="#000" x="11.4" y="0.6" width="1.2" height="13.8"/><rect fill="#000" x="16.8" y="3.4" width="1.2" height="11"/><path fill="#000" d="M12.6 0.6 16.8 1.4 12.6 2.2Z"/><path fill="#000" d="M4.2 7.0H7.6Q8.5 9.20 7.6 11.4Q5.90 12.3 4.2 11.4Q3.3000000000000003 9.20 4.2 7.0Z M10.0 3.0H13.9Q14.8 4.80 13.9 6.6Q11.95 7.5 10.0 6.6Q9.1 4.80 10.0 3.0Z M9.6 8.3H14.0Q14.9 10.45 14.0 12.6Q11.80 13.5 9.6 12.6Q8.7 10.45 9.6 8.3Z M16.3 4.4H19.0Q19.9 6.00 19.0 7.6Q17.65 8.5 16.3 7.6Q15.4 6.00 16.3 4.4Z M16.0 9.0H19.8Q20.7 10.80 19.8 12.6Q17.90 13.5 16.0 12.6Q15.1 10.80 16.0 9.0Z"/>`),
   pawn: svg24(`${shape("pawn")}<rect x="10.6" y="8" width="2.8" height="4" fill="#000"/>`),
   colony: svg24(`<path fill="#000" d="M3.4 11.6 10 4.6 16.6 11.6 15.3 11.6V21H4.7V11.6Z"/><rect fill="#000" x="12.4" y="5" width="2.2" height="4.6"/><path fill="#fff" d="M8.8 21V16.6Q10 15.2 11.2 16.6V21Z"/><rect fill="#fff" x="12" y="13" width="1.9" height="1.9"/><path fill="#000" d="M16.6 21V13.6L17.3 12.4 18 13.6V21Z M18.9 21V13.6L19.6 12.4 20.3 13.6V21Z M21.2 21V13.6L21.9 12.4 22.6 13.6V21Z"/><rect fill="#000" x="15" y="15.4" width="7.8" height="1.4"/><rect fill="#000" x="15" y="19.4" width="7.8" height="1.6"/>`)
 };
-const coinArt = (k: string) => (k === "gold" ? ART.gold : k === "bells" ? ART.bells : icon(k));
-
-/** Draws every face in Chrome and brings back its mask; the font is embedded so the numbers are lining figures. */
-async function draw(faces: Face[]): Promise<Uint8Array[]> {
-  const font = readFileSync(`${ROOT}/print/fonts/AlegreyaSans-800-latin.woff2`).toString("base64");
-  const page = `${WORK}/raster.html`;
-  writeFileSync(page, `<!doctype html><html><body><script>
-const FONT = ${JSON.stringify(font)};
-const N = 1600;
-const textSvg = t => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600"><style>@font-face{font-family:F;src:url(data:font/woff2;base64,' + FONT + ')} text{font:800 900px F;font-variant-numeric:lining-nums}</style><text x="800" y="1100" text-anchor="middle">' + t + '</text></svg>';
-const sized = s => s.replace(/<svg\\b([^>]*)>/, (m, a) => '<svg' + a.replace(/\\s(width|height)="[^"]*"/g, '') + ' width="' + N + '" height="' + N + '">');
-async function picture(s) { const i = new Image(); i.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(sized(s)))); await i.decode(); return i; }
-const ink = (d, o) => d[o + 3] > 128 && d[o] + d[o + 1] + d[o + 2] < 384;
-function box(cv) {
-  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-  for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (ink(d, (y * cv.width + x) * 4)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
-}
-async function item(it) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
-  if (it.solid) g.filter = 'brightness(0)';
-  g.drawImage(await picture(it.text != null ? textSvg(it.text) : it.svg), 0, 0, N, N);
-  return { cv, b: box(cv) };
-}
-window.face = async (f, ppm) => {
-  const W = Math.round(f.w * ppm), H = Math.round(f.h * ppm), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
-  for (const row of f.rows) {
-    const got = await Promise.all(row.items.map(item));
-    const s = got.map(({ b }, i) => { const it = row.items[i]; let k = it.h * ppm / b.h; if (it.maxW && b.w * k > it.maxW * ppm) k = it.maxW * ppm / b.w; return k; });
-    const total = got.reduce((n, { b }, i) => n + b.w * s[i], 0) + row.gap * ppm * (got.length - 1);
-    let x = W / 2 - total / 2;
-    got.forEach(({ cv: c, b }, i) => { const w = b.w * s[i], h = b.h * s[i]; g.drawImage(c, b.x, b.y, b.w, b.h, x, H / 2 + row.cy * ppm - h / 2, w, h); x += w + row.gap * ppm; });
-  }
-  const d = g.getImageData(0, 0, W, H).data, bits = new Uint8Array(Math.ceil(W * H / 8));
-  for (let i = 0; i < W * H; i++) if (ink(d, i * 4)) bits[i >> 3] |= 1 << (i & 7);
-  let s = ''; for (let i = 0; i < bits.length; i += 0x8000) s += String.fromCharCode(...bits.subarray(i, i + 0x8000));
-  return btoa(s);
-};
-</script></body></html>`);
-  const c = await Chrome.open();
-  try {
-    const p = await c.page();
-    await p.load(page, 400, 300);
-    const out: Uint8Array[] = [];
-    for (const f of faces) {
-      const b = Buffer.from((await p.eval(`face(${JSON.stringify(f)}, ${PPM})`)) as string, "base64");
-      const W = Math.round(f.w * PPM),
-        H = Math.round(f.h * PPM),
-        m = new Uint8Array(W * H);
-      for (let i = 0; i < W * H; i++) m[i] = (b[i >> 3]! >> (i & 7)) & 1;
-      out.push(m);
-    }
-    return out;
-  } finally {
-    await c.close();
-  }
-}
-
-/** A face's outlines as an OpenSCAD polygon, in millimetres round the face's centre, y up. */
-function polygon(f: Face, mask: Uint8Array) {
-  const W = Math.round(f.w * PPM),
-    H = Math.round(f.h * PPM);
-  const loops = trace(mask, W, H).map(l => l.map(([x, y]) => [+(x / PPM - f.w / 2).toFixed(3), +(f.h / 2 - y / PPM).toFixed(3)] as [number, number]));
-  const pts: [number, number][] = [],
-    paths: number[][] = [];
-  for (const l of loops) {
-    paths.push(l.map((_, i) => pts.length + i));
-    pts.push(...l);
-  }
-  const minY = Math.min(...pts.map(p => p[1]));
-  return { scad: pts.length ? `polygon(points=${JSON.stringify(pts)}, paths=${JSON.stringify(paths)});` : "", minY, n: pts.length };
-}
 
 /* ---- the tokens ---- */
-type Kind = { kind: "disc"; d: number; t: number; rim: boolean; top: Face; bottom?: Face } | { kind: "standee"; t: number; face: Face };
+type Kind = { kind: "disc"; d: number; t: number; rim: boolean; top: Face; bottom?: Face } | { kind: "standee"; t: number; face: Face } | { kind: "coin"; form: Form; sides: number; r: number; top: Face };
 interface Design {
   key: string;
   group: string;
@@ -157,14 +75,67 @@ const disc = (d: number, top: Item[], bottom?: Item[], rim = false): Kind => ({
   top: { w: d, h: d, rows: [{ cy: 0, gap: d * 0.05, items: top }] },
   bottom: bottom && { w: d, h: d, rows: [{ cy: 0, gap: 0, items: bottom }] }
 });
-/** A coin: the picture small above, the value large below, so a number never runs into the picture (a 1 beside a ring reads as 10). */
-const coin = (d: number, v: string, svg: string, solid: boolean): Kind => ({
-  kind: "disc",
-  d,
-  t: d >= 24 ? 2.8 : 2.4,
-  rim: true,
-  top: { w: d, h: d, rows: [{ cy: -d * 0.215, gap: 0, items: [{ svg, h: d * 0.3, maxW: d * 0.34, solid }] }, { cy: d * 0.16, gap: 0, items: [{ text: v, h: d * 0.36 }] }] }
-});
+/** Gold coins, one filament, made like the nation tokens: a flat body `base` mm thick, and `top` mm raised on it a border round
+ *  the edge with the value inside. Each value has its own shape, so they sort by touch, and they grow with the value:
+ *  `size` is the mean of two measures of the outline (a pointed shape looks larger than its area and smaller than its extent):
+ *  the diameter of a disc of the same area and the mean of its width and height; the corners are rounded. */
+const COIN = {
+  base: 1,
+  top: 1,
+  border: 1.2, // three lines
+  clear: 0.8, // two lines between the border and the value
+  corner: 1.6,
+  shape: {
+    "1": { form: "circle", sides: 0, size: 17 },
+    "3": { form: "reuleaux", sides: 3, size: 19 },
+    "5": { form: "reuleaux", sides: 5, size: 21 },
+    "10": { form: "polygon", sides: 10, size: 23 }
+  } as Record<string, { form: Form; sides: number; size: number }>
+};
+type Form = "circle" | "polygon" | "reuleaux";
+const shapeName = (x: { form: Form; sides: number }) =>
+  x.form === "circle" ? "round" : `${x.form === "reuleaux" ? "Reuleaux " : ""}${{ 3: "triangle", 5: "pentagon", 10: "decagon" }[x.sides] ?? `${x.sides}-gon`}`;
+/** A regular polygon's corners round its centre, one corner up, `r` from the centre. */
+const corners = (sides: number, r: number) =>
+  Array.from({ length: sides }, (_, i) => {
+    const a = Math.PI / 2 + (2 * Math.PI * i) / sides;
+    return [r * Math.cos(a), r * Math.sin(a)] as [number, number];
+  });
+const xy = (p: [number, number]) => `[${+p[0].toFixed(3)}, ${+p[1].toFixed(3)}]`;
+/** A Reuleaux polygon's width (an odd number of corners `r` from the centre): from a corner to either opposite one. */
+const reuleauxWidth = (sides: number, r: number) => 2 * r * Math.cos(Math.PI / (2 * sides));
+/** The coin's outline round its centre, `r` the radius of its corners: a circle; a regular polygon with a corner up; or a Reuleaux
+ *  polygon, corner up (an arc between each two corners, centred on the corner opposite, so it is as wide every way). Corners rounded. */
+const coinOutline = (form: Form, sides: number, r: number) => {
+  const round = `offset(r=${COIN.corner}) offset(delta=-${COIN.corner})`;
+  if (form === "circle") return `circle(r=${r});`;
+  if (form === "polygon") return `${round} polygon([${corners(sides, r).map(xy).join(", ")}]);`;
+  const w = reuleauxWidth(sides, r);
+  return `${round} intersection() { ${corners(sides, r).map(p => `translate(${xy(p)}) circle(r=${+w.toFixed(3)});`).join(" ")} }`;
+};
+/** A coin: its value in the middle, as large as the shape's inner circle takes. */
+const coin = (v: string): Kind => {
+  const { form, sides, size } = COIN.shape[v] ?? { form: "circle" as Form, sides: 0, size: 18 };
+  let r: number, inner: number; // the corners' radius and the inner circle's
+  if (form === "circle") r = inner = size / 2;
+  else if (form === "reuleaux") {
+    // at r = 1: as wide (w) every way; its area the polygon's and an arc's segment (angle π / sides, radius w) on each side
+    const w = reuleauxWidth(sides, 1),
+      t = Math.PI / sides,
+      area = (sides / 2) * Math.sin((2 * Math.PI) / sides) + sides * ((w * w) / 2) * (t - Math.sin(t));
+    r = size / ((Math.sqrt((4 * area) / Math.PI) + w) / 2);
+    inner = (w - 1) * r;
+  } else {
+    const unit = corners(sides, 1),
+      span = (k: 0 | 1) => Math.max(...unit.map(p => p[k])) - Math.min(...unit.map(p => p[k])),
+      areaD = Math.sqrt((2 * sides * Math.sin((2 * Math.PI) / sides)) / Math.PI); // at r = 1
+    r = size / ((areaD + (span(0) + span(1)) / 2) / 2);
+    inner = r * Math.cos(Math.PI / sides);
+  }
+  const a = inner - COIN.border - COIN.clear, // the value's room
+    w = 2 * r + 2;
+  return { kind: "coin", form, sides, r, top: { w, h: w, rows: [{ cy: 0, gap: 0, items: [{ text: v, h: a * 1.25, maxW: a * 1.45 }] }] } };
+};
 const standee = (svg: string, h: number, maxW: number, t: number, solid = true): Kind => ({ kind: "standee", t, face: { w: 26, h: 26, rows: [{ cy: 0, gap: 0, items: [{ svg, h, maxW, solid }] }] } });
 
 function plan() {
@@ -198,27 +169,19 @@ function plan() {
         base = "#8a4b22";
         label = `Settlement ${m[1]}`;
         use(design, group, () => disc(d, [{ text: m![1]!, h: d * 0.5 }], [{ svg: ART.natives, h: d * 0.55 }]), base, ink);
-      } else if ((m = p.id.match(/^war-(\w+)-(\w+)$/))) {
-        design = p.id;
-        base = nation(m[1]!).color;
-        label = `War, ${nation(m[1]!).en} / ${nation(m[2]!).en}`;
-        use(design, group, () => disc(d, [{ svg: emblem(m![1]!), h: d * 0.7, maxW: d * 0.7, solid: true }], [{ svg: emblem(m![2]!), h: d * 0.7, maxW: d * 0.7, solid: true }]), base, ink);
-      } else if ((m = p.id.match(/^alliance-(\w+)$/))) {
-        design = p.id;
-        base = nation(m[1]!).color;
-        label = `Alliance, ${nation(m[1]!).en}`;
-        use(design, group, () => disc(d, [{ svg: ART.natives, h: d * 0.6 }], [{ svg: emblem(m![1]!), h: d * 0.7, maxW: d * 0.7, solid: true }]), base, ink);
-      } else if (p.id === "round" || p.id === "first") {
+      } else if (p.id.startsWith("nation-")) continue; // their own design: print/three/nations.ts
+      else if (p.id === "round" || p.id === "first") {
         design = p.id;
         base = p.id === "round" ? "#1d3a57" : "#7c2419";
         label = p.id === "round" ? "Round marker" : "First player";
         use(design, group, () => disc(d, [p.id === "round" ? { svg: icon("almanac"), h: d * 0.52 } : { svg: icon("king"), h: d * 0.56, solid: true }]), base, ink);
-      } else if ((m = p.id.match(/^(gold|bells|crosses)-(\d+)$/))) {
+      } else if (/^(bells|crosses)-\d+$/.test(p.id)) continue; // not made in 3D for now: gold coins only
+      else if ((m = p.id.match(/^(gold)-(\d+)$/))) {
         design = p.id;
         base = { gold: "#d9a21c", bells: "#b8652a", crosses: "#6b4a9b" }[m[1] as "gold"];
-        ink = m[1] === "gold" ? DARK : CREAM;
+        ink = base; // one filament
         label = `${{ gold: "Gold", bells: "Bells", crosses: "Crosses" }[m[1] as "gold"]} ${m[2]}`;
-        use(design, group, () => coin(d, m![2]!, coinArt(m![1]!), m![1] !== "gold"), base, ink);
+        use(design, group, () => coin(m![2]!), base, ink);
       } else throw new Error(`no 3D design for token ${p.id}: add one to print/three/build.ts`);
       list.push({ id: p.id, group, design, base, ink, copies, label });
     }
@@ -227,8 +190,6 @@ function plan() {
 }
 
 /* ---- solids ---- */
-const fix = (f: { bold: number; open: number; close: number }) =>
-  `offset(r=-${f.close}) offset(delta=${f.close}) offset(r=${f.open}) offset(delta=-${f.open}) offset(delta=${f.bold})`;
 
 function scad(d: Design, poly: Record<string, ReturnType<typeof polygon>>): Record<string, string> {
   const s = d.shape;
@@ -243,6 +204,21 @@ union() {
   translate([0, 0, ${s.t - CHAMFER_HI}]) linear_extrude(${CHAMFER_HI}) offset(delta=-${CHAMFER_HI}) S();
 }`;
     return { base: body };
+  }
+  if (s.kind === "coin") {
+    // art cleaned with round offsets (sharp ones throw spikes out of acute corners): strokes under one line dropped, gaps under 0.3 mm closed
+    return {
+      base: `$fa = 6; $fs = 0.2;
+module art() { ${poly.top!.scad} }
+module outline() { ${coinOutline(s.form, s.sides, s.r)} }
+union() {
+  linear_extrude(${COIN.base}) outline();
+  translate([0, 0, ${COIN.base}]) linear_extrude(${COIN.top}) union() {
+    difference() { outline(); offset(delta=-${COIN.border}) outline(); }
+    intersection() { offset(r=-0.15) offset(r=0.15) offset(r=0.2) offset(r=-0.2) art(); offset(delta=-${COIN.border + COIN.clear}) outline(); }
+  }
+}`
+    };
   }
   const r = s.d / 2,
     T = s.t,
@@ -315,10 +291,10 @@ for (const d of designs) {
   if (d.shape.kind === "standee") faces.push({ d, slot: "face", f: d.shape.face });
   else {
     faces.push({ d, slot: "top", f: d.shape.top });
-    if (d.shape.bottom) faces.push({ d, slot: "bottom", f: d.shape.bottom });
+    if (d.shape.kind === "disc" && d.shape.bottom) faces.push({ d, slot: "bottom", f: d.shape.bottom });
   }
 }
-const masks = await draw(faces.map(x => x.f));
+const masks = await draw(faces.map(x => x.f), WORK);
 const polys = new Map<string, Record<string, ReturnType<typeof polygon>>>();
 faces.forEach((x, i) => {
   const p = polys.get(x.d.key) ?? {};
@@ -373,7 +349,7 @@ for (const set of plateSets) {
     const b = bounds({ v: objs[i]!.parts.flatMap(p => p.mesh.v), t: [] });
     return Array.from({ length: t.copies }, () => ({ obj: i, w: b.size[0]!, h: b.size[1]!, lo: b.lo }));
   });
-  const ps = plates(items, BED, TOWER);
+  const ps = plates(items, BED, new Set(objs.flatMap(o => o.parts.map(x => x.color))).size > 1 ? TOWER : 0);
   ps.forEach((p, k) => {
     const name = ps.length > 1 ? `${set.name}-${k + 1}` : set.name;
     writeFileSync(`${OUT}/plates/${name}.3mf`, threeMf(objs, p, `Colonization: ${set.title}`));
@@ -384,7 +360,7 @@ for (const set of plateSets) {
 // 5. previews: each kind of token, coloured, rendered by OpenSCAD
 for (const g of groups) {
   const ds = designs.filter(d => d.group === g);
-  const step = Math.max(...ds.map(d => (d.shape.kind === "disc" ? d.shape.d : 26))) + 6;
+  const step = Math.max(...ds.map(d => (d.shape.kind === "disc" ? d.shape.d : d.shape.kind === "coin" ? 2 * d.shape.r : 26))) + 6;
   const cols = Math.ceil(Math.sqrt(ds.length));
   const body = ds
     .map((d, i) =>
@@ -420,7 +396,7 @@ writeFileSync(
   `# Colonization — 3D-printed tokens
 
 Built by \`pnpm print:3d\` from the same list as the printed tokens (\`print/tokens.ts\`, so from the rules): change a count or add a nation, run it again.
-Sizes in millimetres (width × depth × height as printed). Pictures are the game's own icons and nation emblems, traced; numbers in Alegreya Sans.
+Sizes in millimetres (width × depth × height as printed). Pictures are the game's own icons, traced; numbers in Alegreya Sans.
 
 ## Files
 
@@ -437,11 +413,13 @@ ${plateFiles.map(p => `  - \`${p.name}.3mf\` — ${p.title}${p.n > 1 ? ` (plate 
 ${rows.join("\n")}
 
 The two nations of one colour never play in the same game, so their ships, pawns and colonies are the same shape; the counts above still follow the printed set (one of each per nation).
-War tokens, alliance markers and settlement markers have a second face: it is a flush inlay in the first three layers (the face against the bed), in the ink colour.
+Settlement markers have a second face: it is a flush inlay in the first three layers (the face against the bed), in the ink colour.
+Nation tokens are made apart, as two-colour squares with one filament swap: \`pnpm print:3d:nations\` → print/dist/3d-nations.
 
 ## Design
 
-- Flat tokens: 2.4 mm thick under 24 mm across, 2.8 mm from 24 mm up; art raised ${RELIEF} mm (three 0.2 mm layers); coins have a ${RIM} mm rim as high as the art, so they stack flat.
+- Flat tokens: 2.4 mm thick under 24 mm across, 2.8 mm from 24 mm up; art raised ${RELIEF} mm (three 0.2 mm layers).
+- Gold coins, one filament: a ${COIN.base} mm flat body, and ${COIN.top} mm raised on it a ${COIN.border} mm border and the value. A shape for each value, growing with it: ${Object.entries(COIN.shape).map(([v, x]) => `${v} ${shapeName(x)} ${x.size} mm`).join(", ")} (the mean of the same-area diameter and of width and height). Bells and crosses are not made in 3D for now.
 - Edges: ${CHAMFER_LO} mm chamfer at the bottom (no elephant's foot), ${CHAMFER_HI} mm at the top.
 - Ships (6 mm thick), pawns (7 mm) and colonies (6 mm) are silhouettes printed lying down; in play they stand on their flat bottom edge. A ship and a pawn fit one map cell side by side.
 - Every raised line is at least 0.8 mm wide and every gap at least 0.6 mm, so a 0.4 mm nozzle draws them all; finer details of the art were dropped on purpose.
@@ -455,7 +433,7 @@ War tokens, alliance markers and settlement markers have a second face: it is a 
 - Filaments: each part already carries its filament number, in the order listed for its plate above, so load the AMS slots in that order and slice.
 - Checked: every plate was sliced with Bambu Studio's command line on the A1 mini 0.4 presets (0.20 mm Standard, PLA Basic) with the tower off: all slice, and each uses all its filaments. About 14.5 hours and 380 g of PLA for the whole set.
 - Two-colour plates: the colour change happens only in the first three and the last three layers, so purge is small; set "flush into object infill" to save filament.
-- Seam: "back" or "aligned". Ironing on the top surface of the coins makes the numbers crisp.
+- Seam: "back" or "aligned". Ironing the coins' top surface makes the numbers crisp.
 - First layer 0.2 mm at 100 % flow; a smooth PEI plate gives the inlaid backs a glossy face, a textured plate a matt one.
 `
 );

@@ -23,8 +23,9 @@ function steps(): Step[] {
   const faces = (l: readonly number[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')}${t('input.or')}${l[l.length - 1]}` : String(l[0] ?? ''));
   return [
     { title: msg('tutorial.welcome_governor'), text: msg('tutorial.welcome', { nation: Places.name(0), goal: solo ? t('tutorial.goal_solo') : t('tutorial.goal_vp', { vp: ic('vp') }) }) },
-    // How points are won comes first: everything after is a way to them.
-    { title: msg('tutorial.win'), text: msg('tutorial.score', { rule: t(solo ? 'tutorial.rule_solo' : 'tutorial.rule'), vp: ic('vp'), colony: sc.patriotColony, bell: sc.perBell, bpp: sc.bellsPerPoint, bells: ic('bells'), building: sc.building, fathers: sc.father, per: sc.goldPerPoint, gold: ic('gold'), cpp: sc.crossesPerPoint, crosses: ic('crosses'), agents: sc.agentsPerPoint, ally: solo || s.war.loyalistFrom > Sim.s.players.length ? '' : t('tutorial.ally', { n: sc.loyalistColony }) }), hi: '#court' },
+    // How points are won comes first: everything after is a way to them. The loyalist's points are told with the war, where the loyalist is met.
+    { title: msg('tutorial.win'), text: msg('tutorial.score', { rule: t(solo ? 'tutorial.rule_solo' : 'tutorial.rule'), vp: ic('vp'), colony: sc.patriotColony, bell: sc.perBell, bpp: sc.bellsPerPoint, bells: ic('bells'), building: sc.building, fathers: sc.father, per: sc.goldPerPoint, gold: ic('gold'), cpp: sc.crossesPerPoint, crosses: ic('crosses'), agents: sc.agentsPerPoint, ally: '' }) },
+    { title: msg('tutorial.points_title'), text: msg('tutorial.points', { vp: ic('vp') }), hi: '#court' },
     { title: msg('tutorial.start'), text: msg('tutorial.outlined_edge'), done: (x) => x.players[0].ship >= 0 },
     { title: msg('hand'), text: msg('tutorial.agents', { others: solo ? '' : t('tutorial.others') }), hi: '#hand .card' },
     { title: msg('tutorial.talents'), text: msg('tutorial.icons_top', { move: ic('move'), ship: ic('ship'), food: ic('food'), power: ic('power'), gold: ic('gold') }), hi: '#hand .card' },
@@ -34,9 +35,10 @@ function steps(): Step[] {
     { title: msg('tutorial.colony_europe'), text: msg('tutorial.round_buttons', { timber: ic('timber'), buildings: s.buildings.max, fathers: s.fathers.max }), hi: '.door' },
     { title: msg('tutorial.sell'), text: msg('tutorial.sell_gold', { gold: ic('gold'), ship: ic('ship') }), hi: '#de' },
     { title: msg('tutorial.natives'), text: msg('tutorial.native_villages', { crosses: ic('crosses'), hostility: ic('hostility'), maxHostility: s.natives.maxHostility }) },
+    // The tax before the round ends, so its card is known when it comes: read with Next, never passed over.
+    { title: msg('tutorial.king_s'), text: msg('tutorial.tax', { gold: ic('gold'), pay: s.tax.payBells ? t('tutorial.tax_pay', { n: s.tax.payBells, bells: ic('bells') }) : '', bells: s.tax.refuseBells ? t('tutorial.tax_bells', { n: s.tax.refuseBells, bells: ic('bells') }) : '', n: rr, king: ic('king') }), hi: '.king' },
     { title: msg('tutorial.end_round'), text: msg('tutorial.done_want', { size: s.hand.size }), done: (x) => x.round >= 2, hi: '.acts .pass' },
-    { title: msg('tutorial.king_s'), text: msg('tutorial.tax', { gold: ic('gold'), pay: s.tax.payBells ? t('tutorial.tax_pay', { n: s.tax.payBells, bells: ic('bells') }) : '', bells: s.tax.refuseBells ? t('tutorial.tax_bells', { n: s.tax.refuseBells, bells: ic('bells') }) : '', n: rr, king: ic('king') }), done: (x) => mine(x, 'tax'), hi: '.king' },
-    { title: msg('guide.war_independence'), text: msg('tutorial.war', { who: t(solo ? 'tutorial.you_reach' : 'tutorial.someone_reaches'), n: s.war.bells, bells: ic('bells'), max: s.rounds.max, loyalist: solo || s.war.loyalistFrom > Sim.s.players.length ? '' : t('tutorial.loyalist'), king: ic('king'), whose: t(solo ? 'tutorial.your_colonies' : 'tutorial.their_colonies'), power: ic('power'), gold: `${s.war.mercenaryGold} ${ic('gold')}`, faces: faces(s.combat.successFaces) }), hi: '.king' },
+    { title: msg('guide.war_independence'), text: msg('tutorial.war', { who: t(solo ? 'tutorial.you_reach' : 'tutorial.someone_reaches'), n: s.war.bells, bells: ic('bells'), max: s.rounds.max, loyalist: solo || s.war.loyalistFrom > Sim.s.players.length ? '' : `${t('tutorial.loyalist')}${t('tutorial.ally', { n: sc.loyalistColony }).trim()} `, king: ic('king'), whose: t(solo ? 'tutorial.your_colonies' : 'tutorial.their_colonies'), power: ic('power'), gold: `${s.war.mercenaryGold} ${ic('gold')}`, faces: faces(s.combat.successFaces) }), hi: '.king' },
     // The King's panel is opened once, so its place is known.
     { title: msg('tutorial.royal_army'), text: msg('tutorial.royal_army_panel', { king: ic('king'), power: ic('power') }), done: () => U.king, hi: '.king' },
     { title: msg('tutorial.over'), text: msg('tutorial.know_enough') },

@@ -1,5 +1,6 @@
 /* One panel for every decision that is not placing an agent. */
 import { RESOURCES, type ChoiceOption, type Node, type Resource } from '@col/data';
+import { map } from '@col/engine';
 import { $, art, cap, cellName, colonyName, D, me, P, pick, settlementAt, t, table as words } from '../data.ts';
 import { icon } from '../icons.ts';
 import { Places } from '../places.ts';
@@ -88,8 +89,13 @@ const V: Record<string, (d: Pending, legal: Opt[]) => Shown> = {
     const mv = Board.moving(), actor = mv.actor, ship = actor === 'ship', has = (k: string) => k === 'explore' ? mv.frags.length > 0 : legal.some((c) => c.c === k);
     // Which piece moves: the ship or the pawn, when the pawn stands on the map. Picking is free; the piece picked takes over the points when it moves.
     const who = (k: 'ship' | 'infantry') => { const on = actor === k; return `<button class="who${on ? ' on' : ''}" ${on ? 'aria-pressed="true"' : Board.canPick(k) ? `data-actor="${k}"` : 'disabled'} title="${t(k === 'ship' ? 'board.use_ship' : 'board.use_pawn')}">${icon(k === 'ship' ? 'ship' : 'pawn', 20)}${t(k)}</button>`; };
+    // With the pawn on the way, land in reach and room for another colony, the bar says when none of that land takes one, as no flag shows then.
+    const pawn = actor === 'infantry' || P.inf === 'ship', land = [...mv.ways].filter(([, n]) => n.foot).map(([c]) => c);
+    const noSite = pawn && land.length > 0 && Places.homes().length < D.settings.colony.max && !land.some((c) => !map.colonyProblem(Sim.s, c));
+    // Loading on the last point ends the move: its button says so.
+    const last = m.points <= D.settings.move.cargo;
     const pieces = typeof P.inf === 'number' ? `<span class="whos">${who('ship')}${who('infantry')}</span>` : `<span class="ttl">${icon(ship ? 'ship' : 'pawn', 20)} ${t(ship ? 'ship' : 'infantry')}:</span>`;
-    return { bar: true, html: `${pieces}<span class="ttl"><b>${m.points}</b> ${t('decisions.points_left', { n: m.points })}</span><span class="tip">${[t('decisions.click_lit'), has('explore') ? t('decisions.click_clouds') : ''].filter(Boolean).join(', ')}</span>${has('cargo') ? btn(t('decisions.load_unload'), choice({ c: 'cargo' }), 'hot') : ''}${has('embark') ? btn(t('decisions.take_infantry'), choice({ c: 'embark' })) : ''}${btn(t('decisions.end_move'), choice({ c: 'end' }), 'go')}` };
+    return { bar: true, html: `${pieces}<span class="ttl"><b>${m.points}</b> ${t('decisions.points_left', { n: m.points })}</span><span class="tip">${[t('decisions.click_lit'), has('explore') ? t('decisions.click_clouds') : '', noSite ? t('decisions.no_site') : ''].filter(Boolean).join(', ')}</span>${has('cargo') ? btn(`${t('decisions.load_unload')}${last ? ` <small>${t('decisions.ends_move')}</small>` : ''}`, choice({ c: 'cargo' }), 'hot') : ''}${has('embark') ? btn(t('decisions.take_infantry'), choice({ c: 'embark' })) : ''}${btn(t('decisions.end_move'), choice({ c: 'end' }), 'go')}` };
   },
   cargo() {
     X.cargo ??= { wh: { ...P.wh }, hold: { ...P.hold }, was: { ...P.hold } };

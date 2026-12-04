@@ -138,8 +138,8 @@ export interface Hole {
   w: number;
   h: number;
   r: number;
-  /** Where the ties to its side neighbours run (board y), when the board draws them: the round track's two gilt lines. */
-  tieY?: number[];
+  /** A nest on a slide: joined to its neighbours in the group by a channel, so the piece in it slides from one to the next (the round track). */
+  slide?: boolean;
 }
 let HOLES: Hole[] | null = null;
 const hole = (h: Hole) => HOLES?.push(h);
@@ -182,8 +182,7 @@ function europeBoard(l: Lang): Component {
   for (let i = 0; i < rounds; i++) {
     const cx = tx + step * i + step / 2;
     parts.push(put(cx - d / 2, cy - d / 2, d, d, `<b>${i + 1}</b>`, "round"));
-    // the track's gilt edge lines run .35 mm inside its 10 mm bar: the ties between the wells follow them
-    hole({ group: "rounds", x: cx - 8.15, y: cy - 8.15, w: 16.3, h: 16.3, r: 8.15, tieY: [cy - 5 + 0.175, cy + 5 - 0.175] });
+    hole({ group: "rounds", x: cx - 8.15, y: cy - 8.15, w: 16.3, h: 16.3, r: 8.15, slide: true });
     parts.push(put(cx - step / 2, cy + d / 2 + 2, step, 3.4, `${year(i + 1)}`, "yr"));
   }
   // the buildings' piles

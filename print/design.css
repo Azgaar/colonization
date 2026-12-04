@@ -101,8 +101,11 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 /* a roll: the die and its faces on a dark badge, the outcome beside it; the badges in one column, the outcomes aligned */
 .opt .rolls { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .3mm 1mm; margin: .6mm 0 0 .2mm; }
 .opt .rolls > span { display: contents; }
-.opt .rolls i { justify-self: start; display: inline-flex; align-items: center; gap: .3mm; margin-top: .05em; font: 800 .85em/1 var(--sans); font-style: normal; background: var(--deck); color: #fff; border-radius: .7mm; padding: .25mm .6mm .25mm .35mm; white-space: nowrap; }
-.card .opt .rolls i .ic { width: 1.25em; height: 1.25em; vertical-align: 0; margin: 0; }
+.opt .rolls i { justify-self: start; }
+.opt .rolls i, .tale .roll { display: inline-flex; align-items: center; gap: .3mm; margin-top: .05em; font: 800 .85em/1 var(--sans); font-style: normal; background: var(--deck); color: #fff; border-radius: .7mm; padding: .25mm .6mm .25mm .35mm; white-space: nowrap; }
+.card .opt .rolls i .ic, .card.story .tale .roll .ic { width: 1.25em; height: 1.25em; vertical-align: 0; margin: 0; }
+/* in the story line, a badge sits in the text like a word, the outcome after it */
+.tale .roll { font-size: .8em; margin: 0 .5mm 0 0; vertical-align: -.3em; }
 .rule { width: 14mm; height: 1.6mm; flex: none; background: linear-gradient(var(--line), var(--line)) 50% 50%/100% .25mm no-repeat, radial-gradient(circle, var(--deck) .6mm, transparent .7mm) 50% 50%/1.6mm 1.6mm no-repeat; }
 
 /* ---- the backs: a flat field with a line-drawn compass, the deck's icon on a cream disc, the name on a tab ---- */

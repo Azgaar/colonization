@@ -24,6 +24,8 @@ export async function commit(o: Opt, space: string) {
   if (o.a === 'trade' && o.all) sellAll();
   // Load and unload before sailing: the cargo opens at once, and the ship sails on with the points left.
   if (o.cargo && Sim.kind() === 'move' && Sim.legal().some((c) => c.c === 'cargo')) return act({ c: 'cargo' });
+  // The pawn goes aboard before sailing.
+  if (o.embark && Sim.kind() === 'move' && Sim.legal().some((c) => c.c === 'embark')) return act({ c: 'embark' });
   // Clouds clicked: the piece goes beside them, then explores them.
   if (o.frag !== undefined) { await go(o.path ?? []); if (Sim.kind() === 'move' && Sim.legal().some((c) => c.c === 'explore' && c.frag === o.frag)) return act({ c: 'explore', frag: o.frag }); return; }
   if (o.path) return go(o.path);

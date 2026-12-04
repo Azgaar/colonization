@@ -254,18 +254,13 @@ const TABLES: Record<string, (l: Lang) => string> = {
       ),
       li(
         count(R.nations),
-        `nation boards with ${S.colony.max} colony slots each, and for each nation a ⛵ ship, a ♟️ pawn, colony markers and alliance markers in its colour; every colour has two nations`,
-        `планшетов наций, на каждом ${S.colony.max} ячейки колоний, и у каждой нации ⛵ корабль, ♟️ пешка, маркеры колоний и маркеры союза своего цвета; у каждого цвета две нации`
+        `nation boards with ${S.colony.max} colony slots each, and for each nation a ⛵ ship, a ♟️ pawn, colony markers and ${S.players.nationTokens} nation tokens (for alliances and for attacks in the war) in its colour; every colour has two nations`,
+        `планшетов наций, на каждом ${S.colony.max} ячейки колоний, и у каждой нации ⛵ корабль, ♟️ пешка, маркеры колоний и ${S.players.nationTokens} жетонов нации (для союзов и атак на войне) своего цвета; у каждого цвета две нации`
       ),
       li(
         S.natives.maxSettlements + S.war.militiaCards + S.war.mercenaryCards,
         `war cards with the agents’ back: ${S.natives.maxSettlements} Braves, ${S.war.militiaCards} Militia and ${S.war.mercenaryCards} Mercenaries`,
         `военных карт с рубашкой агентов: ${S.natives.maxSettlements} воинов, ${S.war.militiaCards} ополченцев и ${S.war.mercenaryCards} наёмников`
-      ),
-      li(
-        (count(R.nations) / 2) * (S.players.max - 1) * S.colony.max,
-        "two-sided nation tokens for the war, the two nations of one colour on each",
-        "двусторонних жетонов наций для войны, на каждом две нации одного цвета"
       ),
       `<li>${L(l, "The Europe board: the round track (numbered rounds with their years), the tax and price tracks, the pier, the salon and the barracks; a round marker and a tax marker", "Планшет Европы: трек туров (номера туров и их годы), треки налога и цен, причал, салон и казармы; маркер тура и маркер налога")}</li>`,
       `<li>${L(l, "The first-player marker", "Маркер первого игрока")}</li>`,

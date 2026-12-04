@@ -146,7 +146,7 @@ The ship must be on a Europe cell, unless stated.
 | N-6 | **Preach:** pay ✝️ equal to hostility; gain a Convert; hostility +1, population −1. At 0 the settlement disappears, no loot |
 | N-7 | **Attack:** the settlement defends with terrain + 1. A win: optional Convert, +1 🔔, population −1; the last one gives loot. Any attack sets hostility to 5 |
 | N-8 | Loot goes to the warehouse; gold to the player |
-| N-9 | **Alliance** (any agent): hostility 0–1, settlement not allied. Ends at hostility 4–5. John Smith allies with every free settlement at 0–2 |
+| N-9 | **Alliance** (any agent): hostility 0–1, settlement not allied, a nation token left (6 a nation; it lies on the tribe card while the alliance lasts). Ends at hostility 4–5. John Smith allies with every free settlement at 0–2 |
 | N-10 | No Convert left: none gained, no preaching |
 | N-11 | **Activation of settlement N** hits the owner of the nearest colony: hostility 0–2 gives 1 🟦, 3 nothing, 4–5 a raid. No such settlement or colony: nothing |
 | N-12 | **Raid** on the nearest colony (ties by turn order): discard 2 resources or lose 1 building. A stockade keeps the buildings; a fort stops raids. Too little to give: lose all resources |
@@ -208,7 +208,7 @@ All 34 work as printed. Clarifications:
 | W-4 | Royal Army = all 🟥 plus the tactic. Each settlement at hostility 4–5 puts 🟥 equal to its population on the nearest patriot colony |
 | W-5 | The war is fought on the colony slots of the nation boards. Each patriot colony gets ⌊🟥 ÷ patriot colonies⌋; the rest go one each by most 🔔 (then ✝️, 🟡), colony 1 first |
 | W-6 | **Troops**, clockwise from the loyalist (none: the first player): take your whole agent pool as a hand; 1 Brave (🗡️ 2) per allied settlement; patriots may swap an agent without 🗡️ for Militia (🗡️ 1) for 1 🔔; anyone buys Mercenaries (🗡️ 1) for 5 🟡. 18 of each |
-| W-7 | **Placing**, clockwise from the loyalist until all pass: cards face down on a colony slot. Loyalist: any slot. Patriot: own slots or the loyalist's, never another patriot's. Stacks on enemy slots carry a nation token |
+| W-7 | **Placing**, clockwise from the loyalist until all pass: cards face down on a colony slot. Loyalist: any slot. Patriot: own slots or the loyalist's, never another patriot's. Stacks on enemy slots carry a nation token: a new enemy slot needs one left (6 a nation, less those on allies' cards); without, only own slots and enemy slots already attacked |
 | W-8 | Washington: 2 swaps per 🔔. Revere: up to 4 free swaps. Loyalist Militia tactic: 1 free Militia per ✝️ |
 | W-9 | Patriot colony attack: 1 per 🟥 + tactic + loyalist cards' 🗡️. Card count adds nothing |
 | W-10 | Defence: 1 + terrain + buildings + 1 per own token on or next to it (a pawn aboard only through its ship) + own cards' 🗡️. A loyalist colony is attacked by patriot cards' 🗡️, without the tactic |

@@ -1,10 +1,10 @@
 /**
- * Round tokens, die-cut: each nation's ship and pawn, colony and alliance markers; the two-sided war tokens
- * (the two nations of one colour back to back); settlement markers; the round and first-player markers;
+ * Round tokens, die-cut: each nation's ship and pawn, colony markers and nation tokens (for alliances and attacks in the war);
+ * settlement markers; the round and first-player markers;
  * gold, bell and cross coins. Flat discs in the cards' style: a colour field, a cream keyline, the game's own drawings and icons.
  */
 import type { Component, Piece } from "./layout.ts";
-import { COLOURS, esc, L, type Lang, nationsOf, R, S } from "./model.ts";
+import { esc, L, type Lang, R, S } from "./model.ts";
 
 const STOCK = {
   en: "Board or 2 mm greyboard laminated both sides; die-cut round",
@@ -30,7 +30,7 @@ function ships(l: Lang) {
   );
 }
 
-/** Colony markers, settlement markers and the war's two-sided nation tokens: all fit a map cell. */
+/** Colony and settlement markers: all fit a map cell. */
 function markers(l: Lang) {
   const colonies = nations.flatMap(n =>
     Array.from({ length: S.colony.max }, (_, i) => ({ id: `colony-${n.id}-${i + 1}`, front: disc(n.color, sprite(`ART.colony('${n.id}','${n.color}')`)), back: disc(n.color, emblem(n.id), "flip") }))
@@ -40,23 +40,16 @@ function markers(l: Lang) {
     front: disc("#8a4b22", `<b class="num">${i + 1}</b>`),
     back: disc("#8a4b22", `${ic("natives")}`, "flip")
   }));
-  // war tokens: per colour, (players − 1) × colonies of them, one nation of the colour on each side
-  const per = (S.players.max - 1) * S.colony.max;
-  const war = COLOURS.flatMap(c => {
-    const [a, b] = nationsOf(c);
-    if (!a || !b) return [];
-    return [{ id: `war-${a.id}-${b.id}`, copies: per, front: disc(c, emblem(a.id), "war"), back: disc(c, emblem(b.id), "war") }];
-  });
-  return round("17-markers", { en: "Colony, settlement and war markers", ru: "Маркеры колоний, поселений и войны" }, 19, [...colonies, ...settlements, ...war]);
+  return round("17-markers", { en: "Colony and settlement markers", ru: "Маркеры колоний и поселений" }, 19, [...colonies, ...settlements]);
 }
 
-/** Alliance markers: four per nation, small, laid on a tribe card. */
-function alliances(l: Lang) {
+/** Nation tokens: each nation's emblem on its colour, one on each ally's tribe card and on each enemy colony slot attacked in the war. */
+function nationTokens(l: Lang) {
   return round(
-    "18-alliances",
-    { en: "Alliance markers", ru: "Маркеры союза" },
-    15,
-    nations.map(n => ({ id: `alliance-${n.id}`, copies: 4, front: disc(n.color, ic("alliances"), "small"), back: disc(n.color, emblem(n.id), "flip small") }))
+    "18-nation-tokens",
+    { en: "Nation tokens", ru: "Жетоны наций" },
+    18,
+    nations.map(n => ({ id: `nation-${n.id}`, copies: S.players.nationTokens, front: disc(n.color, emblem(n.id), "war"), back: disc(n.color, emblem(n.id), "war") }))
   );
 }
 
@@ -91,17 +84,22 @@ function coins(l: Lang): Component[] {
     );
   return [
     set("20-coins-1", 20, 1, [
-      ["gold", 40],
-      ["bells", 40],
-      ["crosses", 30]
+      ["gold", 28],
+      ["bells", 28],
+      ["crosses", 20]
+    ]),
+    set("20-coins-3", 22, 3, [
+      ["gold", 12],
+      ["bells", 12],
+      ["crosses", 10]
     ]),
     set("21-coins-5", 24, 5, [
-      ["gold", 24],
-      ["bells", 24],
-      ["crosses", 12]
+      ["gold", 20],
+      ["bells", 20],
+      ["crosses", 8]
     ]),
     set("22-coins-10", 28, 10, [["gold", 8]])
   ];
 }
 
-export const tokens = (l: Lang): Component[] => [ships(l), markers(l), alliances(l), ...big(l), ...coins(l)];
+export const tokens = (l: Lang): Component[] => [ships(l), markers(l), nationTokens(l), ...big(l), ...coins(l)];

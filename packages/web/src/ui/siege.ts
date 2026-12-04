@@ -67,7 +67,7 @@ export function lines(e: Explained | Part[], agents?: Line): Line[] {
   const parts = Array.isArray(e) ? e : e.parts, sum = parts.filter(isAgents).reduce((n, p) => n + p.value, 0);
   // The played agent and the ones added count as cards together (C-3).
   const cards = parts.filter((p) => p.label === 'played card' || p.label === 'cards').reduce((n, p) => n + p.value, 0);
-  const rest: Line[] = parts.filter((p) => p.value && !isAgents(p) && p.label !== 'played card' && p.label !== 'cards').map((p) => ({ label: p.label === 'tactic' && D.war ? pick(D.names.tactics[D.war.tactic]) : cap(part(p.label.startsWith('fathers:') ? p.label.slice(8) : p.label)), value: p.value, tactic: p.label === 'tactic' }));
+  const rest: Line[] = parts.filter((p) => p.value && !isAgents(p) && p.label !== 'played card' && p.label !== 'cards').map((p) => ({ label: p.label === 'tactic' && D.war ? pick(D.names.tactics[D.war.tactic]) : cap(part(p.label)), value: p.value, tactic: p.label === 'tactic' }));
   if (cards) rest.push({ label: cap(part('cards')), value: cards });
   return [...rest, ...(agents ? [agents] : sum ? [{ label: t('battle.agents'), value: sum }] : [])];
 }

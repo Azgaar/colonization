@@ -1,5 +1,5 @@
 /** What the interface shows, taken from a game state. The caller sees only what seat `me` may know. */
-import { actionsFor, buildingDefence, buildPrice, buildingYield, cellYield, combatStrength, docksYields, findLoyalist, warParties, map, WAR_CARDS, recruitCost, scorePlayer, sellPrice, siegeStrength, taxRate, util, viewFor, workableCells, year, type State } from '@col/engine';
+import { actionsFor, buildingDefence, buildPrice, buildingYield, cellYield, combatStrength, docksYields, fatherLimit, findLoyalist, warParties, map, WAR_CARDS, recruitCost, scorePlayer, sellPrice, siegeStrength, taxRate, util, viewFor, workableCells, year, type State } from '@col/engine';
 import type { AgentDef, GameDef, Icon, TerrainId } from '@col/data';
 import { COLONIAL } from './colonial.ts';
 
@@ -59,6 +59,8 @@ export function exportState(s: State, me: number) {
     players: s.players.map((p, i) => ({
       ...structuredClone(p), hand: i === me ? byName(def, p.hand) : p.hand.length, deck: i === me ? byName(def, p.deck) : p.deck.length, discard: p.discard.slice(),
       agents: util.collection(p).length + (s.war?.gained[i]?.length ?? 0), score: scorePlayer(s, i).score, parts: scorePlayer(s, i).parts, color: def.nations[p.nation].color,
+      /** How many Founding Fathers the player may have: the board's limit, or more with Jefferson. */
+      fathersMax: fatherLimit(s, i),
     })),
     price: { ...s.price }, demand: { ...s.demand }, pier: s.pier.map((x) => [x[0], x.length] as [string, number]), salon: s.salon.slice(), ref: s.ref, left: { ...s.buildingsLeft }, cap: util.warehouseCap(s, me), loyal: findLoyalist(s),
     // War-path: the 🟥 hostile settlements would bring to each patriot colony.

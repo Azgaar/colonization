@@ -6,7 +6,7 @@ import { die, shuffle } from './rng.ts';
 import {
   addBells, addCrosses, addGold, addHold, addRef, agent, baseOf, canRemove, cardHas, changePrice, coloniesOf, collection, colonyAt,
   combinedHostility, commonAvailable, drawAgent, drawCard, fillSalon, isMilitary, reducePopulation, removeOne, retire, setHostility,
-  takeCommon, takeFromPier, total, turnOrder, uniq,
+  takeCommon, takeFromPier, tokensLeft, total, turnOrder, uniq,
 } from './util.ts';
 import { around, colonyProblem, colonyWater, distance, isOpen, nearestColony, reveal, shipInEurope, tokenAt } from './map.ts';
 import { loseBuilding, pawnAboard, shipToEurope } from './combat.ts';
@@ -193,7 +193,7 @@ const nodes: { [K in Node['n']]: Fn<K> } = {
     else if (rivals.length) ask(s, { kind: 'damageShip', player: p, amount: n.amount });
   },
   allyFriendly(s, n, { p }) {
-    for (const x of s.settlements) if (x.alive && x.ally === null && isOpen(s, x.cell) && combinedHostility(s, p, x.tribe) <= n.max) { x.ally = p; log(s, { e: 'alliance', p, settlement: x.n }); }
+    for (const x of s.settlements) if (x.alive && x.ally === null && isOpen(s, x.cell) && combinedHostility(s, p, x.tribe) <= n.max && tokensLeft(s, p) > 0) { x.ally = p; log(s, { e: 'alliance', p, settlement: x.n }); }
   },
   nextColonyFree(s, _, { p }) { s.players[p].freeFound = (s.players[p].freeFound ?? 0) + 1; },
   freeColony(s, _, { p }) {

@@ -1047,6 +1047,17 @@ describe('War', () => {
     colony(t, 2, at(5, 9));
     start(t);
     expect(deployTargets(t, 0).map((i) => t.war!.sieges[i].owner)).toEqual([0, 2]);
+    // A new stack on an enemy's slot takes a nation token; allies hold theirs: with none left, only slots already attacked.
+    const u = eve(3);
+    colony(u, 2, at(5, 9));
+    colony(u, 2, at(7, 9));
+    start(u);
+    u.def = { ...u.def, settings: { ...u.def.settings, players: { ...u.def.settings.players, nationTokens: 2 } } };
+    const enemy = deployTargets(u, 0).filter((i) => u.war!.sieges[i].owner === 2);
+    expect(enemy).toHaveLength(2);
+    u.war!.sieges[enemy[0]].stacks[0] = ['soldier'];
+    u.settlements.push({ ...u.settlements[0], n: 99, alive: true, ally: 0 });
+    expect(deployTargets(u, 0).filter((i) => u.war!.sieges[i].owner === 2)).toEqual([enemy[0]]);
   });
   it('[W-8] Washington and Revere', () => {
     const s = eve(2);

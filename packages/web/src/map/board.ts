@@ -215,7 +215,8 @@ function things(sp: Spaces) {
     const c = +id.slice(5);
     // What a cell gives to gather: a chip for each good, side by side, each a button of its own (`gc:`); the one under the pointer is lit.
     if (s.gather) { const best = s.gather, dy = tokenAt(c) || colonyAt(c) ? 14 : 34, cw = 38, gap = 3, w = best.length * cw + (best.length - 1) * gap; put(`g${c}`, c, 32, dy, (x, y) => best.map((b, i) => { const gid = `gc:${c}:${b.icon}`, x0 = x + 32 - w / 2 + i * (cw + gap); return `<g class="gchip" data-space="${gid}"><rect x="${x0}" y="${y + dy - 13}" width="${cw}" height="27" rx="13.500" fill="${S.over === gid ? '#fff08a' : '#f7f1e1'}"/><svg x="${x0 + 4}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24">${shape(Places.ico(b.icon))}</svg><text x="${x0 + 23}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${b.n}</text></g>`; }).join(''), 2000); }
-    else if (s.found) put(`g${c}`, c, 32, 14, (x, y) => pill(x + 32, y + 6, t('act.found')), 2000);
+    // The Found label is a button of its own: a click on it founds, whatever cell it is drawn over.
+    else if (s.found) put(`g${c}`, c, 32, 14, (x, y) => `<g class="gchip" data-space="found">${pill(x + 32, y + 6, t('act.found'))}</g>`, 2000);
     // The ship and the pawn carry a move chip, with the agent's points, until one is picked: then its ways are the chips. A click on the chip picks the piece, as one on the piece does.
     if (s.own && !S.actor) { const n = Places.points(S.card!), dy = 66; put(`m${c}${s.own}`, c, 32, dy, (x, y) => `<g class="gchip" data-space="${id}"><rect x="${x + 32 - 24}" y="${y + dy - 13}" width="48" height="27" rx="13.500" fill="${S.over === id ? '#fff08a' : '#f7f1e1'}"/><svg x="${x + 32 - 19}" y="${y + dy - 9}" width="17" height="17" viewBox="0 0 24 24" color="#1c2a2a">${shape('move')}</svg><text x="${x + 32 + 1}" y="${y + dy + 6}" font-size="16" font-weight="800" fill="#1c2a2a">${n}</text></g>`, 2000); }
   }

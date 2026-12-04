@@ -64,6 +64,8 @@ export function stage(el: HTMLElement, { zoom = 1, center = null, min = 0.45, ma
   return {
     tilt, cell, point: (mx: number, my: number) => proj(x + mx * z, y + my * z), frame, get: (): Pan => [x, y, z], set: (v: Pan) => { [x, y, z] = v; put(); }, look, fit,
     zoomBy: (k: number) => zoomAt(Math.min(max, Math.max(lo(), z * k)), innerWidth / 2, innerHeight / 2), angle: () => (T.a * 180) / Math.PI,
+    /** Whether the last press on the map dragged or pinched it: the click that ends it chooses nothing. */
+    panned: () => moved > 5,
   };
 }
 /** A map stage, as made by `stage`. */

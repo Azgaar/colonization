@@ -16,7 +16,13 @@ const SALE = ['trade', 'customs', 'smuggle'];
 /** Gold, bells and crosses that came with the action itself (not from tax, events or a sale, which is said apart; nor bells and crosses made in a building, already said as made). */
 const income = (p: number, l: Entry[]) => { const sum: Record<string, number> = {}; for (const x of l) if (x.p === p && ['gold', 'bells', 'crosses'].includes(x.e) && !['tax', 'event', 'production', ...SALE].includes(x.why)) sum[x.e] = (sum[x.e] || 0) + x.n; return Object.entries(sum).filter(([, n]) => n).map(([k, n]) => plus(n, k)); };
 /** What was gathered or made. */
-const made = (p: number, l: Entry[]) => l.filter((x) => x.p === p && x.e === 'produce' && x.n).map((x) => plus(x.n, x.icon));
+/** Crosses made past the most a player may hold are lost: the line gives the crosses that came (logged right after), or says they are full. */
+const made = (p: number, l: Entry[]) => l.flatMap((x, i) => {
+  if (x.p !== p || x.e !== 'produce' || !x.n) return [];
+  if (x.icon !== 'crosses') return [plus(x.n, x.icon)];
+  const y = l[i + 1], got = y?.e === 'crosses' && y.p === p ? (y.n as number) : 0;
+  return [got > 0 ? plus(got, 'crosses') : t('places.crosses_full', { max: D.settings.crosses.max })];
+});
 /** "for 5 [gold]": what a sale brought. */
 const paid = (p: number, l: Entry[]) => { const n = l.filter((x) => x.p === p && x.e === 'gold' && SALE.includes(x.why)).reduce((a, x) => a + x.n, 0); return n ? ` ${t('news.for')} ${goods(n, 'gold')}` : ''; };
 /** Whom an attack was against: a governor or a tribe. */

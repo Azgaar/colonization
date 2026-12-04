@@ -53,6 +53,8 @@ const story = (o: { deck: string; pic: string; title: string; text: string }) =>
 /** Card text: escaped, with the rules' own <i> and <b> kept, and the emoji drawn as icons. */
 const tx = (s: string) => icons(esc(s).replace(/&lt;(\/?)(i|b)&gt;/g, "<$1$2>"));
 const p = (cls: string, html: string) => (html ? `<p class="${cls}">${tx(html)}</p>` : "");
+/** The story under a ruin or wreck: each roll it names ("1–2:") on the same die badge as the rolls above it, kept on one line with its outcome. */
+const rollTale = (s: string) => (s ? `<p class="tale">${tx(s).replace(/(^|\s)(\d(?:–\d)?):\s(.*?)(?=\s\d(?:–\d)?:|$)/g, `$1<span class="nw"><i class="roll">${ic("die")}$2</i> $3</span>`)}</p>` : "");
 const body = (b: Body) =>
   `${b.steps.length ? `<div class="steps">${b.steps.map(s => `<p>${tx((s))}</p>`).join("")}</div>` : ""}${
     b.options.length
@@ -227,7 +229,7 @@ export function pois(kind: "ruin" | "wreck", l: Lang): Component {
     stock: STOCK,
     pieces: Object.values(set).map(c => ({
       id: `${kind}-${c.id}`,
-      front: story({ deck: COLOR[kind], pic: img(art.scene(kind, c.id)), title: name(c, l), text: `${p("flav", T.flavor(kind, c, l))}${body(T.poi(kind, c, l))}${p("tale", T.story(kind, c, l))}` }),
+      front: story({ deck: COLOR[kind], pic: img(art.scene(kind, c.id)), title: name(c, l), text: `${p("flav", T.flavor(kind, c, l))}${body(T.poi(kind, c, l))}${rollTale(T.story(kind, c, l))}` }),
       back: back({ deck: COLOR[kind], title: kind === "ruin" ? L(l, "Ruins", "Руины") : L(l, "Wreck", "Кораблекрушение"), l, icon: kind })
     }))
   };
