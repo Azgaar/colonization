@@ -11,6 +11,8 @@ export interface MapInfo {
   terrain: (TerrainId | null)[];
   bonus: (Icon | null)[];
   poi: (Poi | null)[];
+  /** On a village, the tribe it belongs to (DD-217). */
+  tribe: (string | null)[];
   neighbours: number[][];
 }
 

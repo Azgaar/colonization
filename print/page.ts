@@ -3,10 +3,15 @@ import { ICONS, shape } from "../packages/web/src/icons.ts";
 import { ROOT } from "./model.ts";
 import { cardCss } from "./theme.ts";
 
+/** The thin cream outline round a bare pictogram on the map, as the game's overview draws a bonus resource (24-unit icon box):
+ *  the shape blurred and cut sharp again a little way out, so the outline is round at every point and corner. */
+const HALO =
+  '<filter id="halo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation=".7"/><feComponentTransfer result="d"><feFuncA type="linear" slope="60" intercept="-1.36"/></feComponentTransfer><feFlood flood-color="#f7f1e1" flood-opacity=".9"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+
 const icons = () =>
   `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.keys(ICONS)
     .map(k => `<symbol id="i-${k}" viewBox="0 0 24 24" overflow="visible">${shape(k)}</symbol>`)
-    .join("")}</defs></svg>`;
+    .join("")}${HALO}</defs></svg>`;
 
 /** Runs in the page: the paper grain (one seeded noise picture for every piece), the components' own scripts, then text fitting. */
 const FINISH = `
@@ -31,6 +36,11 @@ window.report = { fit: [] };
 // the game's drawings: an element with data-art="ART.ship('french', '#233e8b')" gets that SVG inside it
 document.getElementById('art-defs').innerHTML = ART.DEFS;
 for (const el of document.querySelectorAll('[data-art]')) el.innerHTML = new Function('ART', 'return ' + el.dataset.art)(ART);
+// with data-centre, the drawing is moved to the middle of its box (the game draws some at the foot of theirs)
+for (const el of document.querySelectorAll('svg[data-centre]')) {
+  const b = el.getBBox(), v = el.viewBox.baseVal;
+  el.setAttribute('viewBox', [b.x + b.width / 2 - v.width / 2, b.y + b.height / 2 - v.height / 2, v.width, v.height].join(' '));
+}
 window.ready = (async () => {
   await document.fonts.ready;
   for (const t of (window.tasks || [])) await t();

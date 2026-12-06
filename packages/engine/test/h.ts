@@ -29,15 +29,17 @@ export function game(n = 2, d = def): State {
   turn(s, 0);
   return s;
 }
-type Spec = TerrainId | { t: TerrainId; bonus?: Icon; poi?: Poi };
+/** A village with no `tribe` belongs to the first tribe of its terrain. */
+type Spec = TerrainId | { t: TerrainId; bonus?: Icon; poi?: Poi; tribe?: string };
 export function world(s: State, land: Record<number, Spec>) {
   const n = s.map.zone.length;
-  s.map = { ...s.map, terrain: Array(n).fill('ocean'), bonus: Array(n).fill(null), poi: Array(n).fill(null) };
+  s.map = { ...s.map, terrain: Array(n).fill('ocean'), bonus: Array(n).fill(null), poi: Array(n).fill(null), tribe: Array(n).fill(null) };
   for (const [k, v] of Object.entries(land)) {
     const x = typeof v === 'string' ? { t: v } : v;
     s.map.terrain[+k] = x.t;
     s.map.bonus[+k] = (x as { bonus?: Icon }).bonus ?? null;
     s.map.poi[+k] = (x as { poi?: Poi }).poi ?? null;
+    if (s.map.poi[+k] === 'village') s.map.tribe[+k] = (x as { tribe?: string }).tribe ?? Object.values(s.def.tribes).find((t) => t.terrain === x.t)!.id;
   }
   s.revealed = s.revealed.map(() => true);
   s.poi = {};

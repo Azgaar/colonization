@@ -131,6 +131,25 @@ figure.map { margin: 0 auto 2mm; max-width: 40mm; }
 figcaption { display: flex; flex-wrap: wrap; gap: .6mm 3mm; justify-content: center; margin-top: 1.2mm; font: 400 7.8pt var(--sans); color: var(--soft); }
 .k { display: inline-block; width: 2.6mm; height: 2.6mm; border-radius: .5mm; margin-right: 1mm; vertical-align: -.3mm; }
 
+/* The map tiles' key: pictures as on the tiles, each in a square of its ground's colour, all on one grid so the keys line up. */
+.key { display: grid; grid-template-columns: repeat(auto-fill, 19mm); gap: 1.5mm 2mm; margin: 1mm 0 2.5mm; column-span: all; font: 400 8pt/1.2 var(--sans); }
+.key .pic { display: grid; justify-items: center; align-content: start; text-align: center; }
+.key .sprite { width: 15mm; height: 15mm; display: block; padding: .8mm; border-radius: 2mm; background: var(--ground, #b9c99a); }
+.key b { font: 700 8.6pt/1.15 var(--sc); margin-top: .6mm; }
+.key small { color: var(--mute); font-size: 7.4pt; }
+/* a bonus as the tiles print it: the bare pictogram, outlined (the filter is in the bonus table) */
+.key .sprite.bonus { display: grid; place-items: center; box-sizing: border-box; }
+.key .sprite.bonus .ic { width: 8mm; height: 8mm; overflow: visible; }
+.swatch { display: inline-block; width: 3mm; height: 3mm; border-radius: .6mm; background: var(--ground); box-shadow: inset 0 0 0 .15mm #0003; flex: none; }
+.terrain-key { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2mm 4mm; margin: 1mm 0 2.5mm; column-span: all; font: 400 8pt/1.2 var(--sans); }
+.terrain-key div { display: grid; grid-template-columns: auto 1fr; column-gap: 1.5mm; align-items: center; }
+.terrain-key dt { font: 700 8.6pt var(--sc); }
+.terrain-key dd { grid-column: 2; margin: 0; color: var(--soft); }
+/* the villages in groups by terrain, side by side: each under its terrain's name, on the same grid as the other keys */
+.villages { display: flex; flex-wrap: wrap; gap: 2mm 2mm; column-span: all; margin: 1mm 0 2.5mm; }
+.villages .on { display: flex; gap: 1.5mm; align-items: center; font: 700 8.6pt var(--sc); padding-bottom: .8mm; margin-bottom: 1mm; border-bottom: .2mm solid #0002; }
+.villages .key { margin: 0; grid-template-columns: repeat(var(--n), 19mm); }
+
 /* The front page (contents and components), the symbols, the glossary. */
 .front { break-after: page; }
 .front h2 { font-size: 18pt; margin: 0 0 2.5mm; }

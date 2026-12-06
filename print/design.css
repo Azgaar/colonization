@@ -129,27 +129,24 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 /* the story under the effects: what happens as they play, set apart by a rule */
 .card.story .tale { align-self: stretch; margin-top: .6mm; padding-top: .9mm; border-top: .2mm solid color-mix(in oklab, var(--ink2) 35%, transparent); font: italic 500 6.8pt/1.08 var(--serif); color: var(--ink2); text-align: center; }
 
-/* ---- tribes: the starting values in a row ---- */
-.card.tribe .stats { display: flex; justify-content: center; align-items: center; gap: 3.2mm; width: 100%; }
-.card.tribe .stat { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: .6mm; }
-.card.tribe .stat b { font: 900 16pt/1 var(--sans); color: var(--ink); }
-.card.tribe .stat .ic { margin-block: 0; width: 6.4mm; height: 6.4mm; vertical-align: 0; }
-.card.tribe .stat.village svg { width: 11mm; height: 11mm; display: block; margin: -4.2mm -1mm -.8mm; }
+/* ---- tribes: the village and the starting values in a row, evenly spaced and centred on one line ---- */
+.card.tribe .text { padding-inline: 2.2mm; }
+.card.tribe .stats { display: flex; justify-content: space-evenly; align-items: center; width: 100%; }
+.card.tribe .stat { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: .3mm; }
+.card.tribe .stat b { font: 900 15pt/1 var(--sans); color: var(--ink); }
+.card.tribe .stat .ic { margin-block: 0; width: 5.8mm; height: 5.8mm; vertical-align: 0; }
+/* the drawing is centred in its box (data-centre); the box overhangs the line by as much above as below */
+.card.tribe .stat.village svg { width: 8.7mm; height: 8.7mm; display: block; margin: -1.45mm -.5mm; }
 
 /* ---- map tiles ---- */
 .tile { position: absolute; inset: 0; }
 .tile img.ground { position: absolute; }
 .tile .grid { position: absolute; inset: 0; width: 100%; height: 100%; }
-.tile .grid path { stroke: #fff; stroke-opacity: .4; stroke-width: .16; stroke-dasharray: .9 .9; fill: none; }
 .tile .poi { position: absolute; overflow: visible; }
-.tile .bonus { position: absolute; width: 6.4mm; height: 6.4mm; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 .35mm var(--ink); }
-.tile .bonus .ic { width: 4.6mm; height: 4.6mm; vertical-align: 0; }
-.tile .north { position: absolute; left: 1.2mm; top: .9mm; opacity: .9; }
-.tile .num { position: absolute; left: 1.4mm; bottom: .9mm; font: 800 5.5pt/1 var(--sans); color: #fff; opacity: .85; }
+.tile .bonus { position: absolute; overflow: visible; }
 .tile-back { position: absolute; inset: -3mm; }
 .tile-back .chart { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tile-back .arrow { position: absolute; left: 50%; top: 4.4mm; transform: translateX(-50%); }
-.tile-back .word { position: absolute; left: 0; right: 0; bottom: 6mm; text-align: center; font: 800 7pt var(--caps); color: #fff; letter-spacing: .16em; }
 
 /* ---- euro mini (Founding Fathers, 44 × 68 mm): the same card, smaller ---- */
 .card.mini { --pad: 2.2mm; --maxt: 40mm; }
@@ -200,7 +197,7 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 .card.back.mini .tab span { font-size: 7.6pt; }
 .card.back.mini .keyline { inset: 2.4mm; border-radius: 1.6mm; }
 
-/* ---- boards. The map board is a chart; .board and .field are its frame ---- */
+/* ---- boards: .board and .field are a board's frame ---- */
 .board { position: relative; width: 100%; height: 100%; overflow: hidden; color: var(--cream); --b: 3mm; }
 .board .field { position: absolute; inset: calc(-1 * var(--b)); background: var(--deck); }
 
@@ -276,13 +273,10 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 .nb .chips i { display: flex; align-items: center; gap: .7mm; padding: .8mm 1.9mm .8mm 1.3mm; border-radius: 3mm; background: color-mix(in oklab, var(--dk) 80%, transparent); font: normal 600 7.2pt/1 var(--sans); color: #fff; }
 .nb .chips i.own { background: #f6ead0; color: var(--dk); font-weight: 800; }
 .nb .chips .ic { width: 3.6mm; height: 3.6mm; }
-/* the map board */
-.mapframe { position: absolute; inset: 7mm; border: .5mm solid #5b4520; outline: .25mm solid #5b4520; outline-offset: .9mm; pointer-events: none; }
-.mapb text { font-family: "Alegreya SC", serif; font-weight: 700; letter-spacing: .3em; }
-.mapb text.eu { fill: #6b4f1c; }
-.mapb text.sea { fill: #f8f2e4; fill-opacity: .55; font-style: italic; letter-spacing: .4em; }
-.mapb text.frame { fill: #f3ead3; fill-opacity: .8; letter-spacing: .5em; }
-.board:has(.mapb) .field { background: #2b2216; }
+/* the map board: four L pieces of a frame, with their bleed on the sheet and cut to their outline in the gallery */
+.mapl { position: absolute; inset: 0; }
+.gallery .mapb .art { clip-path: url(#mapl-cut); }
+.mapb .which { fill: #00000059; font: 600 4px var(--sans); letter-spacing: .02em; }
 
 /* ---- round tokens ---- */
 .tok { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -301,28 +295,27 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 .tok .coin b { font-weight: 900; font-family: var(--sans); letter-spacing: -.03em; }
 .pc.round .tok .ring { border-radius: 50%; }
 
-/* ---- the player aid: A6, a cream sheet on the colour field ---- */
+/* ---- the player aid: agent-sized, a cream sheet on the colour field ---- */
 .aid { position: relative; width: 100%; height: 100%; }
 .aid .field { position: absolute; inset: calc(-1 * var(--b, 3mm)); background: var(--deck); }
-.aid .sheet { position: absolute; inset: 3mm; background: var(--cream); border-radius: 3mm; padding: 3.2mm 4mm; display: flex; flex-direction: column; gap: 1.1mm; font: 500 7.6pt/1.1 var(--sans); }
-.aid h3 { margin: 1mm 0 .4mm; display: flex; justify-content: center; }
-.aid h3 span { background: var(--deck); color: #fff; font: 700 9.4pt/1 var(--title); letter-spacing: .04em; padding: 1.4mm 4mm; border-radius: 1.6mm; }
+.aid .sheet { position: absolute; inset: 1.6mm; background: var(--cream); border-radius: 2.4mm; padding: 1.8mm 2.2mm; display: flex; flex-direction: column; gap: .7mm; font: 500 6pt/1.08 var(--sans); }
+.aid h3 { margin: .4mm 0 .2mm; display: flex; justify-content: center; }
+.aid h3 span { background: var(--deck); color: #fff; font: 700 7.6pt/1 var(--title); letter-spacing: .04em; padding: 1mm 3mm; border-radius: 1.3mm; }
 .aid b { font-weight: 800; color: var(--deck); }
 .aid .ic { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -.35em; }
-.aid .steps4 { margin: 0; padding-left: 4.4mm; display: flex; flex-direction: column; gap: .7mm; }
+.aid .steps4 { margin: 0; padding-left: 3.2mm; display: flex; flex-direction: column; gap: .4mm; }
 .aid .steps4 li::marker { font-weight: 800; color: var(--deck); }
 .aid .acts { display: flex; flex-direction: column; gap: .5mm; }
-.aid .act { display: grid; grid-template-columns: 5.4mm 1fr; gap: 1.6mm; align-items: center; }
-.aid .act > .ic { width: 5.4mm; height: 5.4mm; vertical-align: 0; color: var(--deck); }
-.aid .ters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2mm; }
-.aid .ter { display: flex; align-items: center; gap: 1mm; padding: 1mm 1.4mm; border-radius: 1.4mm; background: color-mix(in oklab, var(--deck) 7%, var(--cream)); }
-.aid .ter .ic { width: 5mm; height: 5mm; vertical-align: 0; }
-.aid .ter span { flex: 1; font-size: 7pt; }
-.aid .ter b { font-size: 10pt; }
+.aid .ters { width: 100%; border-collapse: collapse; }
+.aid .ters th { font: 800 5.6pt/1 var(--sans); color: var(--deck); padding: .3mm .5mm; text-align: center; }
+.aid .ters td { padding: .25mm .5mm; border-bottom: .2mm solid var(--line); text-align: center; font: 800 7pt/1 var(--sans); color: var(--deck); }
+.aid .ters td:first-child { text-align: left; font: 500 6pt/1 var(--sans); color: inherit; }
+.aid .ters .ic { width: 3.4mm; height: 3.4mm; vertical-align: middle; margin-right: .7mm; }
+.aid .ters td:nth-child(2) .ic { margin: 0 .2mm; }
 .aid .small { margin: 0; text-align: center; color: var(--ink2); }
 .aid .score { width: 100%; border-collapse: collapse; }
-.aid .score td { padding: .9mm 1mm; border-bottom: .25mm solid var(--line); }
-.aid .score td:last-child { text-align: right; font: 800 10pt/1 var(--sans); color: var(--deck); width: 9mm; }
+.aid .score td { padding: .3mm .5mm; border-bottom: .2mm solid var(--line); }
+.aid .score td:last-child { text-align: right; font: 800 7pt/1 var(--sans); color: var(--deck); width: 6mm; }
 .board .holdkey { display: flex; flex-wrap: wrap; align-items: center; gap: .6mm 1mm; font: italic 500 7.6pt/1.1 var(--sans); color: var(--ink2); }
 .board .holdkey .ic { width: 6mm; height: 6mm; }
 .board .holdkey span { flex-basis: 100%; }

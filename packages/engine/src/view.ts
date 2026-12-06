@@ -27,7 +27,7 @@ export function viewFor(s: State, p: number): View {
   v.frags = s.frags.map((f, i) => (s.revealed[i] ? f : -1));
   const open = (i: number) => s.map.frag[i] < 0 || s.revealed[s.map.frag[i]];
   v.map = {
-    ...s.map, terrain: s.map.terrain.map((t, i) => (open(i) ? t : null)), bonus: s.map.bonus.map((t, i) => (open(i) ? t : null)), poi: s.map.poi.map((t, i) => (open(i) ? t : null)),
+    ...s.map, terrain: s.map.terrain.map((t, i) => (open(i) ? t : null)), bonus: s.map.bonus.map((t, i) => (open(i) ? t : null)), poi: s.map.poi.map((t, i) => (open(i) ? t : null)), tribe: s.map.tribe.map((t, i) => (open(i) ? t : null)),
   };
   for (const k of ['agentDeck', 'fatherDeck', 'eventDeck', 'tribeDeck', 'tacticDeck', 'ruinDeck', 'wreckDeck'] as const) v[k] = hide(s[k]) as string[];
   v.players.forEach((pl, i) => {

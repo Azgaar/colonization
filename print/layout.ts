@@ -28,6 +28,8 @@ export interface Component {
   split?: boolean;
   /** Script run in the page before printing (e.g. painting the map tiles). */
   script?: string;
+  /** Punch marks on every sheet, front and back alike (mm from the sheet's top left): where a gluing rig's pins go through. */
+  punch?: readonly (readonly [number, number])[];
 }
 export const BLEED = 3;
 export const A4 = [210, 297] as const;
@@ -43,7 +45,7 @@ const hasBacks = (c: Component) => c.pieces.some(p => p.back);
 export const piece = (c: Component, html: string, id: string, b = BLEED) =>
   `<div class="pc${c.round ? " round" : ""}" data-id="${id}" style="width:${f(c.w + 2 * b)};height:${f(c.h + 2 * b)};--b:${f(b)}"><div class="trim" style="width:${f(c.w)};height:${f(c.h)}">${html}</div></div>`;
 
-interface Grid {
+export interface Grid {
   pw: number;
   ph: number;
   cols: number;
@@ -51,7 +53,8 @@ interface Grid {
   x0: number;
   y0: number;
 }
-function grid(c: Component, portraitOnly: boolean): Grid {
+/** Where the pieces lie on a sheet: as many as fit, the block centred; portrait only when the backs are printed. */
+export function grid(c: Pick<Component, "w" | "h" | "gap">, portraitOnly: boolean): Grid {
   const g = c.gap ?? 2,
     [a, b] = A4;
   const fit = (pw: number, ph: number) => {
@@ -74,8 +77,10 @@ function marks(xs: number[], ys: number[], box: [number, number, number, number]
   for (const y of ys) out.push(`M${l - o} ${y}h${-len}M${r + o} ${y}h${len}`);
   return out.join("");
 }
-const svgPage = (pw: number, ph: number, d: string) =>
-  `<svg class="marks" viewBox="0 0 ${pw} ${ph}" style="width:${f(pw)};height:${f(ph)}"><path d="${d}" stroke="#000" stroke-width=".18" fill="none"/></svg>`;
+/** A punch mark: a small ring with a cross through it, its centre where the needle goes; small enough to clear the crop marks. */
+const punchMark = ([x, y]: readonly [number, number]) => `<circle cx="${x}" cy="${y}" r=".7"/><path d="M${x - 1} ${y}h2M${x} ${y - 1}v2"/>`;
+const svgPage = (pw: number, ph: number, d: string, punch: Component["punch"] = []) =>
+  `<svg class="marks" viewBox="0 0 ${pw} ${ph}" style="width:${f(pw)};height:${f(ph)}"><path d="${d}" stroke="#000" stroke-width=".18" fill="none"/><g stroke="#000" stroke-width=".12" fill="none">${punch.map(punchMark).join("")}</g></svg>`;
 
 /** The home document: sheets of pieces with crop marks, each sheet of fronts followed by its backs. */
 export function home(c: Component, l: "en" | "ru") {
@@ -107,7 +112,7 @@ export function home(c: Component, l: "en" | "ru") {
             html = side === "front" ? p.front : (p.back ?? "");
           return `<div class="slot" style="left:${f(x - hb)};top:${f(y - hb)};width:${f(c.w + 2 * hb)};height:${f(c.h + 2 * hb)}"><div style="position:absolute;left:${f(hb - BLEED)};top:${f(hb - BLEED)}">${piece(c, html, side === "front" ? p.id : `${p.id}-back`)}</div>${c.round ? `<div class="cutline round" style="left:${f(hb)};top:${f(hb)};width:${f(c.w)};height:${f(c.h)}"></div>` : ""}</div>`;
         })
-        .join("")}${c.round ? "" : svgPage(G.pw, G.ph, side === "back" ? marks(xs.map(x => G.pw - x), ys, [G.pw - box[2], box[1], G.pw - box[0], box[3]], G.pw, G.ph) : marks(xs, ys, box, G.pw, G.ph))}<div class="foot" style="top:${f(G.ph - 6)}">${c.title[l]} · ${side === "front" ? (l === "ru" ? "лицо" : "front") : l === "ru" ? "оборот" : "back"} · ${s + 1}/${Math.ceil(all.length / per)}</div></section>`;
+        .join("")}${c.round ? "" : svgPage(G.pw, G.ph, side === "back" ? marks(xs.map(x => G.pw - x), ys, [G.pw - box[2], box[1], G.pw - box[0], box[3]], G.pw, G.ph) : marks(xs, ys, box, G.pw, G.ph), c.punch)}<div class="foot" style="top:${f(G.ph - 6)}">${c.title[l]} · ${side === "front" ? (l === "ru" ? "лицо" : "front") : l === "ru" ? "оборот" : "back"} · ${s + 1}/${Math.ceil(all.length / per)}</div></section>`;
     pages.push(sheet("front"));
     if (backs) pages.push(sheet("back"));
   }

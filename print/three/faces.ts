@@ -6,7 +6,7 @@ import { trace } from "./trace.ts";
 
 export const PPM = 40; // pixels a millimetre when the faces are drawn
 export type Item = { svg?: string; text?: string; h: number; maxW?: number; solid?: boolean };
-export type Row = { cy: number; gap: number; items: Item[] };
+export type Row = { cx?: number; cy: number; gap: number; items: Item[] };
 export type Face = { w: number; h: number; rows: Row[] };
 export const emblem = (id: string) => readFileSync(`${ROOT}/packages/web/art/emblem/${id}.svg`, "utf8");
 /** OpenSCAD 2D operations that make art printable: bolder by `bold`, then everything narrower than 2 × open dropped and every gap under 2 × close closed. */
@@ -42,7 +42,7 @@ window.face = async (f, ppm) => {
     const got = await Promise.all(row.items.map(item));
     const s = got.map(({ b }, i) => { const it = row.items[i]; let k = it.h * ppm / b.h; if (it.maxW && b.w * k > it.maxW * ppm) k = it.maxW * ppm / b.w; return k; });
     const total = got.reduce((n, { b }, i) => n + b.w * s[i], 0) + row.gap * ppm * (got.length - 1);
-    let x = W / 2 - total / 2;
+    let x = W / 2 + (row.cx || 0) * ppm - total / 2;
     got.forEach(({ cv: c, b }, i) => { const w = b.w * s[i], h = b.h * s[i]; g.drawImage(c, b.x, b.y, b.w, b.h, x, H / 2 + row.cy * ppm - h / 2, w, h); x += w + row.gap * ppm; });
   }
   const d = g.getImageData(0, 0, W, H).data, bits = new Uint8Array(Math.ceil(W * H / 8));

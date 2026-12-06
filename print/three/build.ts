@@ -2,12 +2,15 @@
  * The game's tokens as 3D-printable files, built from the same list as the printed tokens (print/tokens.ts, so from the rules):
  * `pnpm print:3d` → print/dist/3d/ with STL parts, a 3MF per kind of token (one object per token, a part per filament)
  * and full plates for the printer's bed (`--bed=<mm>`, 180 by default: the Bambu Lab A1 mini; 256 for X1, P1 and A1), plus a README with counts, colours and slicer settings.
+ * `--infantry=modelled` swaps the infantry model (models/infantry.stl) for the sturdier infantryman modelled in figures.ts in the
+ * plates and 3MF; the other infantryman is written beside it as an STL either way (stl/ships-pawns/pawn-modelled or pawn-sculpted).
  *
  * Made for FDM, 0.4 mm nozzle, 0.2 mm layers, printed face up:
  * - flat tokens: a disc 2.4–2.8 mm thick, chamfered 0.4 mm at the bottom (against elephant's foot) and 0.3 mm at the top,
  *   the picture raised 0.6 mm (three layers) in a second colour; where a token has two faces, the back is a flush inlay
  *   in the first three layers, so it prints in the same two colours with no supports;
- * - ships, pawns and colonies: chunky silhouettes 6–7 mm thick, printed lying down, standing on a flat edge in play;
+ * - ships, infantry, colonies and settlements: figures from figures.ts (all but the settlement STL models), printed upright; the
+ *   settlement's number raised in a second colour;
  * - every raised line is at least 0.8 mm wide and every gap at least 0.6 mm: thinner details are dropped, smaller gaps closed.
  * The pictures are the game's own icons (packages/web/src/icons.ts), the numbers in Alegreya Sans; nation tokens are made by nations.ts.
  * Chrome draws each face; the outlines are traced from it (trace.ts) and OpenSCAD makes the solids.
@@ -20,6 +23,7 @@ import { COLOURS, nationsOf, R, ROOT } from "../model.ts";
 import { tokens } from "../tokens.ts";
 import { binaryStl, bounds, type Mesh, type Obj, parseStl, threeMf } from "./mesh.ts";
 import { draw, type Face, fix, type Item, polygon } from "./faces.ts";
+import { colony, infantry, infantryModelled, NUMBER, settlement, ship } from "./figures.ts";
 
 const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD", "/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD", "/usr/bin/openscad", "/usr/local/bin/openscad", "/opt/homebrew/bin/openscad"].find(
   p => p && existsSync(p)
@@ -33,6 +37,9 @@ const RELIEF = 0.6, // three layers of 0.2 mm
   CHAMFER_HI = 0.3,
   RIM = 1.0;
 const CREAM = "#f3ead3";
+const MODELLED = process.argv.includes("--infantry=modelled");
+// the infantryman left out of the plates, written as an STL only, to print instead
+const ALT_PAWN = MODELLED ? { key: "pawn-sculpted", scad: () => infantry() } : { key: "pawn-modelled", scad: () => infantryModelled() };
 /** Raised art: a little bolder; then everything narrower than 0.8 mm dropped and every gap under 0.6 mm closed. */
 const FIX_RELIEF = { bold: 0.06, open: 0.4, close: 0.3 };
 const FIX_SOLID = { bold: 0, open: 0.4, close: 0.3 };
@@ -40,16 +47,12 @@ const FIX_SOLID = { bold: 0, open: 0.4, close: 0.3 };
 /* ---- the pictures ---- */
 const svg24 = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="#000">${body}</svg>`;
 const icon = (k: string) => svg24(shape(k));
-/** Pictures redrawn for 3D: the tipi with its door; a three-masted ship (stern castle, bowsprit, billowed square sails, pennant); the pawn's neck; the colony as a house with chimney, door and window beside a palisade. */
-const ART = {
-  natives: svg24(`${shape("natives")}<path d="M12 14.6 10.2 21h3.6Z" fill="#fff"/>`),
-  ship: svg24(`<path fill="#000" d="M2.6 11.8H6.2V14.2H17.4L21.8 13.4Q21 18.6 17 21H7.6Q4.2 19.8 2.6 11.8Z"/><path fill="#000" d="M20.3 14.6 23.4 10.6 24.3 11.4 21.4 15.3Z"/><rect fill="#000" x="6" y="5.4" width="1.2" height="9"/><rect fill="#000" x="11.4" y="0.6" width="1.2" height="13.8"/><rect fill="#000" x="16.8" y="3.4" width="1.2" height="11"/><path fill="#000" d="M12.6 0.6 16.8 1.4 12.6 2.2Z"/><path fill="#000" d="M4.2 7.0H7.6Q8.5 9.20 7.6 11.4Q5.90 12.3 4.2 11.4Q3.3000000000000003 9.20 4.2 7.0Z M10.0 3.0H13.9Q14.8 4.80 13.9 6.6Q11.95 7.5 10.0 6.6Q9.1 4.80 10.0 3.0Z M9.6 8.3H14.0Q14.9 10.45 14.0 12.6Q11.80 13.5 9.6 12.6Q8.7 10.45 9.6 8.3Z M16.3 4.4H19.0Q19.9 6.00 19.0 7.6Q17.65 8.5 16.3 7.6Q15.4 6.00 16.3 4.4Z M16.0 9.0H19.8Q20.7 10.80 19.8 12.6Q17.90 13.5 16.0 12.6Q15.1 10.80 16.0 9.0Z"/>`),
-  pawn: svg24(`${shape("pawn")}<rect x="10.6" y="8" width="2.8" height="4" fill="#000"/>`),
-  colony: svg24(`<path fill="#000" d="M3.4 11.6 10 4.6 16.6 11.6 15.3 11.6V21H4.7V11.6Z"/><rect fill="#000" x="12.4" y="5" width="2.2" height="4.6"/><path fill="#fff" d="M8.8 21V16.6Q10 15.2 11.2 16.6V21Z"/><rect fill="#fff" x="12" y="13" width="1.9" height="1.9"/><path fill="#000" d="M16.6 21V13.6L17.3 12.4 18 13.6V21Z M18.9 21V13.6L19.6 12.4 20.3 13.6V21Z M21.2 21V13.6L21.9 12.4 22.6 13.6V21Z"/><rect fill="#000" x="15" y="15.4" width="7.8" height="1.4"/><rect fill="#000" x="15" y="19.4" width="7.8" height="1.6"/>`)
-};
 
 /* ---- the tokens ---- */
-type Kind = { kind: "disc"; d: number; t: number; rim: boolean; top: Face; bottom?: Face } | { kind: "standee"; t: number; face: Face } | { kind: "coin"; form: Form; sides: number; r: number; top: Face };
+type Kind =
+  | { kind: "disc"; d: number; t: number; rim: boolean; top: Face; bottom?: Face }
+  | { kind: "coin"; form: Form; sides: number; r: number; top: Face }
+  | { kind: "figure"; scad: string; size: number; top?: Face; at?: { x: number; y: number; z: number } }; // modelled in figures.ts; `top` raised at `at` in the ink
 interface Design {
   key: string;
   group: string;
@@ -113,8 +116,8 @@ const coinOutline = (form: Form, sides: number, r: number) => {
   const w = reuleauxWidth(sides, r);
   return `${round} intersection() { ${corners(sides, r).map(p => `translate(${xy(p)}) circle(r=${+w.toFixed(3)});`).join(" ")} }`;
 };
-/** A coin: its value in the middle, as large as the shape's inner circle takes. */
-const coin = (v: string): Kind => {
+/** A coin's shape for a value: its form, and the radius of its corners and of the circle inside it. */
+const coinShape = (v: string) => {
   const { form, sides, size } = COIN.shape[v] ?? { form: "circle" as Form, sides: 0, size: 18 };
   let r: number, inner: number; // the corners' radius and the inner circle's
   if (form === "circle") r = inner = size / 2;
@@ -132,11 +135,48 @@ const coin = (v: string): Kind => {
     r = size / ((areaD + (span(0) + span(1)) / 2) / 2);
     inner = r * Math.cos(Math.PI / sides);
   }
+  return { form, sides, r, inner };
+};
+/** A gold coin: its value in the middle, as large as the shape's inner circle takes. */
+const coin = (v: string): Kind => {
+  const { form, sides, r, inner } = coinShape(v);
   const a = inner - COIN.border - COIN.clear, // the value's room
     w = 2 * r + 2;
   return { kind: "coin", form, sides, r, top: { w, h: w, rows: [{ cy: 0, gap: 0, items: [{ text: v, h: a * 1.25, maxW: a * 1.45 }] }] } };
 };
-const standee = (svg: string, h: number, maxW: number, t: number, solid = true): Kind => ({ kind: "standee", t, face: { w: 26, h: 26, rows: [{ cy: 0, gap: 0, items: [{ svg, h, maxW, solid }] }] } });
+/** Bells and crosses coins: the gold coin's shape for the value, and no number, only the icon, once for each point of value:
+ *  one in the middle, or one toward each corner of the shape, as large as they fit inside the border without touching.
+ *  `reach`: how far the icon's ink goes from the middle of its box, as a share of the box's height. */
+const ICON_COIN = { gap: 1, reach: { bells: 0.75, crosses: 0.51 } as Record<string, number> };
+/** How many of each bells and crosses coin to print in 3D: fewer than the printed set (about 100 bells and 60 crosses in all). */
+const COPIES_3D: Record<string, number> = { "bells-1": 16, "bells-3": 8, "bells-5": 12, "crosses-1": 14, "crosses-3": 7, "crosses-5": 5 };
+const iconCoin = (k: string, v: string): Kind => {
+  const { form, sides, r, inner } = coinShape(v);
+  const n = Number(v),
+    m = COIN.border + COIN.clear,
+    width = reuleauxWidth(sides, r),
+    // how far a point is from the inside of the border (the outline drawn in by m; its rounded corners are within m)
+    room = (p: [number, number]) =>
+      form === "circle"
+        ? r - m - Math.hypot(...p)
+        : form === "reuleaux"
+          ? Math.min(...corners(sides, r).map(c => width - m - Math.hypot(p[0] - c[0], p[1] - c[1])))
+          : Math.min(...corners(sides, 1).map((c, i, all) => r * Math.cos(Math.PI / sides) - m - (p[0] * (c[0] + all[(i + 1) % sides]![0]) + p[1] * (c[1] + all[(i + 1) % sides]![1])) / (2 * Math.cos(Math.PI / sides))));
+  // each icon in a circle of radius rho, its centre d from the middle toward a corner: as large as the room and its neighbours allow
+  let best = { d: 0, rho: n > 1 ? -Infinity : inner - m };
+  if (n > 1)
+    for (let d = 0; d < r; d += 0.01) {
+      const rho = Math.min(room([0, d]), d * Math.sin(Math.PI / n) - ICON_COIN.gap / 2);
+      if (rho > best.rho) best = { d, rho };
+    }
+  const h = best.rho / ICON_COIN.reach[k]!,
+    w = 2 * r + 2,
+    rows = Array.from({ length: n }, (_, i) => {
+      const a = Math.PI / 2 + (2 * Math.PI * i) / n;
+      return { cx: best.d * Math.cos(a), cy: -best.d * Math.sin(a), gap: 0, items: [{ svg: icon(k), h, solid: true }] };
+    });
+  return { kind: "coin", form, sides, r, top: { w, h: w, rows } };
+};
 
 function plan() {
   const designs = new Map<string, Design>(),
@@ -148,7 +188,7 @@ function plan() {
     const group = c.id.replace(/^\d+-/, ""),
       d = c.w;
     for (const p of c.pieces) {
-      const copies = p.copies ?? 1;
+      const copies = COPIES_3D[p.id] ?? p.copies ?? 1;
       let m: RegExpMatchArray | null;
       let design = "",
         base = "",
@@ -157,31 +197,31 @@ function plan() {
       if ((m = p.id.match(/^(ship|pawn)-(\w+)$/))) {
         design = m[1]!;
         base = nation(m[2]!).color;
-        label = `${m[1] === "ship" ? "Ship" : "Pawn"}, ${nation(m[2]!).en}`;
-        use(design, group, () => (m![1] === "ship" ? standee(ART.ship, 17, 20, 6, false) : standee(ART.pawn, 16.5, 13, 7)), base, ink);
+        label = `${m[1] === "ship" ? "Ship" : "Infantry"}, ${nation(m[2]!).en}`;
+        use(design, group, () => (m![1] === "ship" ? { kind: "figure", scad: ship(), size: 35 } : { kind: "figure", scad: MODELLED ? infantryModelled() : infantry(), size: MODELLED ? 10 : 16 }), base, ink);
       } else if ((m = p.id.match(/^colony-(\w+)-\d+$/))) {
         design = "colony";
         base = nation(m[1]!).color;
         label = `Colony, ${nation(m[1]!).en}`;
-        use(design, group, () => standee(ART.colony, 14.5, 17, 6, false), base, ink);
+        use(design, group, () => ({ kind: "figure", scad: colony(), size: 19 }), base, ink);
       } else if ((m = p.id.match(/^settlement-(\d+)$/))) {
         design = p.id;
         base = "#8a4b22";
         label = `Settlement ${m[1]}`;
-        use(design, group, () => disc(d, [{ text: m![1]!, h: d * 0.5 }], [{ svg: ART.natives, h: d * 0.55 }]), base, ink);
+        use(design, group, () => ({ kind: "figure", scad: settlement(), size: 22, top: { w: 8, h: 8, rows: [{ cy: 0, gap: 0, items: [{ text: m![1]!, h: NUMBER.h }] }] }, at: NUMBER }), base, ink);
       } else if (p.id.startsWith("nation-")) continue; // their own design: print/three/nations.ts
       else if (p.id === "round" || p.id === "first") {
         design = p.id;
         base = p.id === "round" ? "#1d3a57" : "#7c2419";
         label = p.id === "round" ? "Round marker" : "First player";
         use(design, group, () => disc(d, [p.id === "round" ? { svg: icon("almanac"), h: d * 0.52 } : { svg: icon("king"), h: d * 0.56, solid: true }]), base, ink);
-      } else if (/^(bells|crosses)-\d+$/.test(p.id)) continue; // not made in 3D for now: gold coins only
-      else if ((m = p.id.match(/^(gold)-(\d+)$/))) {
+      } else if ((m = p.id.match(/^(gold|bells|crosses)-(\d+)$/))) {
+        const k = m[1] as "gold" | "bells" | "crosses";
         design = p.id;
-        base = { gold: "#d9a21c", bells: "#b8652a", crosses: "#6b4a9b" }[m[1] as "gold"];
+        base = { gold: "#d9a21c", bells: "#b8652a", crosses: "#6b4a9b" }[k];
         ink = base; // one filament
-        label = `${{ gold: "Gold", bells: "Bells", crosses: "Crosses" }[m[1] as "gold"]} ${m[2]}`;
-        use(design, group, () => coin(m![2]!), base, ink);
+        label = `${{ gold: "Gold", bells: "Bells", crosses: "Crosses" }[k]} ${m[2]}`;
+        use(design, group, () => (k === "gold" ? coin(m![2]!) : iconCoin(k, m![2]!)), base, ink);
       } else throw new Error(`no 3D design for token ${p.id}: add one to print/three/build.ts`);
       list.push({ id: p.id, group, design, base, ink, copies, label });
     }
@@ -193,17 +233,9 @@ function plan() {
 
 function scad(d: Design, poly: Record<string, ReturnType<typeof polygon>>): Record<string, string> {
   const s = d.shape;
-  if (s.kind === "standee") {
-    const flat = poly.face!.minY + 0.3; // the edge it stands on: cut straight
-    const body = `module art() { ${poly.face!.scad} }
-module S() intersection() { ${fix(FIX_SOLID)} art(); translate([-50, ${flat}]) square([100, 100]); }
-$fa = 12; $fs = 0.2;
-union() {
-  linear_extrude(${CHAMFER_LO}) offset(delta=-0.25) S();
-  translate([0, 0, ${CHAMFER_LO}]) linear_extrude(${+(s.t - CHAMFER_LO - CHAMFER_HI).toFixed(2)}) S();
-  translate([0, 0, ${s.t - CHAMFER_HI}]) linear_extrude(${CHAMFER_HI}) offset(delta=-${CHAMFER_HI}) S();
-}`;
-    return { base: body };
+  if (s.kind === "figure") {
+    if (!s.top) return { base: s.scad };
+    return { base: s.scad, ink: `module art() { ${poly.top!.scad} }\ntranslate([${s.at!.x}, ${s.at!.y}, ${s.at!.z}]) linear_extrude(${RELIEF}) ${fix(FIX_RELIEF)} art();` };
   }
   if (s.kind === "coin") {
     // art cleaned with round offsets (sharp ones throw spikes out of acute corners): strokes under one line dropped, gaps under 0.3 mm closed
@@ -288,14 +320,15 @@ const { designs, list } = plan();
 // 1. the faces, drawn and traced
 const faces: { d: Design; slot: string; f: Face }[] = [];
 for (const d of designs) {
-  if (d.shape.kind === "standee") faces.push({ d, slot: "face", f: d.shape.face });
-  else {
+  if (d.shape.kind === "figure") {
+    if (d.shape.top) faces.push({ d, slot: "top", f: d.shape.top });
+  } else {
     faces.push({ d, slot: "top", f: d.shape.top });
     if (d.shape.kind === "disc" && d.shape.bottom) faces.push({ d, slot: "bottom", f: d.shape.bottom });
   }
 }
 const masks = await draw(faces.map(x => x.f), WORK);
-const polys = new Map<string, Record<string, ReturnType<typeof polygon>>>();
+const polys = new Map<string, Record<string, ReturnType<typeof polygon>>>(designs.map(d => [d.key, {}]));
 faces.forEach((x, i) => {
   const p = polys.get(x.d.key) ?? {};
   p[x.slot] = polygon(x.f, masks[i]!);
@@ -306,8 +339,15 @@ console.log(`3d: ${faces.length} faces traced (${((Date.now() - t0) / 1000).toFi
 // 2. the solids, a part per filament
 const jobs: { d: Design; part: string; src: string }[] = designs.flatMap(d => Object.entries(scad(d, polys.get(d.key)!)).map(([part, src]) => ({ d, part, src })));
 const meshes = new Map<string, Mesh>();
-await pool(
-  jobs.map(j => async () => {
+await pool([
+  async () => {
+    const f = `${WORK}/${ALT_PAWN.key}.base`;
+    writeFileSync(`${f}.scad`, ALT_PAWN.scad());
+    await run(OPENSCAD, ["-o", `${f}.stl`, `${f}.scad`], { maxBuffer: 1 << 26 });
+    mkdirSync(`${OUT}/stl/ships-pawns`, { recursive: true });
+    writeFileSync(`${OUT}/stl/ships-pawns/${ALT_PAWN.key}.base.stl`, binaryStl(parseStl(readFileSync(`${f}.stl`, "utf8")), `${ALT_PAWN.key} base`));
+  },
+  ...jobs.map(j => async () => {
     const f = `${WORK}/${j.d.key}.${j.part}`;
     writeFileSync(`${f}.scad`, j.src);
     await run(OPENSCAD, ["-o", `${f}.stl`, `${f}.scad`], { maxBuffer: 1 << 26 });
@@ -317,7 +357,7 @@ await pool(
     mkdirSync(`${OUT}/stl/${j.d.group}`, { recursive: true });
     writeFileSync(`${OUT}/stl/${j.d.group}/${j.d.key}.${j.part}.stl`, binaryStl(m, `${j.d.key} ${j.part}`));
   })
-);
+]);
 console.log(`3d: ${jobs.length} parts made (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 
 // 3. a 3MF for each kind of token: one object a token, its parts coloured
@@ -360,7 +400,7 @@ for (const set of plateSets) {
 // 5. previews: each kind of token, coloured, rendered by OpenSCAD
 for (const g of groups) {
   const ds = designs.filter(d => d.group === g);
-  const step = Math.max(...ds.map(d => (d.shape.kind === "disc" ? d.shape.d : d.shape.kind === "coin" ? 2 * d.shape.r : 26))) + 6;
+  const step = Math.max(...ds.map(d => (d.shape.kind === "disc" ? d.shape.d : d.shape.kind === "coin" ? 2 * d.shape.r : d.shape.kind === "figure" ? d.shape.size : 26))) + 6;
   const cols = Math.ceil(Math.sqrt(ds.length));
   const body = ds
     .map((d, i) =>
@@ -380,7 +420,7 @@ for (const g of groups) {
 // 6. the README
 const mm = (n: number) => `${+n.toFixed(1)}`;
 const size = (d: Design) => {
-  const b = bounds({ v: Object.keys(polys.get(d.key)!).length ? [...(meshes.get(`${d.key}.base`)?.v ?? []), ...(meshes.get(`${d.key}.ink`)?.v ?? [])] : [], t: [] });
+  const b = bounds({ v: [...(meshes.get(`${d.key}.base`)?.v ?? []), ...(meshes.get(`${d.key}.ink`)?.v ?? [])], t: [] });
   return `${mm(b.size[0]!)} × ${mm(b.size[1]!)} × ${mm(b.size[2]!)}`;
 };
 const rows = designs.map(d => {
@@ -412,28 +452,28 @@ ${plateFiles.map(p => `  - \`${p.name}.3mf\` — ${p.title}${p.n > 1 ? ` (plate 
 |---|---|---|---|---|---|
 ${rows.join("\n")}
 
-The two nations of one colour never play in the same game, so their ships, pawns and colonies are the same shape; the counts above still follow the printed set (one of each per nation).
-Settlement markers have a second face: it is a flush inlay in the first three layers (the face against the bed), in the ink colour.
+The two nations of one colour never play in the same game, so their ships, infantry and colonies are the same shape; the counts above still follow the printed set (one of each per nation).
 Nation tokens are made apart, as two-colour squares with one filament swap: \`pnpm print:3d:nations\` → print/dist/3d-nations.
 
 ## Design
 
 - Flat tokens: 2.4 mm thick under 24 mm across, 2.8 mm from 24 mm up; art raised ${RELIEF} mm (three 0.2 mm layers).
-- Gold coins, one filament: a ${COIN.base} mm flat body, and ${COIN.top} mm raised on it a ${COIN.border} mm border and the value. A shape for each value, growing with it: ${Object.entries(COIN.shape).map(([v, x]) => `${v} ${shapeName(x)} ${x.size} mm`).join(", ")} (the mean of the same-area diameter and of width and height). Bells and crosses are not made in 3D for now.
+- Gold coins, one filament: a ${COIN.base} mm flat body, and ${COIN.top} mm raised on it a ${COIN.border} mm border and the value. A shape for each value, growing with it: ${Object.entries(COIN.shape).map(([v, x]) => `${v} ${shapeName(x)} ${x.size} mm`).join(", ")} (the mean of the same-area diameter and of width and height).
+- Bells and crosses coins: the same shapes for the same values, with no number: only the icon, once for each point of value (one in the middle; three or five toward the corners). Fewer than the printed set: ${["bells", "crosses"].map(k => `${k} ${["1", "3", "5"].map(v => `${COPIES_3D[`${k}-${v}`]} × ${v}`).join(", ")} (${["1", "3", "5"].reduce((s, v) => s + COPIES_3D[`${k}-${v}`]! * +v, 0)} in all)`).join("; ")}.
 - Edges: ${CHAMFER_LO} mm chamfer at the bottom (no elephant's foot), ${CHAMFER_HI} mm at the top.
-- Ships (6 mm thick), pawns (7 mm) and colonies (6 mm) are silhouettes printed lying down; in play they stand on their flat bottom edge. A ship and a pawn fit one map cell side by side.
-- Every raised line is at least 0.8 mm wide and every gap at least 0.6 mm, so a 0.4 mm nozzle draws them all; finer details of the art were dropped on purpose.
-- Single colour: ships, pawns and colonies (one part). Everything else is two colours, but prints fine in one if you give both parts the same filament.
+- Ships, infantry, colonies and settlements are figures, printed upright. The ship is a three-master model, 25 mm tall; its hull is longer than a map cell, and its bowsprit and stern castle reach further over the edges; its stern castle, sail bottoms and bow lean out a little past 45°, so test one ship and add supports only if the castle sags. The infantryman, ${MODELLED ? "a sturdy line infantryman in tricorn, lapelled coat and gaiters, at order arms" : "a Continental soldier in tricorn with his musket grounded"}, 26 mm tall, ${MODELLED ? "stands on a 10 mm square base, a cube's size, so he fits a pocket of the ship's hold; every part is at least 0.8 mm thick and only his hat's brim leans past 45°" : "stands on his own sculpted 16 mm round base, too wide for a pocket of the ship's hold; his musket is about 0.8 mm thick, so print him slowly"}. ${MODELLED ? "The sculpted Continental soldier, 26 mm tall on his own 16 mm round base, too wide for the hold, is in `stl/ships-pawns/pawn-sculpted.base.stl`; print it instead if you like (`pnpm print:3d` puts him on the plates)." : "A sturdier infantryman, a line infantryman in tricorn, lapelled coat and gaiters at order arms, 26 mm tall on a 10 mm square base that fits the hold, every part at least 0.8 mm thick, is in `stl/ships-pawns/pawn-modelled.base.stl`; print it instead if you like (`pnpm print:3d --infantry=modelled` puts him on the plates)."} A colony is four houses on a 19 mm round base. A settlement is two tipis on a 21.5 mm round base, a map cell across, its number raised in front; it needs no supports.
+- On the flat tokens every raised line is at least 0.8 mm wide and every gap at least 0.6 mm, so a 0.4 mm nozzle draws them all; finer details of the art were dropped on purpose.
+- Single colour: ships, infantry and colonies (one part). Everything else is two colours, but prints fine in one if you give both parts the same filament.
 
 ## Slicer settings (Bambu Studio / OrcaSlicer / PrusaSlicer)
 
 - 0.4 mm nozzle, 0.2 mm layers (the art is exactly three layers; 0.12 mm layers also work), PLA or PLA Matte.
-- 2 walls, 15 % infill (gyroid), no supports, no brim (a brim helps only the pawns on a cold bed).
+- 2 walls, 15 % infill (gyroid), no supports (but see the ship above), no brim (a brim helps only the pawns on a cold bed).
 - Prime tower: an A1 mini purges colour changes through its chute, so the tower can stay off (these plates change colour only a few times). To use one, every plate leaves its back right corner (${TOWER} mm square) free for it.
 - Filaments: each part already carries its filament number, in the order listed for its plate above, so load the AMS slots in that order and slice.
 - Checked: every plate was sliced with Bambu Studio's command line on the A1 mini 0.4 presets (0.20 mm Standard, PLA Basic) with the tower off: all slice, and each uses all its filaments. About 14.5 hours and 380 g of PLA for the whole set.
 - Two-colour plates: the colour change happens only in the first three and the last three layers, so purge is small; set "flush into object infill" to save filament.
-- Seam: "back" or "aligned". Ironing the coins' top surface makes the numbers crisp.
+- Seam: "back" or "aligned". Ironing the coins' top surface makes the numbers and icons crisp.
 - First layer 0.2 mm at 100 % flow; a smooth PEI plate gives the inlaid backs a glossy face, a textured plate a matt one.
 `
 );

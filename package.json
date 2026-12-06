@@ -15,6 +15,8 @@
     "print:3d": "node print/three/build.ts",
     "print:3d:boards": "node print/three/overlays.ts",
     "print:3d:nations": "node print/three/nations.ts",
+    "print:3d:map": "node print/three/frame.ts",
+    "print:3d:rig": "node print/three/rig.ts",
     "rules": "node packages/data/src/rules.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p packages/web && tsc --noEmit -p packages/web/sw && pnpm lab:typecheck",

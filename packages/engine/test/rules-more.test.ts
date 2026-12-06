@@ -418,15 +418,16 @@ describe('Natives', () => {
     settle(s, 'sioux', at(5, 6), o);
     return s;
   }
-  it('[N-1] tribes match terrain, six settlements at most', () => {
+  it('[N-1] a village belongs to its printed tribe, while its cards last; six settlements at most', () => {
     const s = game(1);
-    const land: Parameters<typeof world>[1] = {};
-    for (let i = 0; i < 9; i++) land[at(2 + Math.floor(i / 3), 2 + (i % 3))] = { t: 'forest', poi: 'village' };
+    const land: Parameters<typeof world>[1] = {}, forest = ['arawak', 'arawak', 'arawak', 'caribs', 'iroquois', 'tupi', 'tupi', 'tupi', 'iroquois'];
+    for (let i = 0; i < 9; i++) land[at(2 + Math.floor(i / 3), 2 + (i % 3))] = { t: 'forest', poi: 'village', tribe: forest[i] };
     world(s, land);
     s.revealed[0] = false;
     runReveal(s, 0);
-    expect(s.settlements.length).toBe(6);
-    expect(s.settlements.every((x) => s.def.tribes[x.tribe].terrain === 'forest')).toBe(true);
+    // the third Arawak village has no card left and stays plain land; the limit stops at the sixth
+    expect(s.settlements.map((x) => x.tribe)).toEqual(['arawak', 'arawak', 'caribs', 'iroquois', 'tupi', 'tupi']);
+    expect(s.settlements.every((x) => s.map.tribe[x.cell] === x.tribe)).toBe(true);
     const t = game(1);
     world(t, { [at(2, 2)]: { t: 'tundra', poi: 'village' } });
     t.tribeDeck = t.tribeDeck.filter((x) => x !== 'inuit');

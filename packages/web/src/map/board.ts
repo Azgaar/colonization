@@ -238,7 +238,7 @@ const siteFlag = (x: number, y: number, faint = false) => {
     + `<path d="M1-9.500q4-2 7.500 0t7 0l-2.800 4.300 2.800 4.300q-3.500 2-7 0t-7.500 0Z" fill="url(#billow)" opacity=".6"/>`
     + `<circle cx="0" cy="-10.600" r="1.600" fill="#e8c35a" stroke="#2b1a0c" stroke-width=".7"/></g>`;
 };
-const HALO = '<defs><filter id="halo" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.200" result="d"/><feFlood flood-color="#f7f1e1" flood-opacity=".9"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+const HALO = '<defs><filter id="halo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation=".65"/><feComponentTransfer result="d"><feFuncA type="linear" slope="60" intercept="-1.36"/></feComponentTransfer><feFlood flood-color="#f7f1e1" flood-opacity=".9"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
 $('defs').innerHTML = DEFS + HALO;
 /** An element on the map and the thing it last showed. */
 interface Shown { el: HTMLDivElement; q?: Thing; gone?: number }

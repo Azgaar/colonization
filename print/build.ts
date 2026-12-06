@@ -35,8 +35,7 @@ const { boards } = await boardTheme();
 console.log(`themes: cards ${theme.cards}, boards ${theme.boards}`);
 
 export const components = (l: Lang): Component[] => [
-  tiles(l),
-  tiles(l, "vector"),
+  tiles(),
   ...boards(l),
   agents(l),
   buildings(l),

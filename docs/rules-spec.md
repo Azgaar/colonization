@@ -138,7 +138,7 @@ The ship must be on a Europe cell, unless stated.
 
 | ID | Rule |
 |---|---|
-| N-1 | A revealed settlement cell takes the first tribe card of its terrain, up to 6 settlements; otherwise it is plain terrain. Destroyed ones free no slot |
+| N-1 | A revealed village belongs to the tribe printed on its tile (DD-217) and takes a card of that tribe, up to 6 settlements; with no card of the tribe left it is plain terrain. Destroyed ones free no slot |
 | N-2 | Settlements are numbered 1–6 as they appear; events use the numbers |
 | N-3 | A tribe's later settlement joins at its current hostility |
 | N-4 | Native actions need the pawn or ship next to the settlement |

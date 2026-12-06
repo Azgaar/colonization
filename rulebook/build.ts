@@ -6,7 +6,9 @@
  * Output: rulebook/dist/<lang>.html, opened in a browser and printed from there (rulebook.css sets the pages).
  * Usage: pnpm rulebook [en|ru]
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type GameDef, getPath, loadRuleset } from "../packages/data/src/index.ts";
 import en from "../packages/web/locales/en.json" with { type: "json" };
@@ -15,6 +17,7 @@ import { iconize as emoji, ICONS, shape } from "../packages/web/src/icons.ts";
 import { cardText, warLine } from "../packages/data/src/cardtext.ts";
 import { RES } from "../packages/data/src/describe.ts";
 import { ornamentsCss } from "./ornaments.ts";
+import { bundleArt } from "../print/web/bundle.ts";
 import rulings from "./rulings.json" with { type: "json" };
 
 type Lang = "en" | "ru";
@@ -182,6 +185,23 @@ const CUBE: Record<string, [string, string, string]> = {
   crops: ["#3e8f3a", "green", "зелёный"],
   goods: ["#e27c20", "orange", "оранжевый"],
   silver: ["#c9ced3", "light grey", "светло-серый"]
+};
+/* ---- the game's own drawings of what stands on the map (villages, ruins, wrecks), bundled as for the print pages and run here ---- */
+const DRAW: { DEFS: string; village: (tribe: string, pop: number) => string; ruin: (n: number) => string; wreck: (n: number) => string } = await (async () => {
+  const dir = mkdtempSync(join(tmpdir(), "rulebook-art-")), f = join(dir, "art.js");
+  await bundleArt(f);
+  new Function(readFileSync(f, "utf8"))();
+  rmSync(dir, { recursive: true, force: true });
+  return (globalThis as any).ART;
+})();
+/** About the colour of each terrain on the tiles, behind the pictures of what stands on it. */
+const GROUND: Record<string, string> = { ocean: "#5f9fc0", forest: "#8fae74", grassland: "#b9c99a", mountains: "#bdb6a6", desert: "#e6d2a2", tundra: "#dfe5e2" };
+const sprite = (body: string) => `<svg class="sprite" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
+/** Every distinct picture of a ruin or a wreck: the drawings go round, so the first repeat ends the list. */
+const pictures = (draw: (n: number) => string) => {
+  const out: string[] = [];
+  for (let n = 0; !out.includes(draw(n)); n++) out.push(draw(n));
+  return out;
 };
 const cube = (id: string, l: Lang, word = true) => {
   const [c, e, r] = CUBE[id]!;
@@ -398,6 +418,49 @@ const TABLES: Record<string, (l: Lang) => string> = {
           `<p>${CT.tactic(t, l)}</p>${ruling(`tactic.${t.id}`, l)}`,
           "plain"
         )
+      )
+      .join("")}</div>`,
+  /** The map tiles' key: how each terrain looks, the bonus resources, the ruins and wrecks, and every tribe's village, grouped by
+   *  the terrain it stands on. Every picture sits in a square of the same size, on its ground's colour, so the keys line up. */
+  tileTerrain: l => {
+    const look: Record<string, [string, string]> = {
+      ocean: ["blue water, white surf along the coast", "синяя вода, белый прибой у берега"],
+      forest: ["dark green, full of trees", "тёмно-зелёный, весь в деревьях"],
+      grassland: ["light green, tufts of grass", "светло-зелёный, пучки травы"],
+      mountains: ["grey rock, snowy peaks", "серые скалы, снежные вершины"],
+      desert: ["yellow sand, dunes", "жёлтый песок, дюны"],
+      tundra: ["pale grey and white, patches of snow", "бледно-серый и белый, пятна снега"]
+    };
+    return `<dl class="terrain-key">${Object.values(R.terrain)
+      .map(t => `<div><i class="swatch" style="--ground:${GROUND[t.id]}"></i><dt>${name(t, l)}</dt><dd>${L(l, ...(look[t.id] ?? ["", ""]))}</dd></div>`)
+      .join("")}</dl>`;
+  },
+  tileBonuses: l => {
+    const where = new Map<string, Set<string>>();
+    for (const t of R.tiles) for (const c of t.cells) if (c.bonus) (where.get(c.bonus) ?? where.set(c.bonus, new Set()).get(c.bonus)!).add(c.terrain);
+    const order = Object.keys(R.terrain);
+    // as the tiles print it: the bare pictogram with a thin round light outline (print/page.ts draws it the same way)
+    const halo =
+      '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="bonus-halo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation=".7"/><feComponentTransfer result="d"><feFuncA type="linear" slope="60" intercept="-1.36"/></feComponentTransfer><feFlood flood-color="#f7f1e1" flood-opacity=".9"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></svg>';
+    return `${halo}<div class="key">${[...where]
+      .map(([k, on]) => {
+        const r = R.resources[k as keyof typeof R.resources],
+          ts = [...on].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+        return `<div class="pic"><span class="sprite bonus" style="--ground:${GROUND[ts[0]!]}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g filter="url(#bonus-halo)">${shape(k)}</g></svg></span><b>${r ? name(r, l) : k}</b><small>${ts.map(t => name(R.terrain[t as keyof typeof R.terrain]!, l)).join(", ")}</small></div>`;
+      })
+      .join("")}</div>`;
+  },
+  tileRuins: () => `<div class="key">${pictures(DRAW.ruin).map(p => `<div class="pic">${sprite(p)}</div>`).join("")}</div>`,
+  tileWrecks: () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${DRAW.DEFS}</svg><div class="key">${pictures(DRAW.wreck).map(p => `<div class="pic" style="--ground:${GROUND.ocean}">${sprite(p)}</div>`).join("")}</div>`,
+  tileVillages: l =>
+    `<div class="villages">${Object.values(R.terrain)
+      .map(t => [t, Object.values(R.tribes).filter(x => x.terrain === t.id).sort((a, b) => a.en.localeCompare(b.en))] as const)
+      .filter(([, tribes]) => tribes.length)
+      .map(
+        ([t, tribes]) =>
+          `<div class="group"><b class="on"><i class="swatch" style="--ground:${GROUND[t.id]}"></i>${name(t, l)}</b><div class="key" style="--n:${tribes.length}">${tribes
+            .map(x => `<div class="pic" style="--ground:${GROUND[t.id]}">${sprite(DRAW.village(x.id, x.population))}<b>${name(x, l)}</b><small>👥 ${x.population}</small></div>`)
+            .join("")}</div></div>`
       )
       .join("")}</div>`,
   symbols: l => {

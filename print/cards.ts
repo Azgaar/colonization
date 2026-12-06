@@ -8,13 +8,12 @@
 import type { GameDef } from "../packages/data/src/index.ts";
 import type { Component, Piece } from "./layout.ts";
 import { warLine } from "../packages/data/src/cardtext.ts";
-import { villageOf } from "./tiles.ts";
 import { type Art, art, cap, CT, esc, icons, img, L, type Lang, name, R, region, S, T, type Body } from "./model.ts";
 
 export const CARD = { w: 59, h: 92, radius: 3 };
 export const MINI = { w: 44, h: 68, radius: 2.5 };
 export const BUILDING = { w: 36, h: 30, radius: 1.5 };
-const STOCK = {
+export const STOCK = {
   en: "250–300 gsm matt card, or 160 gsm paper in sleeves with an old card behind",
   ru: "Матовый картон 250–300 г/м² или бумага 160 г/м² в протекторах с подложкой из старой карты"
 };
@@ -240,8 +239,8 @@ export function tribes(l: Lang): Component {
   const front = (t: GameDef["tribes"][string]) => {
     const loot = t.loot as { gold?: number; res?: string; amount?: number };
     const stat = (n: number, icon: string) => `<span class="stat"><b>${n}</b>${ic(icon)}</span>`;
-    // first, the village this tribe's cards stand for, drawn as on the map tiles of its ground, so the card is easy to find
-    const village = `<span class="stat village"><svg viewBox="0 0 64 64" data-art="ART.village('${villageOf(t.terrain)}', 3)"></svg></span>`;
+    // first, this tribe's own village at its starting size, drawn as on its sites on the map tiles, so the card is easy to find
+    const village = `<span class="stat village"><svg viewBox="0 0 64 64" data-centre data-art="ART.village('${t.id}', ${t.population})"></svg></span>`;
     return card({
       deck: COLOR.tribe,
       pic: img(art.tribe(t.id)),

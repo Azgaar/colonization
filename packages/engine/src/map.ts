@@ -6,7 +6,7 @@ import { addGold, addHold, colonyAt, mods, settlementAt } from './util.ts';
 export function buildMap(def: GameDef, frags: number[]): MapInfo {
   const { map, ring } = def.settings;
   const edge = ring.openSea + ring.europe, inner = map.size * 3, width = inner + 2 * edge, n = width * width;
-  const m: MapInfo = { width, zone: [], frag: [], terrain: [], bonus: [], poi: [], neighbours: [] };
+  const m: MapInfo = { width, zone: [], frag: [], terrain: [], bonus: [], poi: [], tribe: [], neighbours: [] };
   for (let i = 0; i < n; i++) {
     const r = Math.floor(i / width), c = i % width, d = Math.min(r, c, width - 1 - r, width - 1 - c);
     const zone: Zone = d < ring.europe ? 'europe' : d < edge ? 'sea' : 'map';
@@ -18,6 +18,7 @@ export function buildMap(def: GameDef, frags: number[]): MapInfo {
     m.terrain.push(zone === 'map' ? cell!.terrain : 'ocean');
     m.bonus.push(cell?.bonus ?? null);
     m.poi.push(cell?.poi ?? null);
+    m.tribe.push(cell?.tribe ?? null);
     const nb: number[] = [];
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++)
       if ((a || b) && r + a >= 0 && r + a < width && c + b >= 0 && c + b < width) nb.push((r + a) * width + c + b);
@@ -104,10 +105,10 @@ export function reveal(s: State, f: number, p: number) {
   }
 }
 
+/** A revealed village takes a card of the tribe it belongs to (DD-217); with none left, or the settlement limit reached, the cell is plain land. */
 function placeSettlement(s: State, cell: number) {
   if (s.settlements.length >= s.def.settings.natives.maxSettlements) return;
-  let i = s.tribeDeck.length - 1;
-  while (i >= 0 && s.def.tribes[s.tribeDeck[i]].terrain !== s.map.terrain[cell]) i--;
+  const i = s.tribeDeck.lastIndexOf(s.map.tribe[cell]!);
   if (i < 0) return;
   const tribe = s.tribeDeck.splice(i, 1)[0];
   const t = s.def.tribes[tribe];

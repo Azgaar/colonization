@@ -206,6 +206,7 @@
 /* The tutorial's coach: one step at a time, top left; what it points at glows. */
 .coach { position:fixed;left:20px;top:74px;z-index:23;width:min(380px,32vw);padding:14px 16px;border-radius:16px;background:var(--deep);box-shadow:0 14px 40px #000b,inset 0 0 0 1.500px #edb44366 }
 .coach[hidden] { display:none }
+.coach.away { display:none }
 .coach.east { left:auto;right:20px }
 .coach.south { top:auto;bottom:calc(var(--ch)*var(--vis) + 24px) }
 .coach small { font:800 12.5px var(--sc);color:var(--ochre);letter-spacing:.04em }

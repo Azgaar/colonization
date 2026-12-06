@@ -28,7 +28,7 @@ export const toId = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g
 const title = (s: string) => { const t = s.replace(/_/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 const EDU: Record<string, Education> = { '👒': 0, '📖': 1, '🎓': 2 };
 const ICONS: Record<string, Icon> = { '🐟': 'food', '🪵': 'timber', '🌿': 'crops', '📦': 'goods', '🪙': 'silver' };
-const POIS: Record<string, Poi> = { 'village.png': 'village', 'burial.png': 'ruin', 'wreck.png': 'wreck' };
+const POIS: Record<string, Poi> = { 'burial.png': 'ruin', 'wreck.png': 'wreck' };
 const TERRAINS: TerrainId[] = ['ocean', 'forest', 'grassland', 'mountains', 'desert', 'tundra'];
 const NATIVE_IDS = new Set(['indian']);
 
@@ -261,8 +261,14 @@ export function importWorkbook(sheets: RawSheet[], mx: Machine): ImportResult {
       if (!TERRAINS.includes(t)) err('Tiles', r.row, `cell ${i}`, `unknown terrain "${t}"`);
       const c: Cell = { terrain: t };
       const p = r.get(`bonus ${i}`);
-      if (p) {
-        if (!POIS[p]) err('Tiles', r.row, `bonus ${i}`, `"${p}" is not a village, ruin or wreck`);
+      // a village names its tribe (DD-217): the site always belongs to it, drawn in its style
+      const owner = tribes[toId(p)];
+      if (owner) {
+        c.poi = 'village';
+        c.tribe = owner.id;
+        if (owner.terrain !== t) err('Tiles', r.row, `bonus ${i}`, `the ${owner.en} live on ${owner.terrain}, not ${t}`);
+      } else if (p) {
+        if (!POIS[p]) err('Tiles', r.row, `bonus ${i}`, `"${p}" is not a tribe, ruin or wreck`);
         else {
           c.poi = POIS[p];
           if (c.poi === 'wreck' ? t !== 'ocean' : t === 'ocean') err('Tiles', r.row, `bonus ${i}`, `${c.poi} cannot be on ${t}`);
@@ -274,7 +280,7 @@ export function importWorkbook(sheets: RawSheet[], mx: Machine): ImportResult {
         else c.bonus = ICONS[b];
       }
       cells.push(c);
-      mark(`tiles.${tiles.length}.cells.${i - 1}`, c, r, { terrain: `cell ${i}`, poi: `bonus ${i}`, bonus: `resource ${i}` }, `cell ${i}`);
+      mark(`tiles.${tiles.length}.cells.${i - 1}`, c, r, { terrain: `cell ${i}`, poi: `bonus ${i}`, tribe: `bonus ${i}`, bonus: `resource ${i}` }, `cell ${i}`);
     }
     if (id !== tiles.length + 1) err('Tiles', r.row, 'nickname', `expected tile ${tiles.length + 1}, got ${id}`);
     sources[`tiles.${tiles.length}`] = r.at('nickname');
@@ -289,8 +295,6 @@ export function importWorkbook(sheets: RawSheet[], mx: Machine): ImportResult {
   for (const t of TERRAINS) {
     const off = tiles.flatMap((x) => x.cells).filter((c) => c.terrain === t && c.bonus && !terrain[t]?.yields.includes(c.bonus)).length;
     if (off) warn('Tiles', `${off} ${t} cell(s) have a bonus resource the terrain does not yield`);
-    const villages = tiles.flatMap((x) => x.cells).filter((c) => c.terrain === t && c.poi === 'village').length;
-    if (villages && !Object.values(tribes).some((x) => x.terrain === t)) warn('Tiles', `villages on ${t} but no tribe lives there`);
   }
 
   const sourceHash = createHash('sha256').update(JSON.stringify(sheets.map((s) => [s.sheet, s.data]))).digest('hex').slice(0, 16);

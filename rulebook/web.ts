@@ -13,7 +13,8 @@ interface Chapter { title: string; lead: string; img: string; part: string; html
 const squeeze = (s: string) => s.replace(/\s+/g, ' ').replace(/> </g, '><').trim();
 
 function read(l: 'en' | 'ru') {
-  const src = readFileSync(at(`src/${l}.html`), 'utf8').replace(/\.\.\/\.\.\/packages\/web\/art\//g, 'art/');
+  // the game shows its own map, so what is said only for the printed book (`book-only`) stays out
+  const src = readFileSync(at(`src/${l}.html`), 'utf8').replace(/\.\.\/\.\.\/packages\/web\/art\//g, 'art/').replace(/<span class="book-only">[\s\S]*?<\/span>/g, '');
   const chapters: Chapter[] = [];
   let glossary: [string, string][] = [], part = '';
   /** The card references' introductions and subheadings, by the table they introduce. */

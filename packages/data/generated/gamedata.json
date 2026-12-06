@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "sourceHash": "107f61f455ad6f5c",
+ "sourceHash": "726254eacf82e40a",
  "resources": {
   "food": {
    "id": "food",
@@ -4587,7 +4587,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "sioux"
     },
     {
      "terrain": "ocean"
@@ -4632,7 +4633,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "comanche"
     },
     {
      "terrain": "ocean"
@@ -4665,7 +4667,8 @@
     },
     {
      "terrain": "desert",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "apache"
     },
     {
      "terrain": "grassland"
@@ -4689,7 +4692,8 @@
    "cells": [
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "aztec"
     },
     {
      "terrain": "ocean"
@@ -4738,7 +4742,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "sioux"
     },
     {
      "terrain": "grassland",
@@ -4761,7 +4766,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "cherokee"
     },
     {
      "terrain": "ocean"
@@ -4796,7 +4802,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "arawak"
     },
     {
      "terrain": "ocean"
@@ -4836,7 +4843,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "caribs"
     },
     {
      "terrain": "ocean"
@@ -4877,7 +4885,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "iroquois"
     },
     {
      "terrain": "mountains",
@@ -4918,7 +4927,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "comanche"
     },
     {
      "terrain": "grassland",
@@ -4944,7 +4954,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "mapuche"
     },
     {
      "terrain": "forest"
@@ -4972,7 +4983,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "sioux"
     },
     {
      "terrain": "ocean"
@@ -5025,7 +5037,8 @@
     },
     {
      "terrain": "desert",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "pueblo"
     }
    ]
   },
@@ -5047,7 +5060,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "tupi"
     },
     {
      "terrain": "ocean",
@@ -5071,7 +5085,8 @@
    "cells": [
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "inca"
     },
     {
      "terrain": "ocean",
@@ -5110,7 +5125,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "aztec"
     },
     {
      "terrain": "forest"
@@ -5121,6 +5137,7 @@
     {
      "terrain": "forest",
      "poi": "village",
+     "tribe": "arawak",
      "bonus": "crops"
     },
     {
@@ -5152,6 +5169,7 @@
     {
      "terrain": "forest",
      "poi": "village",
+     "tribe": "caribs",
      "bonus": "crops"
     },
     {
@@ -5197,7 +5215,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "iroquois"
     },
     {
      "terrain": "ocean"
@@ -5224,7 +5243,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "cherokee"
     },
     {
      "terrain": "ocean"
@@ -5268,7 +5288,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "comanche"
     },
     {
      "terrain": "ocean"
@@ -5309,7 +5330,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "mapuche"
     }
    ]
   },
@@ -5326,7 +5348,8 @@
     },
     {
      "terrain": "desert",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "apache"
     },
     {
      "terrain": "mountains"
@@ -5375,7 +5398,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "sioux"
     },
     {
      "terrain": "ocean"
@@ -5396,7 +5420,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "tupi"
     },
     {
      "terrain": "ocean"
@@ -5435,7 +5460,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "comanche"
     },
     {
      "terrain": "grassland",
@@ -5457,7 +5483,8 @@
    "cells": [
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "aztec"
     },
     {
      "terrain": "grassland"
@@ -5498,7 +5525,8 @@
     },
     {
      "terrain": "desert",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "pueblo"
     },
     {
      "terrain": "grassland"
@@ -5535,7 +5563,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "sioux"
     },
     {
      "terrain": "ocean"
@@ -5571,7 +5600,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "arawak"
     },
     {
      "terrain": "grassland"
@@ -5616,7 +5646,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "caribs"
     },
     {
      "terrain": "ocean"
@@ -5643,7 +5674,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "comanche"
     },
     {
      "terrain": "grassland",
@@ -5677,7 +5709,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "iroquois"
     },
     {
      "terrain": "ocean"
@@ -5708,7 +5741,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "tupi"
     },
     {
      "terrain": "ocean"
@@ -5734,7 +5768,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "cherokee"
     },
     {
      "terrain": "forest"
@@ -5779,7 +5814,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "mapuche"
     },
     {
      "terrain": "mountains"
@@ -5824,7 +5860,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "arawak"
     }
    ]
   },
@@ -5855,7 +5892,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "inca"
     },
     {
      "terrain": "mountains"
@@ -5870,7 +5908,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "cherokee"
     },
     {
      "terrain": "ocean"
@@ -5902,7 +5941,8 @@
    "cells": [
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "caribs"
     },
     {
      "terrain": "mountains",
@@ -5910,7 +5950,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "mapuche"
     },
     {
      "terrain": "mountains",
@@ -5964,7 +6005,8 @@
     },
     {
      "terrain": "tundra",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "inuit"
     }
    ]
   },
@@ -5986,7 +6028,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "sioux"
     },
     {
      "terrain": "forest"
@@ -6011,7 +6054,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "cherokee"
     },
     {
      "terrain": "ocean",
@@ -6030,7 +6074,8 @@
     },
     {
      "terrain": "desert",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "apache"
     },
     {
      "terrain": "forest"
@@ -6100,7 +6145,8 @@
     },
     {
      "terrain": "tundra",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "inuit"
     },
     {
      "terrain": "ocean"
@@ -6159,7 +6205,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "inca"
     },
     {
      "terrain": "forest"
@@ -6208,7 +6255,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "iroquois"
     }
    ]
   },
@@ -6301,11 +6349,13 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "mapuche"
     },
     {
      "terrain": "grassland",
      "poi": "village",
+     "tribe": "aztec",
      "bonus": "crops"
     },
     {
@@ -6324,7 +6374,8 @@
     },
     {
      "terrain": "mountains",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "cherokee"
     },
     {
      "terrain": "grassland"
@@ -6503,7 +6554,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "comanche"
     },
     {
      "terrain": "grassland"
@@ -6513,7 +6565,8 @@
     },
     {
      "terrain": "grassland",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "sioux"
     },
     {
      "terrain": "ocean"
@@ -6538,7 +6591,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "tupi"
     },
     {
      "terrain": "grassland"
@@ -6741,7 +6795,8 @@
     },
     {
      "terrain": "forest",
-     "poi": "village"
+     "poi": "village",
+     "tribe": "arawak"
     },
     {
      "terrain": "ocean"

@@ -151,7 +151,8 @@ export type TacticEffect =
   | { t: 'noBuildings' } | { t: 'militiaPerCross'; value: number } | { t: 'minSuccesses'; value: number } | { t: 'none' };
 export interface TacticDef extends Named { effect: TacticEffect }
 export interface TerrainDef extends Named { yields: Icon[]; defence: number; move: number | 'all' }
-export interface Cell { terrain: TerrainId; poi?: Poi; bonus?: Icon }
+/** `tribe`: on a village, the tribe it always belongs to (DD-217). */
+export interface Cell { terrain: TerrainId; poi?: Poi; tribe?: string; bonus?: Icon }
 export interface TileDef { id: number; cells: Cell[] }
 export interface ResourceDef extends Named { price: number }
 

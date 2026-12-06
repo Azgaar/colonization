@@ -38,7 +38,8 @@ describe('import', () => {
   });
   it.each([
     ['Tiles', 5, 'cell 3', 'lava.png', /Tiles, row 5, column "cell 3": unknown terrain "lava"/],
-    ['Tiles', 5, 'bonus 2', '🪵', /not a village, ruin or wreck/],
+    ['Tiles', 5, 'bonus 2', '🪵', /not a tribe, ruin or wreck/],
+    ['Tiles', 2, 'bonus 2', 'Inuit', /the Inuit live on tundra, not grassland/],
     ['Tiles', 5, 'resource 2', 'village.png', /not a resource icon/],
     ['Tiles', 21, 'nickname', 21, /expected tile 20, got 21/],
     ['Agents', 5, 'price', 'three', /cannot read price/],

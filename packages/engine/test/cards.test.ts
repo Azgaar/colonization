@@ -251,7 +251,7 @@ for (const [name, list] of Object.entries(suites)) describe(name, () => { for (c
 describe('tribes', () => {
   for (const t of tribes) it(t.id, () => {
     const s = game(1);
-    world(s, { [at(5, 5)]: { t: t.terrain, poi: 'village' }, [at(5, 6)]: 'grassland' });
+    world(s, { [at(5, 5)]: { t: t.terrain, poi: 'village', tribe: t.id }, [at(5, 6)]: 'grassland' });
     s.tribeDeck = [t.id];
     s.revealed[5] = false;
     P(s).inf = 'europe';

@@ -26,13 +26,15 @@
           <p class="subtitle">The New World</p>
         </div>
         <p class="sub">
-          From the first landing in <rv p="year.first"></rv> to the War of Independence. Play your agent cards to explore,
+          A deck-building 4X-lite with Euro scoring. From the first landing in <rv p="year.first"></rv> to the War of Independence. Play your agent cards to explore,
           settle, trade, build and fight.
         </p>
         <p class="facts">
           <span><rv p="settings.players.min"></rv>–<rv p="settings.players.max"></rv> players</span
           ><span><rv p="nations.count"></rv> nations</span
-          ><span><rv p="settings.rounds.max"></rv> rounds and a war</span>
+          ><span><rv p="settings.rounds.max"></rv> rounds and a war</span
+          ><span>120–180 min</span
+          ><span>Ages 14+</span>
         </p>
       </section>
 
@@ -167,8 +169,8 @@
               keep dealing.
             </li>
             <li>
-              <b>Natives.</b> Put the <rv p="agents.native"></rv> Converts in a pile of their own. Shuffle the
-              tribe cards.
+              <b>Natives.</b> Put the <rv p="agents.native"></rv> Converts in a pile of their own. Lay the
+              tribe cards face up, a pile for each tribe.
             </li>
             <li>
               <b>The salon.</b> Shuffle the Founding Fathers into a deck above the Europe board and lay
@@ -298,7 +300,7 @@
           <p>
             For <rv p="settings.move.explore"></rv> 💨, turn face up a face-down tile that your token’s cell touches, by a side or a corner, its arrow pointing the
             same way as the others. On the new tile, put a black cube ⬛ on each ruin and wreck, and place settlements as described
-            in <i>Natives</i>.
+            in <i>Natives</i>.<span class="book-only"> <i>Map tiles</i>, in the reference, shows every picture a tile can carry.</span>
           </p>
 
           <h4>Load and unload</h4>
@@ -585,11 +587,12 @@
         <div class="cols">
           <h3>Settlements</h3>
           <p>
-            When you reveal a cell with a settlement symbol 🛖, and fewer than
-            <rv p="settings.natives.maxSettlements"></rv> settlements have been placed in the game, draw the first tribe
-            card that lives on that terrain and put its settlement marker there. The card shows the tribe’s population
+            Every village on the tiles belongs to one tribe: the one whose village it shows, as drawn on the tribe’s
+            card. When you reveal a village, and fewer than
+            <rv p="settings.natives.maxSettlements"></rv> settlements have been placed in the game, take a card of that
+            tribe and put the next settlement marker there. The card shows the tribe’s population
             👥 (black cubes) and its hostility 💢 (red cubes), from 0 to <rv p="settings.natives.maxHostility"></rv>. If
-            no tribe fits, or the limit is reached, the cell is plain land.
+            the tribe has no card left, or the limit is reached, the cell is plain land.
           </p>
           <p>
             Settlements are numbered in the order they appear, and events call them by these numbers. All the
@@ -1293,6 +1296,46 @@
         <h3>King’s tactics</h3>
         <p>One is drawn at the start of the war.</p>
         <rv-table of="tactics"></rv-table>
+      </section>
+
+      <section class="chapter ref" data-toc="short">
+        <header>
+          <img src="../../packages/web/art/event/trail_marker.webp" alt="" />
+          <h2>Map tiles</h2>
+          <p>Everything a tile can show, and what it means.</p>
+        </header>
+        <h3>Cells and terrain</h3>
+        <p>
+          A tile is 3 × 3 cells, parted by fine lines. The ground painted in a cell is its terrain; coasts and borders
+          wander a little across the lines, so a cell’s terrain is the one at its centre. The back is the same on every
+          tile; its arrow keeps them all pointing one way.
+        </p>
+        <rv-table of="tileTerrain"></rv-table>
+        <h3>Bonus resources</h3>
+        <p>
+          A resource pictogram in a cell’s corner is a bonus on that cell: working the cell for that resource gives +1
+          (see <i>Colonies</i>). Under each, the terrains it lies on.
+        </p>
+        <rv-table of="tileBonuses"></rv-table>
+        <h3>Ruins</h3>
+        <p>
+          Ruins stand on land, in any of these pictures; every ruin works the same. When the tile is revealed, put a
+          black cube ⬛ on each; the first pawn to enter takes the top ruin card (see <i>Moving and exploring</i>).
+        </p>
+        <rv-table of="tileRuins"></rv-table>
+        <h3>Wrecks</h3>
+        <p>
+          Wrecks float on the sea, in any of these pictures; every wreck works the same. Mark each with a black cube ⬛
+          too; the first ship to enter takes the top wreck card.
+        </p>
+        <rv-table of="tileWrecks"></rv-table>
+        <h3>Villages</h3>
+        <p>
+          Each tribe has its own village, the same picture as on its tribe card, drawn at its starting size: the more
+          people 👥, the more houses. A village always belongs to that tribe; when the tile is revealed it becomes the
+          tribe’s settlement (see <i>Natives</i>).
+        </p>
+        <rv-table of="tileVillages"></rv-table>
       </section>
 
       <section class="chapter ref" data-toc="short">
