@@ -7,3 +7,9 @@ dist/
 /components/
 /out/
 *.log
+# STLs the 3D builds write (print/three/out.ts)
+/print/three/models/tokens-*.stl
+/print/three/models/nations-*.stl
+/print/three/models/boards-*.stl
+/print/three/models/map-*.stl
+/print/three/models/rig-*.stl

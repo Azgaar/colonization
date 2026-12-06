@@ -1,5 +1,5 @@
 /**
- * A nation token for each nation, 3D-printed: `pnpm print:3d:nations [--size=<mm>] [--copies=<n>] [--bed=<mm>]` → print/dist/3d-nations/.
+ * A nation token for each nation, 3D-printed: `pnpm print:3d:nations [--size=<mm>] [--copies=<n>] [--bed=<mm>]` → ready plates in print/dist/3d/ (nations-*.3mf).
  *
  * A rounded square printed face up in two colours with one stop between them, for a printer without AMS
  * (made for the Bambu Lab A1 mini, 0.4 mm nozzle, 0.2 mm layers, 0.4 mm lines):
@@ -14,6 +14,7 @@ import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { COLOURS, nationsOf, R, ROOT } from "../model.ts";
+import { clearPlates, outDir, plateFile, plateName, previewFile, stlFile, writeIndex } from "./out.ts";
 import { draw, emblem, type Face, polygon } from "./faces.ts";
 import { binaryStl, bounds, type Mesh, type Obj, parseStl, threeMf } from "./mesh.ts";
 
@@ -23,7 +24,7 @@ const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/Mac
 if (!OPENSCAD) throw new Error("OpenSCAD not found: install it or set OPENSCAD");
 const run = promisify(execFile);
 const arg = (k: string, d: number) => Number(process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d);
-const OUT = `${ROOT}/print/dist/3d-nations`,
+const OUT = outDir("nations"),
   WORK = `${ROOT}/print/dist/.build/3d-nations`;
 
 const LAYER = 0.2,
@@ -68,7 +69,8 @@ translate([0, 0, ${BASE}]) linear_extrude(${TOP}) union() {
 /* ---- the build ---- */
 const t0 = Date.now();
 rmSync(OUT, { recursive: true, force: true });
-for (const d of [OUT, `${OUT}/stl`, `${OUT}/3mf`, `${OUT}/plates`, WORK]) mkdirSync(d, { recursive: true });
+clearPlates("nations");
+for (const d of [OUT, WORK]) mkdirSync(d, { recursive: true });
 
 // 1. the emblems, drawn and traced
 const faces: Face[] = nations.map(n => ({ w: SIZE, h: SIZE, rows: [{ cy: 0, gap: 0, items: [{ svg: emblem(n.id), h: EMBLEM, maxW: EMBLEM, solid: true }] }] }));
@@ -83,7 +85,7 @@ const make = async (name: string, src: string) => {
   const m = parseStl(readFileSync(`${f}.stl`, "utf8"));
   if (!m.t.length) throw new Error(`3d-nations: ${name} came out empty`);
   meshes.set(name, m);
-  writeFileSync(`${OUT}/stl/${name}.stl`, binaryStl(m, name));
+  writeFileSync(stlFile("nations", name), binaryStl(m, name));
 };
 await Promise.all([
   make("base", scad("").base),
@@ -103,7 +105,6 @@ const tokenOf = (id: string, c: { base: string; top: string }): Obj => ({
     { name: "top", mesh: meshes.get(`${id}.top`)!, color: c.top }
   ]
 });
-for (const n of nations) writeFileSync(`${OUT}/3mf/${n.id}.3mf`, threeMf([tokenOf(n.id, colours(n.color))], [{ obj: 0, x: BED / 2, y: BED / 2 }], `Colonization: ${n.en} nation token`));
 
 // 4. a plate a player colour: both its nations, every copy, one filament (the swap is a pause added in the slicer)
 const lo = bounds(meshes.get("base")!).lo;
@@ -117,7 +118,7 @@ for (const c of COLOURS) {
   if (EDGE + Math.ceil(items.length / perRow) * (SIZE + GAP) - GAP > BED - EDGE) throw new Error(`3d-nations: ${items.length} tokens don't fit a ${BED} mm bed: fewer copies`);
   const name = ns.map(n => n.id).join("-"),
     title = `Nation tokens: ${ns.map(n => n.en).join(", ")}`;
-  writeFileSync(`${OUT}/plates/${name}.3mf`, threeMf(objs, items, `Colonization: ${title}`));
+  writeFileSync(plateFile("nations", name), threeMf(objs, items, `Colonization: ${title}`));
   plates.push({ name, title, pieces: items.length, first: base, then: top });
 }
 
@@ -130,12 +131,12 @@ writeFileSync(
     .map((n, i) => {
       const at = `translate([${(i % cols) * step}, ${-Math.floor(i / cols) * step}, 0])`;
       const c = colours(n.color);
-      return `${at} color("${c.base}") import("${OUT}/stl/base.stl");\n${at} color("${c.top}") import("${OUT}/stl/${n.id}.top.stl");`;
+      return `${at} color("${c.base}") import("${stlFile("nations", "base")}");\n${at} color("${c.top}") import("${stlFile("nations", `${n.id}.top`)}");`;
     })
     .join("\n")
 );
 try {
-  await run(OPENSCAD, ["-o", `${OUT}/preview.png`, "--imgsize=3000,1400", "--viewall", "--autocenter", "--camera=0,0,0,25,0,0,0", "--projection=ortho", "--colorscheme=Tomorrow", `${WORK}/preview.scad`], { maxBuffer: 1 << 26 });
+  await run(OPENSCAD, ["-o", previewFile("nations", "all"), "--imgsize=3000,1400", "--viewall", "--autocenter", "--camera=0,0,0,25,0,0,0", "--projection=ortho", "--colorscheme=Tomorrow", `${WORK}/preview.scad`], { maxBuffer: 1 << 26 });
 } catch (e) {
   console.log(`3d-nations: no preview (${(e as Error).message.split("\n")[0]})`);
 }
@@ -153,11 +154,9 @@ A ${SIZE} × ${SIZE} mm rounded square (${CORNER} mm corners), ${+(BASE + TOP).t
 
 ## Files
 
-- \`plates/\` — one plate per player colour, both nations of that colour (they never play in the same game), ${COPIES} of each, everything on one filament: load the colour, add the pause (below), swap to white when the printer stops.
-${plates.map(p => `  - \`${p.name}.3mf\` — ${p.title}: ${p.pieces} pieces; start with ${p.first.toUpperCase()}, swap to ${p.then.toUpperCase()}`).join("\n")}
-- \`3mf/\` — one token per nation, two parts in two filaments (base and top), for a printer with AMS.
-- \`stl/\` — \`base.stl\` (the same for every nation) and \`<nation>.top.stl\`; load the two together as one object with two parts.
-- \`preview.png\` — all ten.
+- Ready plates, in \`print/dist/3d/\` with all the other 3D parts' plates: one per player colour, both nations of that colour (they never play in the same game), ${COPIES} of each, everything on one filament: load the colour, add the pause (below), swap to white when the printer stops.
+${plates.map(p => `  - \`${plateName("nations", p.name)}.3mf\` — ${p.title}: ${p.pieces} pieces; start with ${p.first.toUpperCase()}, swap to ${p.then.toUpperCase()}`).join("\n")}
+- \`nations-all.png\` — all ten.
 
 ## Slicer (Bambu Studio, A1 mini)
 
@@ -167,4 +166,5 @@ ${plates.map(p => `  - \`${p.name}.3mf\` — ${p.title}: ${p.pieces} pieces; sta
 - Ironing (top surfaces) makes the face smoother.
 `
 );
-console.log(`3d-nations: ${nations.length * COPIES} tokens on ${plates.length} plates → print/dist/3d-nations (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+writeIndex();
+console.log(`3d-nations: ${nations.length * COPIES} tokens on ${plates.length} plates → print/dist/3d (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

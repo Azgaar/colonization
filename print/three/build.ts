@@ -1,9 +1,9 @@
 /**
  * The game's tokens as 3D-printable files, built from the same list as the printed tokens (print/tokens.ts, so from the rules):
- * `pnpm print:3d` → print/dist/3d/ with STL parts, a 3MF per kind of token (one object per token, a part per filament)
+ * `pnpm print:3d` → ready plates in print/dist/3d/ (tokens-*.3mf, one object per token, a part per filament) and a picture of each kind; the STL parts in print/three/models/
  * and full plates for the printer's bed (`--bed=<mm>`, 180 by default: the Bambu Lab A1 mini; 256 for X1, P1 and A1), plus a README with counts, colours and slicer settings.
  * `--infantry=modelled` swaps the infantry model (models/infantry.stl) for the sturdier infantryman modelled in figures.ts in the
- * plates and 3MF; the other infantryman is written beside it as an STL either way (stl/ships-pawns/pawn-modelled or pawn-sculpted).
+ * plates; the other infantryman is written as an STL either way (models/tokens-infantry-modelled or -sculpted.stl).
  *
  * Made for FDM, 0.4 mm nozzle, 0.2 mm layers, printed face up:
  * - flat tokens: a disc 2.4–2.8 mm thick, chamfered 0.4 mm at the bottom (against elephant's foot) and 0.3 mm at the top,
@@ -11,6 +11,7 @@
  *   in the first three layers, so it prints in the same two colours with no supports;
  * - ships, infantry, colonies and settlements: figures from figures.ts (all but the settlement STL models), printed upright; the
  *   settlement's number raised in a second colour;
+ * - ruin and wreck markers, in place of the black cubes: MARKERS_3D of each, figures from figures.ts;
  * - every raised line is at least 0.8 mm wide and every gap at least 0.6 mm: thinner details are dropped, smaller gaps closed.
  * The pictures are the game's own icons (packages/web/src/icons.ts), the numbers in Alegreya Sans; nation tokens are made by nations.ts.
  * Chrome draws each face; the outlines are traced from it (trace.ts) and OpenSCAD makes the solids.
@@ -19,18 +20,19 @@ import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { shape } from "../../packages/web/src/icons.ts";
-import { COLOURS, nationsOf, R, ROOT } from "../model.ts";
+import { COLOURS, nationsOf, R, ROOT, S } from "../model.ts";
+import { clearPlates, outDir, plateFile, plateName, previewFile, stlFile, writeIndex } from "./out.ts";
 import { tokens } from "../tokens.ts";
 import { binaryStl, bounds, type Mesh, type Obj, parseStl, threeMf } from "./mesh.ts";
 import { draw, type Face, fix, type Item, polygon } from "./faces.ts";
-import { colony, infantry, infantryModelled, NUMBER, settlement, ship } from "./figures.ts";
+import { colony, infantry, infantryModelled, NUMBER, ruin, settlement, ship, wreck } from "./figures.ts";
 
 const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD", "/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD", "/usr/bin/openscad", "/usr/local/bin/openscad", "/opt/homebrew/bin/openscad"].find(
   p => p && existsSync(p)
 );
 if (!OPENSCAD) throw new Error("OpenSCAD not found: install it or set OPENSCAD");
 const run = promisify(execFile);
-const OUT = `${ROOT}/print/dist/3d`,
+const OUT = outDir("tokens"),
   WORK = `${ROOT}/print/dist/.build/3d`;
 const RELIEF = 0.6, // three layers of 0.2 mm
   CHAMFER_LO = 0.4,
@@ -39,7 +41,7 @@ const RELIEF = 0.6, // three layers of 0.2 mm
 const CREAM = "#f3ead3";
 const MODELLED = process.argv.includes("--infantry=modelled");
 // the infantryman left out of the plates, written as an STL only, to print instead
-const ALT_PAWN = MODELLED ? { key: "pawn-sculpted", scad: () => infantry() } : { key: "pawn-modelled", scad: () => infantryModelled() };
+const ALT_PAWN = MODELLED ? { key: "infantry-sculpted", scad: () => infantry() } : { key: "infantry-modelled", scad: () => infantryModelled() };
 /** Raised art: a little bolder; then everything narrower than 0.8 mm dropped and every gap under 0.6 mm closed. */
 const FIX_RELIEF = { bold: 0.06, open: 0.4, close: 0.3 };
 const FIX_SOLID = { bold: 0, open: 0.4, close: 0.3 };
@@ -70,6 +72,9 @@ interface Token {
   label: string;
 }
 const nation = (id: string) => R.nations[id]!;
+/** The two nations of a colour never play in the same game: one set of figures serves both, made under the first nation's id. */
+const otherOfColour = (id: string) => nationsOf(nation(id).color)[0]!.id !== id;
+const colourNations = (id: string) => nationsOf(nation(id).color).map(n => n.en).join("/");
 const disc = (d: number, top: Item[], bottom?: Item[], rim = false): Kind => ({
   kind: "disc",
   d,
@@ -149,6 +154,8 @@ const coin = (v: string): Kind => {
  *  `reach`: how far the icon's ink goes from the middle of its box, as a share of the box's height. */
 const ICON_COIN = { gap: 1, reach: { bells: 0.75, crosses: 0.51 } as Record<string, number> };
 /** How many of each bells and crosses coin to print in 3D: fewer than the printed set (about 100 bells and 60 crosses in all). */
+// ruin and wreck markers of each kind: 16 random tiles of 74 hold at most 8 ruins in 99.7 % of games and 8 wrecks in 99.1 %, all revealed and none taken
+const MARKERS_3D = 8;
 const COPIES_3D: Record<string, number> = { "bells-1": 16, "bells-3": 8, "bells-5": 12, "crosses-1": 14, "crosses-3": 7, "crosses-5": 5 };
 const iconCoin = (k: string, v: string): Kind => {
   const { form, sides, r, inner } = coinShape(v);
@@ -195,14 +202,16 @@ function plan() {
         ink = CREAM,
         label = p.id;
       if ((m = p.id.match(/^(ship|pawn)-(\w+)$/))) {
+        if (otherOfColour(m[2]!)) continue;
         design = m[1]!;
         base = nation(m[2]!).color;
-        label = `${m[1] === "ship" ? "Ship" : "Infantry"}, ${nation(m[2]!).en}`;
+        label = `${m[1] === "ship" ? "Ship" : "Infantry"}, ${colourNations(m[2]!)}`;
         use(design, group, () => (m![1] === "ship" ? { kind: "figure", scad: ship(), size: 35 } : { kind: "figure", scad: MODELLED ? infantryModelled() : infantry(), size: MODELLED ? 10 : 16 }), base, ink);
       } else if ((m = p.id.match(/^colony-(\w+)-\d+$/))) {
+        if (otherOfColour(m[1]!)) continue;
         design = "colony";
         base = nation(m[1]!).color;
-        label = `Colony, ${nation(m[1]!).en}`;
+        label = `Colony, ${colourNations(m[1]!)}`;
         use(design, group, () => ({ kind: "figure", scad: colony(), size: 19 }), base, ink);
       } else if ((m = p.id.match(/^settlement-(\d+)$/))) {
         design = p.id;
@@ -225,6 +234,12 @@ function plan() {
       } else throw new Error(`no 3D design for token ${p.id}: add one to print/three/build.ts`);
       list.push({ id: p.id, group, design, base, ink, copies, label });
     }
+  }
+  // ruin and wreck markers, in place of the black cubes
+  for (const k of ["ruin", "wreck"] as const) {
+    const base = k === "ruin" ? "#8c8577" : "#6b4a2b";
+    use(k, "ruins-wrecks", () => ({ kind: "figure", scad: k === "ruin" ? ruin() : wreck(), size: 22 }), base, base);
+    list.push({ id: k, group: "ruins-wrecks", design: k, base, ink: base, copies: MARKERS_3D, label: k === "ruin" ? "Ruin marker" : "Wreck marker" });
   }
   return { designs: [...designs.values()], list };
 }
@@ -314,7 +329,8 @@ function plates(items: { obj: number; w: number; h: number; lo: number[] }[], de
 /* ---- the build ---- */
 const t0 = Date.now();
 rmSync(OUT, { recursive: true, force: true });
-for (const d of [OUT, `${OUT}/stl`, `${OUT}/3mf`, `${OUT}/plates`, `${OUT}/previews`, WORK]) mkdirSync(d, { recursive: true });
+clearPlates("tokens");
+for (const d of [OUT, WORK]) mkdirSync(d, { recursive: true });
 const { designs, list } = plan();
 
 // 1. the faces, drawn and traced
@@ -344,8 +360,7 @@ await pool([
     const f = `${WORK}/${ALT_PAWN.key}.base`;
     writeFileSync(`${f}.scad`, ALT_PAWN.scad());
     await run(OPENSCAD, ["-o", `${f}.stl`, `${f}.scad`], { maxBuffer: 1 << 26 });
-    mkdirSync(`${OUT}/stl/ships-pawns`, { recursive: true });
-    writeFileSync(`${OUT}/stl/ships-pawns/${ALT_PAWN.key}.base.stl`, binaryStl(parseStl(readFileSync(`${f}.stl`, "utf8")), `${ALT_PAWN.key} base`));
+    writeFileSync(stlFile("tokens", ALT_PAWN.key), binaryStl(parseStl(readFileSync(`${f}.stl`, "utf8")), `${ALT_PAWN.key} base`));
   },
   ...jobs.map(j => async () => {
     const f = `${WORK}/${j.d.key}.${j.part}`;
@@ -354,8 +369,7 @@ await pool([
     const m = parseStl(readFileSync(`${f}.stl`, "utf8"));
     if (!m.t.length) throw new Error(`3d: ${j.d.key} ${j.part} came out empty`);
     meshes.set(`${j.d.key}.${j.part}`, m);
-    mkdirSync(`${OUT}/stl/${j.d.group}`, { recursive: true });
-    writeFileSync(`${OUT}/stl/${j.d.group}/${j.d.key}.${j.part}.stl`, binaryStl(m, `${j.d.key} ${j.part}`));
+    writeFileSync(stlFile("tokens", `${j.d.key}.${j.part}`), binaryStl(m, `${j.d.key} ${j.part}`));
   })
 ]);
 console.log(`3d: ${jobs.length} parts made (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
@@ -365,23 +379,20 @@ const partsOf = (t: Token) =>
   Object.keys(scad(designs.find(d => d.key === t.design)!, polys.get(t.design)!)).map(part => ({ name: part, mesh: meshes.get(`${t.design}.${part}`)!, color: part === "base" ? t.base : t.ink }));
 const objOf = (t: Token): Obj => ({ name: t.id, parts: partsOf(t) });
 const groups = [...new Set(list.map(t => t.group))];
-for (const g of groups) {
-  const ts = list.filter(t => t.group === g);
-  const objs = ts.map(objOf);
-  const sizes = objs.map(o => bounds({ v: o.parts.flatMap(p => p.mesh.v), t: [] }));
-  writeFileSync(`${OUT}/3mf/${g}.3mf`, threeMf(objs, plates(sizes.map((b, i) => ({ obj: i, w: b.size[0]!, h: b.size[1]!, lo: b.lo })), 10000).flat(), `Colonization: ${g}`));
-}
 
 // 4. plates: everything of one player colour together, each kind of coin, and the neutral pieces; every copy
-const plateSets: { name: string; title: string; tokens: Token[] }[] = [
-  ...COLOURS.map(c => ({ name: `player-${nationsOf(c).map(n => n.id).join("-")}`, title: `Player colour ${c} (${nationsOf(c).map(n => n.en).join(", ")})`, tokens: list.filter(t => t.base === c) })),
+// the player colours' pieces are the same shapes: one plate, printed once in each colour
+const playerColours = COLOURS.map(c => `${c} (${nationsOf(c).map(n => n.en).join(", ")})`).join(", ");
+const plateSets: { name: string; title: string; tokens: Token[]; each?: string }[] = [
+  { name: "player", title: `Player pieces: a ship, an infantryman and ${S.colony.max} colonies`, tokens: list.filter(t => t.base === COLOURS[0]), each: playerColours },
   ...["gold", "bells", "crosses"].map(k => ({ name: `coins-${k}`, title: `Coins: ${k}`, tokens: list.filter(t => t.id.startsWith(`${k}-`)) })),
-  { name: "neutral", title: "Settlements, round and first-player markers", tokens: list.filter(t => /^(settlement-|round$|first$)/.test(t.id)) }
+  { name: "neutral", title: "Settlements, round and first-player markers", tokens: list.filter(t => /^(settlement-|round$|first$)/.test(t.id)) },
+  { name: "ruins-wrecks", title: "Ruin and wreck markers", tokens: list.filter(t => t.id === "ruin" || t.id === "wreck") }
 ];
 const placed = new Set(plateSets.flatMap(p => p.tokens.map(t => t.id)));
-const loose = list.filter(t => !placed.has(t.id));
+const loose = list.filter(t => !placed.has(t.id) && !COLOURS.includes(t.base));
 if (loose.length) plateSets.push({ name: "other", title: "Other tokens", tokens: loose });
-const plateFiles: { name: string; title: string; n: number; pieces: number; colors: string[] }[] = [];
+const plateFiles: { name: string; title: string; n: number; pieces: number; colors: string[]; each?: string }[] = [];
 for (const set of plateSets) {
   if (!set.tokens.length) continue;
   const objs = set.tokens.map(objOf);
@@ -392,8 +403,8 @@ for (const set of plateSets) {
   const ps = plates(items, BED, new Set(objs.flatMap(o => o.parts.map(x => x.color))).size > 1 ? TOWER : 0);
   ps.forEach((p, k) => {
     const name = ps.length > 1 ? `${set.name}-${k + 1}` : set.name;
-    writeFileSync(`${OUT}/plates/${name}.3mf`, threeMf(objs, p, `Colonization: ${set.title}`));
-    plateFiles.push({ name, title: set.title, n: ps.length, pieces: p.length, colors: [...new Set(objs.flatMap(o => o.parts.map(x => x.color.toUpperCase())))] });
+    writeFileSync(plateFile("tokens", name), threeMf(objs, p, `Colonization: ${set.title}`));
+    plateFiles.push({ name, title: set.title, n: ps.length, pieces: p.length, colors: [...new Set(objs.flatMap(o => o.parts.map(x => x.color.toUpperCase())))], each: set.each });
   });
 }
 
@@ -405,13 +416,13 @@ for (const g of groups) {
   const body = ds
     .map((d, i) =>
       Object.keys(scad(d, polys.get(d.key)!))
-        .map(part => `translate([${(i % cols) * step}, ${-Math.floor(i / cols) * step}, 0]) color("${part === "base" ? d.base : d.ink}") import("${OUT}/stl/${g}/${d.key}.${part}.stl");`)
+        .map(part => `translate([${(i % cols) * step}, ${-Math.floor(i / cols) * step}, 0]) color("${part === "base" ? d.base : d.ink}") import("${stlFile("tokens", `${d.key}.${part}`)}");`)
         .join("\n")
     )
     .join("\n");
   writeFileSync(`${WORK}/preview-${g}.scad`, body);
   try {
-    await run(OPENSCAD, ["-o", `${OUT}/previews/${g}.png`, "--imgsize=1600,1200", "--viewall", "--autocenter", "--camera=0,0,0,28,0,0,0", "--projection=ortho", "--colorscheme=Tomorrow", `${WORK}/preview-${g}.scad`], { maxBuffer: 1 << 26 });
+    await run(OPENSCAD, ["-o", previewFile("tokens", g), "--imgsize=1600,1200", "--viewall", "--autocenter", "--camera=0,0,0,28,0,0,0", "--projection=ortho", "--colorscheme=Tomorrow", `${WORK}/preview-${g}.scad`], { maxBuffer: 1 << 26 });
   } catch (e) {
     console.log(`3d: no preview for ${g} (${(e as Error).message.split("\n")[0]})`);
   }
@@ -428,8 +439,8 @@ const rows = designs.map(d => {
   const n = ts.reduce((s, t) => s + t.copies, 0);
   const cols = [...new Set(ts.map(t => t.base))].join(", ");
   const parts = Object.keys(scad(d, polys.get(d.key)!));
-  const label = new Set(ts.map(t => t.label)).size > 1 ? ts[0]!.label.replace(/, \w+$/, "") : ts[0]!.label;
-  return `| ${label} | \`stl/${d.group}/${d.key}.*.stl\` | ${n} | ${size(d)} | ${cols}${parts.length > 1 ? ` + ${d.ink}` : ""} | ${parts.join(" + ")} |`;
+  const label = new Set(ts.map(t => t.label)).size > 1 ? ts[0]!.label.replace(/, [^,]+$/, "") : ts[0]!.label;
+  return `| ${label} | ${n} | ${size(d)} | ${cols}${parts.length > 1 ? ` + ${d.ink}` : ""} | ${parts.join(" + ")} |`;
 });
 writeFileSync(
   `${OUT}/README.md`,
@@ -440,20 +451,17 @@ Sizes in millimetres (width × depth × height as printed). Pictures are the gam
 
 ## Files
 
-- \`plates/\` — ready plates for a ${BED} × ${BED} mm bed${BED === 180 ? " (Bambu Lab A1 mini; for X1, P1 or A1 run `pnpm print:3d --bed=256`)" : ""}, every copy placed. Open one, check the filaments, slice, print.
-${plateFiles.map(p => `  - \`${p.name}.3mf\` — ${p.title}${p.n > 1 ? ` (plate ${p.name.split("-").pop()} of ${p.n})` : ""}: ${p.pieces} pieces, filaments in AMS order ${p.colors.map((c, i) => `${i + 1} ${c}`).join(", ")}`).join("\n")}
-- \`3mf/\` — one file per kind of token, one object per token (not per copy), each object with its parts: \`base\` and, on two-colour tokens, \`ink\`.
-- \`stl/\` — the same parts as separate STLs. Load a token's \`.base.stl\` and \`.ink.stl\` together and answer **Yes** to "load as a single object with multiple parts", then give each part its filament.
-- \`previews/\` — a rendered picture of each kind.
+- Ready plates, in \`print/dist/3d/\` with all the other 3D parts' plates, for a ${BED} × ${BED} mm bed${BED === 180 ? " (Bambu Lab A1 mini; for X1, P1 or A1 run `pnpm print:3d --bed=256`)" : ""}, every copy placed. Open one, check the filaments, slice, print.
+${plateFiles.map(p => `  - \`${plateName("tokens", p.name)}.3mf\` — ${p.title}${p.n > 1 ? ` (plate ${p.name.split("-").pop()} of ${p.n})` : ""}: ${p.pieces} pieces, ${p.each ? `one filament; **print it ${COLOURS.length} times**, once in each player colour: ${p.each}` : `filaments in AMS order ${p.colors.map((c, i) => `${i + 1} ${c}`).join(", ")}`}`).join("\n")}
 
 ## Tokens
 
-| Token | Files | Print | Size | Colours | Parts |
-|---|---|---|---|---|---|
+| Token | Print | Size | Colours | Parts |
+|---|---|---|---|---|
 ${rows.join("\n")}
 
-The two nations of one colour never play in the same game, so their ships, infantry and colonies are the same shape; the counts above still follow the printed set (one of each per nation).
-Nation tokens are made apart, as two-colour squares with one filament swap: \`pnpm print:3d:nations\` → print/dist/3d-nations.
+The two nations of one colour never play in the same game, so they share one set of figures: for each of the ${COLOURS.length} colours a ship, an infantryman and ${S.colony.max} colonies.
+Nation tokens are made apart, as two-colour squares with one filament swap: \`pnpm print:3d:nations\` → \`print/dist/3d/nations-*.3mf\`.
 
 ## Design
 
@@ -461,9 +469,10 @@ Nation tokens are made apart, as two-colour squares with one filament swap: \`pn
 - Gold coins, one filament: a ${COIN.base} mm flat body, and ${COIN.top} mm raised on it a ${COIN.border} mm border and the value. A shape for each value, growing with it: ${Object.entries(COIN.shape).map(([v, x]) => `${v} ${shapeName(x)} ${x.size} mm`).join(", ")} (the mean of the same-area diameter and of width and height).
 - Bells and crosses coins: the same shapes for the same values, with no number: only the icon, once for each point of value (one in the middle; three or five toward the corners). Fewer than the printed set: ${["bells", "crosses"].map(k => `${k} ${["1", "3", "5"].map(v => `${COPIES_3D[`${k}-${v}`]} × ${v}`).join(", ")} (${["1", "3", "5"].reduce((s, v) => s + COPIES_3D[`${k}-${v}`]! * +v, 0)} in all)`).join("; ")}.
 - Edges: ${CHAMFER_LO} mm chamfer at the bottom (no elephant's foot), ${CHAMFER_HI} mm at the top.
-- Ships, infantry, colonies and settlements are figures, printed upright. The ship is a three-master model, 25 mm tall; its hull is longer than a map cell, and its bowsprit and stern castle reach further over the edges; its stern castle, sail bottoms and bow lean out a little past 45°, so test one ship and add supports only if the castle sags. The infantryman, ${MODELLED ? "a sturdy line infantryman in tricorn, lapelled coat and gaiters, at order arms" : "a Continental soldier in tricorn with his musket grounded"}, 26 mm tall, ${MODELLED ? "stands on a 10 mm square base, a cube's size, so he fits a pocket of the ship's hold; every part is at least 0.8 mm thick and only his hat's brim leans past 45°" : "stands on his own sculpted 16 mm round base, too wide for a pocket of the ship's hold; his musket is about 0.8 mm thick, so print him slowly"}. ${MODELLED ? "The sculpted Continental soldier, 26 mm tall on his own 16 mm round base, too wide for the hold, is in `stl/ships-pawns/pawn-sculpted.base.stl`; print it instead if you like (`pnpm print:3d` puts him on the plates)." : "A sturdier infantryman, a line infantryman in tricorn, lapelled coat and gaiters at order arms, 26 mm tall on a 10 mm square base that fits the hold, every part at least 0.8 mm thick, is in `stl/ships-pawns/pawn-modelled.base.stl`; print it instead if you like (`pnpm print:3d --infantry=modelled` puts him on the plates)."} A colony is four houses on a 19 mm round base. A settlement is two tipis on a 21.5 mm round base, a map cell across, its number raised in front; it needs no supports.
+- Ships, infantry, colonies and settlements are figures, printed upright. The ship is a three-master model, 25 mm tall; its hull is longer than a map cell, and its bowsprit and stern castle reach further over the edges; its stern castle, sail bottoms and bow lean out a little past 45°, so test one ship and add supports only if the castle sags. The infantryman, ${MODELLED ? "a sturdy line infantryman in tricorn, lapelled coat and gaiters, at order arms" : "a Continental soldier in tricorn with his musket grounded"}, 26 mm tall, ${MODELLED ? "stands on a 10 mm square base, a cube's size, so he fits a pocket of the ship's hold; every part is at least 0.8 mm thick and only his hat's brim leans past 45°" : "stands on his own sculpted 16 mm round base, too wide for a pocket of the ship's hold; his musket is about 0.8 mm thick, so print him slowly"}. ${MODELLED ? "The sculpted Continental soldier, 26 mm tall on his own 16 mm round base, too wide for the hold, is in `print/three/models/tokens-infantry-sculpted.stl`; print it instead if you like (`pnpm print:3d` puts him on the plates)." : "A sturdier infantryman, a line infantryman in tricorn, lapelled coat and gaiters at order arms, 26 mm tall on a 10 mm square base that fits the hold, every part at least 0.8 mm thick, is in `print/three/models/tokens-infantry-modelled.stl`; print it instead if you like (`pnpm print:3d --infantry=modelled` puts him on the plates)."} A colony is four houses on a 19 mm round base. A settlement is two tipis on a 21.5 mm round base, a map cell across, its number raised in front; it needs no supports.
+- Ruin and wreck markers stand in for the black cubes on revealed ruins and wrecks (remove one when a pawn or ship takes the card): ${MARKERS_3D} of each, enough for 99 games in 100 even with every tile revealed and nothing taken; in the rare game with more, use black cubes for the rest. The ruin is a stepped temple in ruins, 15.7 × 18 × 8.3 mm on its own flat plinth; it needs no supports. The wreck is a broken ship on rocks, 21.5 × 7.8 × 12.9 mm; its rigging is finer than a 0.4 mm nozzle draws and mostly comes out missing, and its bowsprit leans past 45°, so test one without supports first.
 - On the flat tokens every raised line is at least 0.8 mm wide and every gap at least 0.6 mm, so a 0.4 mm nozzle draws them all; finer details of the art were dropped on purpose.
-- Single colour: ships, infantry and colonies (one part). Everything else is two colours, but prints fine in one if you give both parts the same filament.
+- Single colour: ships, infantry, colonies, ruins and wrecks (one part). Everything else is two colours, but prints fine in one if you give both parts the same filament.
 
 ## Slicer settings (Bambu Studio / OrcaSlicer / PrusaSlicer)
 
@@ -477,4 +486,5 @@ Nation tokens are made apart, as two-colour squares with one filament swap: \`pn
 - First layer 0.2 mm at 100 % flow; a smooth PEI plate gives the inlaid backs a glossy face, a textured plate a matt one.
 `
 );
+writeIndex();
 console.log(`3d: ${list.reduce((s, t) => s + t.copies, 0)} tokens, ${designs.length} designs, ${plateFiles.length} plates → print/dist/3d (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

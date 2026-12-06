@@ -1,11 +1,11 @@
 /**
- * Figures for the 3D set: a ship, an infantryman, a colony and a native settlement. The settlement is modelled in OpenSCAD and
+ * Figures for the 3D set: a ship, an infantryman, a colony, a native settlement, and ruin and wreck markers. The settlement is modelled in OpenSCAD and
  * needs no supports (nothing overhangs more than 45°, nothing starts in mid-air, every part at least 0.8 mm thick); the others
  * are STL models from models/. All print upright, flat bottom on the bed. Sizes in millimetres; the front faces −y.
  * - Ship: a three-master model imported from models/ship.stl, 25 mm tall; its hull at the waterline is longer than a 21.5 mm
  *   map cell, and the bowsprit and the stern castle reach further over the cell's edges, above the board. Its stern castle, sail bottoms and bow lean out
  *   a little past 45°.
- * - Infantryman and colony: models from models/, already at the game's size (below).
+ * - Infantryman, colony, ruin and wreck: models from models/, already at the game's size (below).
  * - Settlement: two tipis, their doors sunk to the front, on a round base with room in front for its number (laid on in
  *   build.ts, at NUMBER).
  */
@@ -27,17 +27,26 @@ export function ship(): string {
   return `scale(${f(SHIP.height / SHIP.tall)}) translate(${v([-(x[0]! + x[1]!) / 2, -(y[0]! + y[1]!) / 2, 0])}) import("${SHIP.file}");`;
 }
 
-/* ---- the infantryman and the colony ---- */
+/* ---- the infantryman, the colony, the ruin and the wreck ---- */
 /**
  * Models reduced for the game and stored at its size, centred, foot on the bed (vertices merged on a 0.1 mm grid, far below what
  * a 0.4 mm nozzle draws):
  * - infantry.stl: a Continental soldier in tricorn, musket grounded, 26 mm tall, on his own sculpted 16 mm round base
  *   (ground and rocks), as modelled. His musket is about 0.8 mm thick at the bottom.
  * - colony.stl: four houses on a 19 mm round base, the colony marker's size; 10.4 mm tall.
+ * - ruin.stl: a stepped temple in ruins with its stair, towers and a gateway, on its own flat plinth; 18.8 × 21.5 × 9.9 mm,
+ *   printed at RUIN mm on its long side (15.7 × 18 × 8.3), well inside a map cell. Almost nothing is under 0.4 mm; the finest
+ *   carving is left as texture.
+ * - wreck.stl: a broken ship on rocks, its stern castle, stump of a mast and upturned bowsprit; 21.5 × 7.8 × 12.9 mm. Its
+ *   shrouds and the rope from bowsprit to mast are 0.2–0.4 mm, finer than a nozzle draws, so they mostly come out missing.
  */
 const model = (name: string) => `import("${fileURLToPath(new URL(`./models/${name}.stl`, import.meta.url))}");`;
 export const infantry = () => model("infantry");
 export const colony = () => model("colony");
+/** The ruin's long side as printed (ruin.stl is 21.5 mm). */
+export const RUIN = 18;
+export const ruin = () => `scale(${f(RUIN / 21.5)}) ${model("ruin")}`;
+export const wreck = () => model("wreck");
 
 /* ---- the infantryman, modelled: the alternative to infantry.stl (pnpm print:3d --infantry=modelled) ---- */
 /**

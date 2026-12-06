@@ -16,7 +16,6 @@
   --gold: #f2bd2c;
   --gold-ink: #3a2a00;
   --sans: "Alegreya Sans", "Gill Sans", sans-serif;
-  --caps: "Alegreya Sans SC", "Alegreya Sans", sans-serif;
   --serif: "Alegreya", Georgia, serif;
   --deck: #174a47;
   --tint: color-mix(in oklab, var(--deck) 14%, white);
@@ -71,12 +70,12 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 .card .eff .ic { width: 1.12em; height: 1.12em; vertical-align: .1em; margin-block: -.3em; }
 .card .eff + .eff { margin-top: -1.2mm; }
 
-/* badges: the badge theme (themes/badges/) draws them; this is their place and size */
-/* .badges holds both; by default it is no box, so they sit in the card's top corners. A theme may make it a box at the foot. */
+/* badges: their place and size; the band at the card's foot is at the end of this file */
+/* .badges holds both; by default it is no box, so they sit in the card's top corners. */
 .card .badges { display: contents; }
 .medal { position: absolute; z-index: 7; top: 2.6mm; display: flex; align-items: center; gap: .4mm; --size: 7mm; --num: 15pt; }
 /* outlines cut close round the badge, no blur: eight hard offsets make an octagon of radius --o in colour --oc round the icon and
- * number, and a second ring --o2 / --oc2 round that. A badge theme sets them; none by default. */
+ * number, and a second ring --o2 / --oc2 round that; none by default. */
 .medal { --o: 0mm; --oc: transparent; --o2: 0mm; --oc2: transparent; }
 .medal > .ol { display: flex; align-items: inherit; gap: inherit; flex-direction: inherit; --r: var(--o); --c: var(--oc); }
 .medal.ol { --r: var(--o2); --c: var(--oc2); }
@@ -298,24 +297,34 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 /* ---- the player aid: agent-sized, a cream sheet on the colour field ---- */
 .aid { position: relative; width: 100%; height: 100%; }
 .aid .field { position: absolute; inset: calc(-1 * var(--b, 3mm)); background: var(--deck); }
-.aid .sheet { position: absolute; inset: 1.6mm; background: var(--cream); border-radius: 2.4mm; padding: 1.8mm 2.2mm; display: flex; flex-direction: column; gap: .7mm; font: 500 6pt/1.08 var(--sans); }
-.aid h3 { margin: .4mm 0 .2mm; display: flex; justify-content: center; }
+.aid .sheet { position: absolute; inset: 1.6mm; background: var(--cream); border-radius: 2.4mm; padding: 1.8mm 2.2mm; display: flex; flex-direction: column; gap: .7mm; font: 500 6pt/1.16 var(--sans); }
+.aid h3 { margin: .8mm 0 .3mm; display: flex; justify-content: center; }
+.aid h3:first-child { margin-top: .2mm; }
 .aid h3 span { background: var(--deck); color: #fff; font: 700 7.6pt/1 var(--title); letter-spacing: .04em; padding: 1mm 3mm; border-radius: 1.3mm; }
 .aid b { font-weight: 800; color: var(--deck); }
-.aid .ic { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -.35em; }
-.aid .steps4 { margin: 0; padding-left: 3.2mm; display: flex; flex-direction: column; gap: .4mm; }
-.aid .steps4 li::marker { font-weight: 800; color: var(--deck); }
+/* icons never make a line taller, so every line is one height */
+.aid .ic { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.2em; margin-block: -.25em; }
+/* the round's steps: the numbers on the left edge, wrapped lines under the text */
+.aid .round { margin: 0; padding-left: 2.6mm; display: flex; flex-direction: column; gap: .5mm; }
+.aid .round li::marker { font-weight: 800; color: var(--deck); }
+/* one action a line; a wrapped line is indented under the name */
 .aid .acts { display: flex; flex-direction: column; gap: .5mm; }
+.aid .act { padding-left: 2.6mm; text-indent: -2.6mm; }
+.aid .act.note { padding-left: 0; text-indent: 0; }
+/* what belongs to the action above it (exploring is part of the move): indented, on a bar of the deck's colour */
+.aid .part { display: flex; flex-direction: column; gap: .5mm; margin-left: 1.2mm; padding-left: 1.4mm; border-left: .4mm solid color-mix(in oklab, var(--deck) 45%, var(--cream)); }
 .aid .ters { width: 100%; border-collapse: collapse; }
-.aid .ters th { font: 800 5.6pt/1 var(--sans); color: var(--deck); padding: .3mm .5mm; text-align: center; }
-.aid .ters td { padding: .25mm .5mm; border-bottom: .2mm solid var(--line); text-align: center; font: 800 7pt/1 var(--sans); color: var(--deck); }
+.aid .ters th { font: 800 5.6pt/1 var(--sans); color: var(--ink); padding: .3mm .5mm; text-align: center; }
+/* every row of both tables one height, icons or not */
+.aid .ters td { height: 3.9mm; padding: 0 .5mm; border-bottom: .2mm solid var(--line); text-align: center; font: 800 7pt/1 var(--sans); color: var(--ink); }
 .aid .ters td:first-child { text-align: left; font: 500 6pt/1 var(--sans); color: inherit; }
-.aid .ters .ic { width: 3.4mm; height: 3.4mm; vertical-align: middle; margin-right: .7mm; }
+.aid .ters .ic { width: 3.4mm; height: 3.4mm; vertical-align: middle; margin: 0 .7mm 0 0; }
 .aid .ters td:nth-child(2) .ic { margin: 0 .2mm; }
-.aid .small { margin: 0; text-align: center; color: var(--ink2); }
+.aid .small { margin: .3mm 0 0; text-align: left; color: var(--ink2); }
 .aid .score { width: 100%; border-collapse: collapse; }
-.aid .score td { padding: .3mm .5mm; border-bottom: .2mm solid var(--line); }
-.aid .score td:last-child { text-align: right; font: 800 7pt/1 var(--sans); color: var(--deck); width: 6mm; }
+.aid .score td { height: 3.9mm; padding: 0 .5mm; border-bottom: .2mm solid var(--line); }
+.aid .score td:last-child { text-align: right; font: 800 7pt/1 var(--sans); color: var(--ink); white-space: nowrap; width: 9mm; }
+.aid .score td:last-child .ic { width: 3.2mm; height: 3.2mm; vertical-align: middle; margin: 0 0 0 .5mm; }
 .board .holdkey { display: flex; flex-wrap: wrap; align-items: center; gap: .6mm 1mm; font: italic 500 7.6pt/1.1 var(--sans); color: var(--ink2); }
 .board .holdkey .ic { width: 6mm; height: 6mm; }
 .board .holdkey span { flex-basis: 100%; }
@@ -363,3 +372,20 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 .board.europe .yr { font-size: 7pt; }
 .board.europe .resdisc .ic { width: 7.6mm; height: 7.6mm; }
 .board .yard { border-radius: 3mm; background: #00000038; border: .4mm dashed color-mix(in oklab, var(--cream) 45%, transparent); }
+
+/* the badges' band: the card stands on a band of its deck's colour, cut straight; the badges sit on it in cream, either side
+   under the panel (after everything above, so it overrides the badges' defaults) */
+.card .badges { position: relative; display: flex; align-items: center; margin: -3mm -3mm -3mm; padding: 3.7mm calc(3mm + var(--pad) + .6mm) 4.3mm; background: var(--deck); }
+.card .panel { margin-bottom: 0; z-index: 1; }
+.card .badges .medal { position: relative; top: auto; left: auto; right: auto; }
+.card .badges .medal.tr { margin-left: auto; }
+.card .badges .req, .card .badges .swords { top: 50%; bottom: auto; transform: translate(-50%, -50%); }
+.card .badges .medal .ic:not(.c) { color: var(--cream); }
+.card .badges .medal b, .card .badges .medal.coin b { color: var(--cream); }
+.card.mini .badges { padding: 3.4mm calc(3mm + var(--pad) + .4mm) 3.9mm; }
+.card.tile .badges { padding: 3.3mm calc(3mm + var(--pad) + .2mm) 3.4mm; }
+.card.tile .badges .medal { --size: 3.6mm; --num: 7.8pt; }
+/* a card with no badges has no band: the panel keeps its margin */
+.card:not(:has(> .badges)) .panel { margin-bottom: var(--pad); }
+/* swords alone (war cards) hold the band as tall as a badge would */
+.card .badges:not(:has(.medal)) .swords { position: relative; left: auto; top: auto; transform: none; margin: 0 auto; height: 7mm; align-items: center; }

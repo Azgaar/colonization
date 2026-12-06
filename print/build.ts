@@ -20,7 +20,7 @@ import { tiles } from "./tiles.ts";
 import { tokens } from "./tokens.ts";
 import { aids } from "./aids.ts";
 import { bundleArt } from "./web/bundle.ts";
-import { boardTheme, theme } from "./theme.ts";
+import { boards } from "./boards.ts";
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter(a => a.startsWith("--")));
@@ -31,8 +31,6 @@ const galleryOnly = flags.has("--only-gallery");
 const wantGallery = galleryOnly || !flags.has("--no-gallery");
 const force = flags.has("--force");
 const scale = flags.has("--hi") ? 4 : 2;
-const { boards } = await boardTheme();
-console.log(`themes: cards ${theme.cards}, boards ${theme.boards}`);
 
 export const components = (l: Lang): Component[] => [
   tiles(),

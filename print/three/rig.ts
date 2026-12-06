@@ -1,7 +1,7 @@
 /**
  * The gluing rig for the map tiles: a lattice over the block of tiles on a sheet, a pocket over every tile and a thin border
  * round them, that puts the 3D-printed carriers (frame.ts) on a sheet of sticker paper exactly where its tiles are printed.
- * `pnpm print:3d:rig [--bed=<mm>]` → print/dist/3d-rig/ with the STLs, a plate per piece, a picture and a README.
+ * `pnpm print:3d:rig [--bed=<mm>]` → a plate per piece in print/dist/3d/ (rig-*.3mf).
  *
  * Every tile sheet carries eight punch marks (RIG in print/tiles.ts): one near each corner of the sheet and one at the middle of
  * each side, beside a joint. Under each the rig has a needle hole, countersunk on the face the sheet goes on: a needle pushed
@@ -17,6 +17,7 @@ import { promisify } from "node:util";
 import { A4, grid } from "../layout.ts";
 import { RIG, TILE_GAP, TILE_MM, TILE_PLAY } from "../tiles.ts";
 import { ROOT } from "../model.ts";
+import { clearPlates, outDir, plateFile, previewFile, stlFile, writeIndex } from "./out.ts";
 import { binaryStl, bounds, type Mesh, parseStl, threeMf } from "./mesh.ts";
 
 const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD", "/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD", "/usr/bin/openscad", "/usr/local/bin/openscad", "/opt/homebrew/bin/openscad"].find(
@@ -24,7 +25,7 @@ const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/Mac
 );
 if (!OPENSCAD) throw new Error("OpenSCAD not found: install it or set OPENSCAD");
 const run = promisify(execFile);
-const OUT = `${ROOT}/print/dist/3d-rig`,
+const OUT = outDir("rig"),
   WORK = `${ROOT}/print/dist/.build/3d-rig`;
 const THICK = 1, // half a carrier (2 mm, frame.ts): the carriers stand above it, so a board laid on top presses them all
   CARRIER_THICK = 2,
@@ -149,7 +150,8 @@ async function build(name: string, scad: string): Promise<Mesh> {
 
 const t0 = Date.now();
 rmSync(OUT, { recursive: true, force: true });
-for (const d of [OUT, `${OUT}/stl`, `${OUT}/plates`, `${OUT}/previews`, WORK]) mkdirSync(d, { recursive: true });
+clearPlates("rig");
+for (const d of [OUT, WORK]) mkdirSync(d, { recursive: true });
 if (RIG.punch.some(([x, y]) => !pieces.some(p => inside(p.id, x, y)))) throw new Error("rig: a punch mark lies on a cut");
 const meshes = await Promise.all(pieces.map(p => build(`rig-${p.id}`, solid(p.id, p.region))));
 const sizes = meshes.map(m => bounds(m).size);
@@ -160,15 +162,15 @@ const centre = (m: Mesh) => {
 };
 meshes.forEach((m, i) => {
   const id = pieces[i]!.id;
-  writeFileSync(`${OUT}/stl/rig-${id}.stl`, binaryStl(m, `map tile rig, ${id}`));
-  writeFileSync(`${OUT}/plates/rig-${id}.3mf`, threeMf([{ name: `rig-${id}`, parts: [{ name: "rig", mesh: m, color: COLOR }] }], [{ obj: 0, ...centre(m) }], `Colonization: map tile rig, ${id} piece`));
+  writeFileSync(stlFile("rig", `rig-${id}`), binaryStl(m, `map tile rig, ${id}`));
+  writeFileSync(plateFile("rig", `rig-${id}`), threeMf([{ name: `rig-${id}`, parts: [{ name: "rig", mesh: m, color: COLOR }] }], [{ obj: 0, ...centre(m) }], `Colonization: map tile rig, ${id} piece`));
 });
 // a picture: the pieces put together, the sheet's face up, a carrier in every other pocket
 const laid = Array.from({ length: G.cols * G.rows }, (_, i) => i)
   .filter(i => i % 2 === 0)
   .map(i => `color("#2f6b93") translate([${f(L + (i % G.cols) * pitch + TILE_PLAY)}, ${f(PH - T - Math.floor(i / G.cols) * pitch - TILE_MM + TILE_PLAY)}, 0]) cube([${f(CARRIER)}, ${f(CARRIER)}, ${CARRIER_THICK}]);`);
-writeFileSync(`${WORK}/rig.scad`, [...pieces.map((p, i) => `color("${i % 3 ? "#bdb6a6" : COLOR}") import("${OUT}/stl/rig-${p.id}.stl");`), ...laid].join("\n"));
-await run(OPENSCAD, ["-o", `${OUT}/previews/rig.png`, "--imgsize=1400,1600", "--viewall", "--autocenter", "--camera=0,0,0,30,0,15,0", "--colorscheme=Tomorrow", `${WORK}/rig.scad`], { maxBuffer: 1 << 26 });
+writeFileSync(`${WORK}/rig.scad`, [...pieces.map((p, i) => `color("${i % 3 ? "#bdb6a6" : COLOR}") import("${stlFile("rig", `rig-${p.id}`)}");`), ...laid].join("\n"));
+await run(OPENSCAD, ["-o", previewFile("rig", "assembled"), "--imgsize=1400,1600", "--viewall", "--autocenter", "--camera=0,0,0,30,0,15,0", "--colorscheme=Tomorrow", `${WORK}/rig.scad`], { maxBuffer: 1 << 26 });
 
 const mm = (n: number) => `${+n.toFixed(1)}`;
 writeFileSync(
@@ -180,9 +182,7 @@ sticker paper exactly where its ${G.cols * G.rows} tiles are printed, all at onc
 
 ## Files
 
-- \`plates/rig-*.3mf\` — the four pieces, one to a ${BED} mm bed. Print each once.
-- \`stl/\` — the same pieces alone.
-- \`previews/rig.png\` — the rig put together, the sheet's face up, carriers in some of the pockets.
+- \`rig-*.3mf\`, in \`print/dist/3d/\` with all the plates — the four pieces, one to a ${BED} mm bed. Print each once.
 
 ## Sizes
 
@@ -214,4 +214,5 @@ sticker paper exactly where its ${G.cols * G.rows} tiles are printed, all at onc
 8. Turn the sheet over and cut it from behind along each carrier with a sharp knife, the carrier as your rule.
 `
 );
-console.log(`map tile rig: ${pieces.map((p, i) => `${p.id} ${mm(sizes[i]![0]!)} × ${mm(sizes[i]![1]!)}`).join(", ")} mm, picture → print/dist/3d-rig (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+writeIndex();
+console.log(`map tile rig: ${pieces.map((p, i) => `${p.id} ${mm(sizes[i]![0]!)} × ${mm(sizes[i]![1]!)}`).join(", ")} mm, picture → print/dist/3d (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

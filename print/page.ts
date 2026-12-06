@@ -1,7 +1,6 @@
 /** A print page: the shared head (fonts, design system, icons, the paper grain, the game's sprites) and the scripts that finish it in Chrome. */
 import { ICONS, shape } from "../packages/web/src/icons.ts";
 import { ROOT } from "./model.ts";
-import { cardCss } from "./theme.ts";
 
 /** The thin cream outline round a bare pictogram on the map, as the game's overview draws a bonus resource (24-unit icon box):
  *  the shape blurred and cut sharp again a little way out, so the outline is round at every point and corner. */
@@ -65,7 +64,6 @@ window.ready = (async () => {
 export function doc(opts: { lang: string; css: string; body: string; script?: string; title: string }) {
   return `<!doctype html><html lang="${opts.lang}"><head><meta charset="utf-8"><title>${opts.title}</title>
 <link rel="stylesheet" href="file://${ROOT}/print/design.css">
-${cardCss()}
 <style>${opts.css}</style>
 <script src="file://${ROOT}/print/dist/.build/art.js"></script>
 <script>globalThis.EMBLEMS = ${JSON.stringify(`file://${ROOT}/packages/web/art/emblem`)}; window.tasks = [];</script>

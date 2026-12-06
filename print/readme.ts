@@ -1,7 +1,6 @@
 /** README.md for one language's folder: what is in the box, every file with its counts, sizes and stock, how to print, what to buy. */
 import { type Component, total } from "./layout.ts";
 import { L, type Lang, R, S } from "./model.ts";
-import { theme } from "./theme.ts";
 
 export function readme(all: Component[], sheets: Record<string, number>, l: Lang) {
   const rows = all.map(c => {
@@ -19,8 +18,6 @@ export function readme(all: Component[], sheets: Record<string, number>, l: Lang
     return `# Колонизация: Новый Свет — файлы для печати
 
 Собрано командой \`pnpm print\` из правил (\`rules/\`) и рисунков игры. Поменяли карту, правило или число — запустите команду снова, и все файлы обновятся.
-
-Оформление: карты — \`${theme.cards}\`, значки — \`${theme.badges}\`, поля — \`${theme.boards}\`. Другие варианты — \`pnpm print:variants\`, выбор — в \`print/theme.json\`.
 
 ## Что внутри
 
@@ -42,7 +39,7 @@ ${rows.join("\n")}
 
 ## Жетоны на 3D-принтере
 
-Вместо картонных жетонов (файлы 16–22) их можно напечатать: \`pnpm print:3d\` пишет в \`print/dist/3d/\` модели STL и 3MF по цветам, готовые столы и свою инструкцию.
+Вместо картонных жетонов (файлы 16–22) их можно напечатать: \`pnpm print:3d\` пишет в \`print/dist/3d/\` готовые столы и инструкцию к ним, вместе со всеми другими печатными деталями.
 
 ## Что докупить
 
@@ -59,8 +56,6 @@ ${rows.join("\n")}
   return `# Colonization: The New World — print files
 
 Built by \`pnpm print\` from the rules (\`rules/\`) and the game's art. Change a card, a rule or a number, run the command again, and every file follows.
-
-Design: cards \`${theme.cards}\`, badges \`${theme.badges}\`, boards \`${theme.boards}\`. See the other designs with \`pnpm print:variants\`; choose in \`print/theme.json\`.
 
 ## What is in the box
 
@@ -82,7 +77,7 @@ ${rows.join("\n")}
 
 ## 3D-printed tokens
 
-Instead of the board tokens (files 16–22) you can print them: \`pnpm print:3d\` writes STL and 3MF models by colour, ready plates and their own instructions to \`print/dist/3d/\`.
+Instead of the board tokens (files 16–22) you can print them: \`pnpm print:3d\` writes the ready plates and their instructions, with every other 3D part's, to \`print/dist/3d/\`.
 
 ## To buy
 

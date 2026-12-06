@@ -1,6 +1,6 @@
 /**
  * 3D-printed overlays for the Europe and nation boards: low, thin rings glued on the printed cardboard so cubes, tiles and the
- * round marker stay in their places. `pnpm print:3d:boards [--bed=<mm>]` → print/dist/3d-boards/ with an STL per piece, 3MF
+ * round marker stay in their places. `pnpm print:3d:boards [--bed=<mm>]` → 3MF plates in print/dist/3d/ (boards-*.3mf)
  * plates for the printer's bed, and pictures of each board with its overlay in place.
  *
  * The pockets come from the boards' own layout (print/boards.ts), so they stay where the printed places are:
@@ -16,6 +16,7 @@ import { promisify } from "node:util";
 import { Chrome } from "../chrome.ts";
 import { type Hole, overlayHoles } from "../boards.ts";
 import { ROOT } from "../model.ts";
+import { clearPlates, outDir, plateFile, plateName, previewFile, stlFile, writeIndex } from "./out.ts";
 import { binaryStl, bounds, type Mesh, type Obj, parseStl, threeMf } from "./mesh.ts";
 
 const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD", "/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD", "/usr/bin/openscad", "/usr/local/bin/openscad", "/opt/homebrew/bin/openscad"].find(
@@ -23,7 +24,7 @@ const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/Mac
 );
 if (!OPENSCAD) throw new Error("OpenSCAD not found: install it or set OPENSCAD");
 const run = promisify(execFile);
-const OUT = `${ROOT}/print/dist/3d-boards`,
+const OUT = outDir("boards"),
   WORK = `${ROOT}/print/dist/.build/3d-boards`;
 const HEIGHT = 1, // five 0.2 mm layers
   LINE = 0.42, // the slicer's line width (0.4 mm nozzle)
@@ -198,7 +199,8 @@ function diagonal(m: Mesh): Mesh {
 
 const t0 = Date.now();
 rmSync(OUT, { recursive: true, force: true });
-for (const d of [OUT, `${OUT}/stl`, `${OUT}/plates`, `${OUT}/previews`, WORK]) mkdirSync(d, { recursive: true });
+clearPlates("boards");
+for (const d of [OUT, WORK]) mkdirSync(d, { recursive: true });
 
 const layouts = overlayHoles();
 const pieces = layouts.flatMap(b => [...new Set(b.holes.map(h => h.group))].map(g => extent(b.id, g, b.holes.filter(h => h.group === g))));
@@ -285,7 +287,7 @@ await Promise.all(
     const m = parseStl(readFileSync(`${file}.stl`, "utf8"));
     if (!m.t.length) throw new Error(`overlay ${p.board} ${p.name} came out empty`);
     meshes.set(p, m);
-    writeFileSync(`${OUT}/stl/${p.board}-${p.name}.stl`, binaryStl(m, `${p.board} ${p.name}`));
+    writeFileSync(stlFile("boards", `${p.board}-${p.name}`), binaryStl(m, `${p.board} ${p.name}`));
   })
 );
 
@@ -304,7 +306,7 @@ for (const b of layouts) {
   );
   placed.forEach((pl, k) => {
     const name = placed.length > 1 ? `${b.id}-${k + 1}` : b.id;
-    writeFileSync(`${OUT}/plates/${name}.3mf`, threeMf(objs, pl, `Colonization: ${b.title} overlay`));
+    writeFileSync(plateFile("boards", name), threeMf(objs, pl, `Colonization: ${b.title} overlay`));
     plateFiles.push({ name, board: b.title, pieces: pl.length });
   });
 }
@@ -326,40 +328,39 @@ if (keep.size) {
       const p = await c.page();
       await p.load(page(b.id), 1600, 1000);
       const r = (await p.eval(`(() => { const e = document.querySelector('.pc'); e.insertAdjacentHTML('beforeend', ${JSON.stringify(overlay)}); const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, width: b.width, height: b.height }; })()`)) as { x: number; y: number; width: number; height: number };
-      await p.png(`${OUT}/previews/${b.id}.png`, r, 3);
+      await p.png(previewFile("boards", b.id), r, 3);
     }
   } finally {
     await c.close();
   }
 }
 
-mkdirSync(`${OUT}/tests`, { recursive: true });
 const tests = await Promise.all(
   VARIANTS.map(async v => {
     const file = `${WORK}/round-test-${v.id}`;
     writeFileSync(`${file}.scad`, `$fn = 96;\n${strip(v, 3, true)}`);
     await run(OPENSCAD, ["-o", `${file}.stl`, `${file}.scad`], { maxBuffer: 1 << 26 });
     const m = parseStl(readFileSync(`${file}.stl`, "utf8"));
-    writeFileSync(`${OUT}/tests/round-${v.id}.stl`, binaryStl(m, `round test ${v.id}`));
+    writeFileSync(stlFile("boards", `round-test-${v.id}`), binaryStl(m, `round test ${v.id}`));
     return m;
   })
 );
 {
   const objs: Obj[] = tests.map((m, i) => ({ name: `round-test-${VARIANTS[i]!.id}`, parts: [{ name: "strip", mesh: m, color: COLOR }] }));
   const pl = plates(tests.map((m, i) => ({ obj: i, w: bounds(m).size[0]!, h: bounds(m).size[1]!, lo: bounds(m).lo })));
-  pl.forEach((items, k) => writeFileSync(`${OUT}/plates/round-tests${pl.length > 1 ? `-${k + 1}` : ""}.3mf`, threeMf(objs, items, "Colonization: round track tests")));
+  pl.forEach((items, k) => writeFileSync(plateFile("boards", `round-tests${pl.length > 1 ? `-${k + 1}` : ""}`), threeMf(objs, items, "Colonization: round track tests")));
   plateFiles.push({ name: "round-tests", board: "Round track tests (one of each variant)", pieces: tests.length });
   // a picture of the four, tilted so the floors and chamfers show, each with a cabochon in its middle nest
   const body = VARIANTS.map(
     (v, i) =>
-      `translate([0, ${-i * 26}, 0]) { color("${COLOR}") import("${OUT}/tests/round-${v.id}.stl"); color([0.55, 0.75, 0.95, 0.55]) translate([${f(PITCH)}, 0, 0]) scale([1, 1, 0.35]) sphere(d=16, $fn=64); }`
+      `translate([0, ${-i * 26}, 0]) { color("${COLOR}") import("${stlFile("boards", `round-test-${v.id}`)}"); color([0.55, 0.75, 0.95, 0.55]) translate([${f(PITCH)}, 0, 0]) scale([1, 1, 0.35]) sphere(d=16, $fn=64); }`
   ).join("\n");
   writeFileSync(`${WORK}/round-tests.scad`, `color("#1d3a57") translate([-30, ${-VARIANTS.length * 26 + 9}, -1]) cube([100, ${VARIANTS.length * 26 + 8}, 1]);\n${body}`);
-  await run(OPENSCAD, ["-o", `${OUT}/previews/round-tests.png`, "--imgsize=1600,1400", "--viewall", "--autocenter", "--camera=0,0,0,50,0,20,0", "--colorscheme=Tomorrow", `${WORK}/round-tests.scad`], { maxBuffer: 1 << 26 });
+  await run(OPENSCAD, ["-o", previewFile("boards", "round-tests"), "--imgsize=1600,1400", "--viewall", "--autocenter", "--camera=0,0,0,50,0,20,0", "--colorscheme=Tomorrow", `${WORK}/round-tests.scad`], { maxBuffer: 1 << 26 });
 }
 
 const mm = (n: number) => `${+n.toFixed(1)}`;
-const rows = pieces.map(p => `| ${p.board} | \`stl/${p.board}-${p.name}.stl\` | ${mm(p.w)} × ${mm(p.h)} | ${mm(p.x0)}, ${mm(p.y0)} |`);
+const rows = pieces.map(p => `| ${p.board} | ${p.name} | ${mm(p.w)} × ${mm(p.h)} | ${mm(p.x0)}, ${mm(p.y0)} |`);
 writeFileSync(
   `${OUT}/README.md`,
   `# Colonization — 3D-printed board overlays
@@ -369,18 +370,16 @@ Low grids glued on the printed Europe and nation boards, so cubes, building tile
 
 ## Files
 
-- \`plates/\` — plates for a ${BED} × ${BED} mm bed${BED === 180 ? " (Bambu Lab A1 mini)" : ""}; a piece longer than the bed lies diagonally. Print the Europe plates once and the nation plate once per nation board.
-${plateFiles.map(p => `  - \`${p.name}.3mf\` — ${p.board}: ${p.pieces} piece${p.pieces > 1 ? "s" : ""}`).join("\n")}
-- \`tests/\` — short strips of the round track, three nests each, to choose how the cabochon is held:
-${VARIANTS.map(v => `  - \`round-${v.id}.stl\` — ${v.about}.`).join("\n")}
-- \`stl/\` — each piece alone.
-- \`previews/\` — each board with its pieces in place.
+- Plates, in \`print/dist/3d/\` with all the other 3D parts' plates, for a ${BED} × ${BED} mm bed${BED === 180 ? " (Bambu Lab A1 mini)" : ""}; a piece longer than the bed lies diagonally. Print the Europe plates once and the nation plate once per nation board.
+${plateFiles.map(p => `  - \`${plateName("boards", p.name)}.3mf\` — ${p.board}: ${p.pieces} piece${p.pieces > 1 ? "s" : ""}`).join("\n")}
+- The round tests plate: short strips of the round track, three nests each, to choose how the cabochon is held:
+${VARIANTS.map(v => `  - \`round-${v.id}\` — ${v.about}.`).join("\n")}
 
 ## Pieces
 
 Position: the piece's top-left corner, in millimetres from the board's top-left corner (as the board is printed, before bleed).
 
-| Board | File | Size | Position |
+| Board | Piece | Size | Position |
 |---|---|---|---|
 ${rows.join("\n")}
 
@@ -399,4 +398,5 @@ ${rows.join("\n")}
 - Fit: lay each piece on the board so its rings sit on the printed cell and tile edges, check with a cube or tile, then glue it with a little spray adhesive or thin double-sided tape on its underside.
 `
 );
-console.log(`overlays: ${pieces.length} pieces, ${plateFiles.length} plates → print/dist/3d-boards (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+writeIndex();
+console.log(`overlays: ${pieces.length} pieces, ${plateFiles.length} plates → print/dist/3d (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

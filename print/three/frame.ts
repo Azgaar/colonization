@@ -2,8 +2,7 @@
  * The map board's frame for a 3D printer: four like L pieces, each a corner and half of the two sides beside it, locked at the
  * middle of every side by a dovetail (the tab on one arm's end, the socket in the other's); and the map tiles' carriers, square
  * plates the tiles' paper is glued on, so every tile comes out the same size. `pnpm print:3d:map [--bed=<mm>]` →
- * print/dist/3d-map/ with the STLs, plates for the bed (180 mm by default: the Bambu Lab A1 mini), a test of the joint, a
- * picture of the frame put together with its tiles and a README.
+ * plates for the bed in print/dist/3d/ (map-*.3mf; 180 mm by default: the Bambu Lab A1 mini), with a test of the joint.
  *
  * The outline is the printed map board's own (FRAME in print/boards.ts), so the paper art glued on top fits it: change the
  * cells or the rings, run both again. The piece is as thick as the tiles, so a ship steps from tile to frame on the level.
@@ -14,6 +13,7 @@ import { promisify } from "node:util";
 import { FRAME } from "../boards.ts";
 import { TILE_MM, TILE_PLAY } from "../tiles.ts";
 import { R, ROOT } from "../model.ts";
+import { clearPlates, outDir, plateFile, previewFile, stlFile, writeIndex } from "./out.ts";
 import { binaryStl, bounds, type Mesh, parseStl, threeMf } from "./mesh.ts";
 
 const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD", "/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD", "/usr/bin/openscad", "/usr/local/bin/openscad", "/opt/homebrew/bin/openscad"].find(
@@ -21,7 +21,7 @@ const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/Mac
 );
 if (!OPENSCAD) throw new Error("OpenSCAD not found: install it or set OPENSCAD");
 const run = promisify(execFile);
-const OUT = `${ROOT}/print/dist/3d-map`,
+const OUT = outDir("map"),
   WORK = `${ROOT}/print/dist/.build/3d-map`;
 const THICK = 2, // the tiles and the frame alike, so a ship steps from tile to frame on the level
   PLAY = 0.15, // the socket this much larger all round than the tab
@@ -63,7 +63,8 @@ async function build(name: string, scad: string): Promise<Mesh> {
 
 const t0 = Date.now();
 rmSync(OUT, { recursive: true, force: true });
-for (const d of [OUT, `${OUT}/stl`, `${OUT}/plates`, `${OUT}/previews`, WORK]) mkdirSync(d, { recursive: true });
+clearPlates("map");
+for (const d of [OUT, WORK]) mkdirSync(d, { recursive: true });
 
 const [piece, tabEnd, socketEnd, tile] = await Promise.all([
   build("frame-piece", solid()),
@@ -73,19 +74,19 @@ const [piece, tabEnd, socketEnd, tile] = await Promise.all([
 ]);
 const size = bounds(piece).size;
 if (size[0]! > BED || size[1]! > BED) throw new Error(`frame piece ${f(size[0]!)} × ${f(size[1]!)} mm does not fit a ${BED} mm bed`);
-writeFileSync(`${OUT}/stl/frame-piece.stl`, binaryStl(piece, "map frame piece"));
-writeFileSync(`${OUT}/stl/joint-tab.stl`, binaryStl(tabEnd, "map frame joint test, tab"));
-writeFileSync(`${OUT}/stl/joint-socket.stl`, binaryStl(socketEnd, "map frame joint test, socket"));
-writeFileSync(`${OUT}/stl/tile.stl`, binaryStl(tile, "map tile carrier"));
+writeFileSync(stlFile("map", "frame-piece"), binaryStl(piece, "map frame piece"));
+writeFileSync(stlFile("map", "joint-tab"), binaryStl(tabEnd, "map frame joint test, tab"));
+writeFileSync(stlFile("map", "joint-socket"), binaryStl(socketEnd, "map frame joint test, socket"));
+writeFileSync(stlFile("map", "tile"), binaryStl(tile, "map tile carrier"));
 
 // the plate: one piece in the middle of the bed (print it four times); the test: both ends side by side
 const centre = (m: Mesh, x = BED / 2, y = BED / 2) => {
   const b = bounds(m);
   return { x: x - b.lo[0]! - b.size[0]! / 2, y: y - b.lo[1]! - b.size[1]! / 2 };
 };
-writeFileSync(`${OUT}/plates/frame-piece.3mf`, threeMf([{ name: "map-frame", parts: [{ name: "frame", mesh: piece, color: COLOR }] }], [{ obj: 0, ...centre(piece) }], "Colonization: map frame piece (print 4)"));
+writeFileSync(plateFile("map", "frame-piece"), threeMf([{ name: "map-frame", parts: [{ name: "frame", mesh: piece, color: COLOR }] }], [{ obj: 0, ...centre(piece) }], "Colonization: map frame piece (print 4)"));
 writeFileSync(
-  `${OUT}/plates/joint-test.3mf`,
+  plateFile("map", "joint-test"),
   threeMf(
     [
       { name: "joint-tab", parts: [{ name: "frame", mesh: tabEnd, color: COLOR }] },
@@ -105,7 +106,7 @@ const across = Math.floor((BED - 10 + SPACE) / (TILE + SPACE)),
   from = (BED - across * TILE - (across - 1) * SPACE) / 2;
 if (!across) throw new Error(`a ${f(TILE)} mm tile does not fit a ${BED} mm bed`);
 writeFileSync(
-  `${OUT}/plates/tiles.3mf`,
+  plateFile("map", "tiles"),
   threeMf(
     [{ name: "map-tile", parts: [{ name: "tile", mesh: tile, color: COLOR }] }],
     Array.from({ length: perPlate }, (_, i) => ({
@@ -118,15 +119,15 @@ writeFileSync(
 
 // a picture: the four pieces round the frame's centre (each the last turned a quarter clockwise), every other one a shade lighter,
 // and the tiles in the hole, the frame's centre at (A, 0)
-const quarters = [0, 1, 2, 3].map(i => `color("${i % 2 ? "#8a6a33" : COLOR}") translate([${A}, 0, 0]) rotate([0, 0, ${-90 * i}]) translate([${-A}, 0, 0]) import("${OUT}/stl/frame-piece.stl");`),
+const quarters = [0, 1, 2, 3].map(i => `color("${i % 2 ? "#8a6a33" : COLOR}") translate([${A}, 0, 0]) rotate([0, 0, ${-90 * i}]) translate([${-A}, 0, 0]) import("${stlFile("map", "frame-piece")}");`),
   side = Math.round((FRAME.side - 2 * width) / TILE_MM),
   laid = Array.from({ length: side * side }, (_, i) => {
     const x = width + (i % side) * TILE_MM + TILE_PLAY,
       y = A - width - (Math.floor(i / side) + 1) * TILE_MM + TILE_PLAY;
-    return `color("${(i + Math.floor(i / side)) % 2 ? "#3f7fa8" : "#2f6b93"}") translate([${f(x)}, ${f(y)}, 0]) import("${OUT}/stl/tile.stl");`;
+    return `color("${(i + Math.floor(i / side)) % 2 ? "#3f7fa8" : "#2f6b93"}") translate([${f(x)}, ${f(y)}, 0]) import("${stlFile("map", "tile")}");`;
   });
 writeFileSync(`${WORK}/frame.scad`, [...quarters, ...laid].join("\n"));
-await run(OPENSCAD, ["-o", `${OUT}/previews/frame.png`, "--imgsize=1600,1600", "--viewall", "--autocenter", "--camera=0,0,0,35,0,25,0", "--colorscheme=Tomorrow", `${WORK}/frame.scad`], { maxBuffer: 1 << 26 });
+await run(OPENSCAD, ["-o", previewFile("map", "frame"), "--imgsize=1600,1600", "--viewall", "--autocenter", "--camera=0,0,0,35,0,25,0", "--colorscheme=Tomorrow", `${WORK}/frame.scad`], { maxBuffer: 1 << 26 });
 
 const mm = (n: number) => `${+n.toFixed(1)}`;
 writeFileSync(
@@ -139,11 +140,9 @@ corner and half of the two sides beside it, and they lock with a dovetail at the
 
 ## Files
 
-- \`plates/frame-piece.3mf\` — one piece on a ${BED} × ${BED} mm bed${BED === 180 ? " (Bambu Lab A1 mini)" : ""}. **Print it four times.**
-- \`plates/joint-test.3mf\` — the two ends of a joint, ${TEST} mm of each arm: print these first and check the fit.
-- \`plates/tiles.3mf\` — ${perPlate} tile carriers. **Print it ${plates} times** for the ${R.tiles.length} tiles${plates * perPlate > R.tiles.length ? ` (${plates * perPlate - R.tiles.length} spare)` : ""}.
-- \`stl/\` — the piece, the two test ends and a tile carrier alone.
-- \`previews/frame.png\` — the four pieces put together, the tiles in.
+- \`map-frame-piece.3mf\`, in \`print/dist/3d/\` with all the plates — one piece on a ${BED} × ${BED} mm bed${BED === 180 ? " (Bambu Lab A1 mini)" : ""}. **Print it four times.**
+- \`map-joint-test.3mf\` — the two ends of a joint, ${TEST} mm of each arm: print these first and check the fit.
+- \`map-tiles.3mf\` — ${perPlate} tile carriers. **Print it ${plates} times** for the ${R.tiles.length} tiles${plates * perPlate > R.tiles.length ? ` (${plates * perPlate - R.tiles.length} spare)` : ""}.
 
 ## Sizes
 
@@ -171,4 +170,5 @@ carrier from behind; then a back on the other face, its arrow pointing to the fr
 to check), and cut it from the front side along the edge.
 `
 );
-console.log(`map frame: ${mm(size[0]!)} × ${mm(size[1]!)} mm piece, joint test, ${perPlate} tiles a plate × ${plates}, picture → print/dist/3d-map (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+writeIndex();
+console.log(`map frame: ${mm(size[0]!)} × ${mm(size[1]!)} mm piece, joint test, ${perPlate} tiles a plate × ${plates}, picture → print/dist/3d (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
