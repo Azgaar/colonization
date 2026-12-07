@@ -26,7 +26,7 @@ export function describe(R: GameDef) {
       const where = m.terrain ? ` in ${terrain(m.terrain)}` : m.island ? ` on an island of ${m.island} cells or fewer` : '';
       const icons = (m.icons as string[] | undefined)?.map((i) => ICON[i] ?? i).join(' ') ?? '';
       switch (m.mod) {
-        case 'onlyProduce': out.push('May only produce. Still counts 1 in battle'); break;
+        case 'onlyProduce': out.push('May only produce or supply. Still counts 1 in battle'); break;
         case 'production': out.push(`${icons ? `${icons} ${sign(m.add)}` : `Produce ${sign(m.add)}`}${where}${m.enables ? ', even where the land gives nothing' : ''}`); break;
         case 'move': out.push(`${sign(m.add)} 💨`); break;
         case 'ignoreSkull': out.push('Ignores 💀 effects'); break;
@@ -73,13 +73,13 @@ export function describe(R: GameDef) {
       case 'toEurope': return `⛵ to Europe${skull}`;
       case 'damage': return `${n.amount} damage${skull}`;
       case 'hostilityNearest': return `${sign(n.add)} 💢`; // the nearest 🛖's, as the rulebook says
-      case 'discardCards': return `discard ${n.amount} {cards}`;
+      case 'discardCards': return `discard ${n.amount} {cards}${skull}`;
       case 'loseTopAgent': return `remove your top {cards}${skull}`;
       case 'discardHand': return `discard your hand${skull}`;
       case 'pierLeftmost': return 'the pier’s leftmost agent to your discard';
       case 'drawPoi': return `1 more {${deck}}`;
       case 'guide': return `play 1 of the top ${n.look} {${deck}}, discard the other`;
-      case 'revealAdjacent': return 'reveal every fragment around';
+      case 'revealAdjacent': return 'reveal every tile around';
       case 'freeBasicBuilding': return 'a free basic {building}';
       case 'toColonyWater': return '⛵ next to your {colony}';
       case 'dropHold': return 'lose the cargo';
@@ -163,15 +163,15 @@ export function describe(R: GameDef) {
   function tactic(t: GameDef['tactics'][string]): string {
     const e = t.effect as Any;
     switch (e.t) {
-      case 'perCubes': return `Attack: ${sign(e.add)} 🗡️ for every ${e.per} 🟥 at the {colony}.`;
-      case 'perOcean': return `Attack: ${sign(e.add)} 🗡️ for every ${e.per} {ocean} around the {colony}.`;
-      case 'noTerrain': return 'Defence: no terrain bonus.';
-      case 'cubes': return `+${e.add} 🟥 before they are dealt.`;
-      case 'successFrom': return `Success: ${e.faces.length === 1 ? 'only ' : ''}🎲 ${list(e.faces.map(String))}.`;
-      case 'noBuildings': return 'Defence: no <i>stockade</i> or <i>fort</i>.';
-      case 'militiaPerCross': return `Loyalist: ${e.value} militia for each ✝️.`;
-      case 'minSuccesses': return `A {colony} falls only to ${e.value}+ successes.`;
-      case 'none': return 'No effect.';
+      case 'perCubes': return `Attack: ${sign(e.add)} 🗡️ for every ${e.per} 🟥 at the {colony}`;
+      case 'perOcean': return `Attack: ${sign(e.add)} 🗡️ for every ${e.per} {ocean} around the {colony}`;
+      case 'noTerrain': return 'Defence: no terrain bonus';
+      case 'cubes': return `+${e.add} 🟥 before they are dealt`;
+      case 'successFrom': return `Success: ${e.faces.length === 1 ? 'only ' : ''}🎲 ${list(e.faces.map(String))}`;
+      case 'noBuildings': return 'Defence: no <i>stockade</i> or <i>fort</i>';
+      case 'militiaPerCross': return `Loyalist: ${e.value} militia for each ✝️`;
+      case 'minSuccesses': return `A {colony} falls only to ${e.value}+ successes`;
+      case 'none': return 'No effect';
       default: return String(e.t);
     }
   }

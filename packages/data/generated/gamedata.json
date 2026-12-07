@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "sourceHash": "6a5a647be3fa5949",
+ "sourceHash": "1ef17842346da05c",
  "resources": {
   "food": {
    "id": "food",
@@ -2316,7 +2316,8 @@
        "ru": "Бежать",
        "do": [
         {
-         "n": "discardHand",
+         "n": "discardCards",
+         "amount": 2,
          "skull": true
         }
        ]
@@ -2541,7 +2542,7 @@
     {
      "n": "gain",
      "wh": {
-      "food": 4
+      "food": 5
      }
     }
    ]
@@ -2556,7 +2557,7 @@
      "n": "gain",
      "wh": {
       "crops": 2,
-      "goods": 2
+      "goods": 1
      }
     }
    ]
@@ -2678,6 +2679,10 @@
         {
          "n": "gain",
          "crosses": 3
+        },
+        {
+         "n": "hostilityNearest",
+         "add": -1
         },
         {
          "n": "endMove"
@@ -2806,7 +2811,7 @@
        "do": [
         {
          "n": "hostilityNearest",
-         "add": -1
+         "add": 1
         },
         {
          "n": "drawPoi"
@@ -2972,7 +2977,7 @@
          "n": "roll",
          "table": [
           {
-           "max": 1,
+           "max": 2,
            "do": [
             {
              "n": "loseTopAgent",
@@ -2985,7 +2990,7 @@
            "do": [
             {
              "n": "gain",
-             "gold": 10
+             "gold": 8
             }
            ]
           },
@@ -3052,7 +3057,7 @@
         },
         {
          "n": "gain",
-         "gold": 10
+         "gold": 5
         }
        ]
       },
@@ -3281,7 +3286,7 @@
         {
          "n": "gain",
          "hold": {
-          "timber": 1
+          "timber": 2
          }
         },
         {
@@ -3676,7 +3681,7 @@
         }
        ],
        "cost": {
-        "cards": 2
+        "cards": 1
        }
       },
       {
@@ -3758,6 +3763,10 @@
          }
         },
         {
+         "n": "ref",
+         "add": 2
+        },
+        {
          "n": "endMove"
         }
        ]
@@ -3769,7 +3778,7 @@
        "do": [
         {
          "n": "ref",
-         "add": -1
+         "add": -2
         }
        ]
       }
@@ -4254,10 +4263,7 @@
        "id": "destroy",
        "en": "Destroy",
        "ru": "Уничтожить",
-       "do": [],
-       "cost": {
-        "bells": 1
-       }
+       "do": []
       }
      ]
     }
@@ -7236,6 +7242,10 @@
   "explore": {
    "diagonal": true
   },
+  "markers": {
+   "ruin": 8,
+   "wreck": 8
+  },
   "hold": {
    "size": 4,
    "maxDamage": 4
@@ -7344,9 +7354,8 @@
    "mercenaryGold": 5,
    "militiaCards": 18,
    "mercenaryCards": 18,
-   "diceCap": 10,
+   "diceCap": null,
    "refStrengthIncludesTactic": true,
-   "tokenBonus": 1,
    "baseDefence": 1,
    "loyalistFrom": 3,
    "noLoyalistOnTie": true,

@@ -18,8 +18,6 @@ body { margin: 0; color: var(--ink); font: 400 9.5pt/1.36 var(--serif); hyphens:
 .ic { display: inline-block; width: 1.22em; height: 1.22em; vertical-align: -.27em; color: var(--teal); }
 .ic + .ic { margin-left: .06em; }
 h4 .ic, th .ic { width: 1.1em; height: 1.1em; }
-.ic-die { color: #fffdf6; }
-.ic-die rect { stroke: var(--teal); stroke-width: 1.6; }
 
 /* The cover. */
 .cover { page: cover; position: relative; height: 297mm; overflow: hidden; color: #fff; background: var(--teal) center / cover no-repeat; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 16mm 22mm; break-after: page; }
@@ -93,24 +91,35 @@ h3 + p { break-after: avoid; }
 .entry h4 { margin: 0 0 .4mm; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 1.5mm; font: 700 9.2pt/1.15 var(--sc); }
 .entry h4 small { font: 600 7.8pt/1.2 var(--sans); color: var(--mute); white-space: nowrap; }
 .entry p { margin: 0 0 .5mm; }
-.entry p > span:not(.rv) { display: block; }
-.entry p > span:not(.rv) + span:not(.rv) { margin-top: .4mm; }
+.entry p > span:not(.rv, .nw) { display: block; }
+.entry p > span:not(.rv, .nw) + span:not(.rv, .nw) { margin-top: .4mm; }
 .entry .flav { font: italic 400 8pt/1.25 var(--serif); color: #6d6149; }
 .entry .tale { padding-top: 1mm; border-top: .2mm solid #6d614940; }
 .entry .req { color: var(--mute); font-size: 7.8pt; }
 .entry .ruling { margin: .6mm 0 0; font-size: 7.8pt; line-height: 1.27; color: #4a5654; }
-.opts { list-style: none; padding: 0; margin: .4mm 0 0; }
-.opts li { position: relative; padding-left: 3mm; margin-bottom: .4mm; }
-.opts li::before { content: "▸"; position: absolute; left: 0; color: var(--ochre); }
-.cost { color: var(--mute); }
-.rolls { display: block; }
-.rolls span { display: block; padding-left: .8mm; }
+/* Events, ruins and wrecks, laid out as on their printed cards: steps, options in boxes, each roll on a die badge, the story in italics before what it tells of. */
+.entry .steps { display: flex; flex-direction: column; gap: .5mm; margin: .4mm 0 0; }
+.entry .steps p { position: relative; margin: 0; padding-left: 2.4mm; }
+.entry .steps p::before { content: ""; position: absolute; left: .3mm; top: calc(.6em - .45mm); width: .9mm; height: .9mm; border-radius: 50%; background: var(--deck, var(--teal)); }
+.entry .opts { display: flex; flex-direction: column; gap: .7mm; margin: .7mm 0 0; }
+.entry .opt { padding: .6mm 1.4mm .7mm 1.6mm; border-radius: 1mm; background: color-mix(in oklab, var(--deck, var(--teal)) 8%, var(--paper)); border-left: .7mm solid var(--deck, var(--teal)); }
+.entry .opt > b { font-weight: 700; color: var(--deck, var(--teal)); }
+.entry .say, .entry .lead { font: italic 400 1.02em/1.2 var(--serif); color: #6d6149; }
+.entry .lead { display: block; margin-top: .2mm; }
+.entry .cost { color: var(--mute); }
+.entry .nw { white-space: nowrap; }
+.entry .rolls { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .3mm 1mm; margin: .5mm 0 0; }
+.entry .rolls > span { display: contents; }
+.entry .rolls i, .entry .tale .roll { display: inline-flex; align-items: center; gap: .3mm; margin-top: .1em; font: 700 .85em/1 var(--sans); font-style: normal; background: var(--deck, var(--teal)); color: #fff; border-radius: .6mm; padding: .2mm .6mm .2mm .3mm; white-space: nowrap; }
+.entry .rolls i { justify-self: start; }
+.entry .rolls i .ic, .entry .tale .roll .ic { color: #fff; width: 1.2em; height: 1.2em; vertical-align: 0; }
+.entry .tale { margin-top: .6mm; font: italic 400 8pt/1.25 var(--serif); color: #6d6149; }
+.entry .tale .roll { font-size: .8em; margin-right: .5mm; vertical-align: -.15em; }
 .entry p.stats > span { display: inline; white-space: nowrap; margin: 0 2.5mm 0 0; }
 .face { width: 9mm; height: 9mm; border-radius: 50%; object-fit: cover; object-position: 50% 15%; border: .35mm solid #fff; box-shadow: 0 .3mm .8mm #0004; display: block; }
 .art { width: 13mm; height: 9.5mm; border-radius: 1.2mm; object-fit: cover; display: block; box-shadow: 0 .3mm .8mm #0003; }
 .nation .art { width: 16mm; height: 11mm; }
-.nation .own { display: grid; grid-template-columns: 6.5mm 1fr; gap: 1.6mm; margin-top: .6mm; }
-.nation .own .face { width: 6.5mm; height: 6.5mm; }
+.nation .own { margin-top: .6mm; }
 .emblem { display: inline-grid; place-items: center; width: 5.2mm; height: 5.2mm; border-radius: 50%; background: var(--c); border: .3mm solid #fff; box-shadow: 0 .3mm .8mm #0004; vertical-align: -1.3mm; margin-right: .8mm; }
 .emblem img { width: 3.4mm; height: 3.4mm; }
 .stars { color: var(--ochre); letter-spacing: .2mm; }

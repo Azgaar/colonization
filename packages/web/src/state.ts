@@ -1,10 +1,13 @@
 /* What the interface is doing now, apart from the game itself. */
 
 export type Screen = 'map' | 'colony' | 'europe';
-/** The agent in hand and the one dragged, the place under the pointer, where a list of options is open (`pickAt`), the open screen, the clicked cell (`look`), the cell under the pointer (`hov`), the colony shown in the war (-1: none),
+/** The agent in hand (`slot`: which copy of it was picked, as copies are alike and only that one lifts) and the one dragged, the place under the pointer, where a list of options is open (`pickAt`), the open screen, the clicked cell (`look`), the cell under the pointer (`hov`), the colony shown in the war (-1: none),
  *  the piece picked to move in a move (`actor`: null for the one the engine moves now; the other takes over only when it is moved), the cells of the advisor's suggestions in their order (`advised`: -1 for one with no cell). */
-export const S: { card: string | null; drag: string | null; over: string | null; pickAt: { x: number; y: number; id: string } | null; view: Screen; look: number | null; hov: number | null; war: number; actor: 'ship' | 'infantry' | null; advised: number[] } =
-  { card: null, drag: null, over: null, pickAt: null, view: 'map', look: null, hov: null, war: -1, actor: null, advised: [] };
+export const S: { card: string | null; slot: number | null; drag: string | null; over: string | null; pickAt: { x: number; y: number; id: string } | null; view: Screen; look: number | null; hov: number | null; war: number; actor: 'ship' | 'infantry' | null; advised: number[] } =
+  { card: null, slot: null, drag: null, over: null, pickAt: null, view: 'map', look: null, hov: null, war: -1, actor: null, advised: [] };
+
+/** Where in the hand the picked agent is: the copy that was picked while it is still there, else the first copy; -1 for none. */
+export const pickedAt = (hand: readonly string[]) => (S.card === null ? -1 : S.slot !== null && hand[S.slot] === S.card ? S.slot : hand.indexOf(S.card));
 
 /** Pages of the title screen; `null` while playing. */
 export type TitlePage = 'main' | 'new' | 'load' | 'options' | 'about' | 'bench';

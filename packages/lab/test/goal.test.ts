@@ -66,7 +66,7 @@ describe('war planning', () => {
     expect(holdChance(0)).toBe(1);
     expect(holdChance(-3)).toBe(1);
     expect(holdChance(3)).toBeCloseTo((2 / 3) ** 3);
-    expect(holdChance(30)).toBeCloseTo((2 / 3) ** 10);
+    expect(holdChance(30)).toBeCloseTo((2 / 3) ** 30); // every die is rolled (DD-231)
     expect(holdChance(2, 2, 2)).toBeCloseTo(1 - 1 / 9);
   });
   it('concentrates on what can be held instead of spreading thin', () => {

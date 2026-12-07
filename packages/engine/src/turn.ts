@@ -170,6 +170,8 @@ export function actionsFor(s: State, p: number, card: string): { action: string;
   const taught = schools.flatMap((b) => schoolProfessions(s, b).filter((x) => x !== a.base).flatMap((target) => from(target).map((f) => ({ building: b, target, from: f }))));
   add('teach', !pl.buildings.some((b) => building(s, b).work?.kind === 'teach') ? 'needs a school' : !schools.length ? 'not enough education for the university'
     : taught.length ? null : 'no profession left to learn', taught);
+  // Supply swaps a weak card, so criminals and slaves may take it too (DD-223).
+  add('supply', noColony ?? (pl.wh.food < 1 ? 'needs 1 food' : pl.deck.length + pl.discard.length ? null : 'no card to draw'));
   if (cardHas(s, card, 'onlyProduce')) return out;
 
   add('moveShip', canMove(s, p, 'ship'));
@@ -208,7 +210,6 @@ export function actionsFor(s: State, p: number, card: string): { action: string;
     add('recruit', s.agentDeck.length + s.agentDiscard.length ? (pl.crosses >= min ? null : `needs ${min} crosses`) : 'the deck is empty',
       Array.from({ length: Math.max(0, most - min + 1) }, (_, i) => ({ n: min + i })));
   }
-  add('supply', noColony ?? (pl.wh.food < 1 ? 'needs 1 food' : pl.deck.length + pl.discard.length ? null : 'no card to draw'));
 
   const near = nearSettlements(s, p);
   const natives = (f: (x: (typeof near)[number]) => boolean) => near.filter(f).map((x) => ({ settlement: x.n }));
@@ -323,8 +324,8 @@ const actions: Record<string, (s: State, p: number, c: any) => void> = {
     const hits = set.natives.giftByPrice ? 0 : dice(s, set.natives.giftDice).filter((d) => set.combat.successFaces.includes(d)).length;
     setHostility(s, x.tribe, s.hostility[x.tribe] - (set.natives.giftByPrice ? s.price[r] : set.natives.giftBase) - hits);
     log(s, { e: 'gift', p, settlement: x.n, hits });
-    // A gift that calms the tribe fully allies this settlement with the giver (natives.giftAllies).
-    if (set.natives.giftAllies && x.ally === null && s.hostility[x.tribe] === 0 && tokensLeft(s, p) > 0) { x.ally = p; log(s, { e: 'alliance', p, settlement: x.n }); }
+    // A gift that calms the tribe fully, as the giver sees it (Pocahontas), allies this settlement with the giver (natives.giftAllies).
+    if (set.natives.giftAllies && x.ally === null && combinedHostility(s, p, x.tribe) === 0 && tokensLeft(s, p) > 0) { x.ally = p; log(s, { e: 'alliance', p, settlement: x.n }); }
   },
   preach(s, p, c) {
     const x = s.settlements[c.settlement - 1];

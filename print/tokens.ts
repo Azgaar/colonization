@@ -4,7 +4,7 @@
  * gold, bell and cross coins. Flat discs in the cards' style: a colour field, a cream keyline, the game's own drawings and icons.
  */
 import type { Component, Piece } from "./layout.ts";
-import { esc, L, type Lang, R, S } from "./model.ts";
+import { COINS, esc, L, type Lang, R, S } from "./model.ts";
 
 const STOCK = {
   en: "Board or 2 mm greyboard laminated both sides; die-cut round",
@@ -30,15 +30,24 @@ function ships(l: Lang) {
   );
 }
 
+/** A settlement's number as pips round the rim, centred on the top, like the 3D tipis' (in a 40-unit box: 19 mm → 1.8 mm pips). */
+const pips = (n: number) =>
+  `<svg class="pips" viewBox="0 0 40 40">${Array.from({ length: n }, (_, i) => {
+    const a = ((-90 + (i - (n - 1) / 2) * 32) * Math.PI) / 180;
+    return `<circle cx="${(20 + 13.5 * Math.cos(a)).toFixed(2)}" cy="${(20 + 13.5 * Math.sin(a)).toFixed(2)}" r="1.9"/>`;
+  }).join("")}</svg>`;
+
 /** Colony and settlement markers: all fit a map cell. */
 function markers(l: Lang) {
   const colonies = nations.flatMap(n =>
     Array.from({ length: S.colony.max }, (_, i) => ({ id: `colony-${n.id}-${i + 1}`, front: disc(n.color, sprite(`ART.colony('${n.id}','${n.color}')`)), back: disc(n.color, emblem(n.id), "flip") }))
   );
+  // two of each number: one on the map, its twin on the settlement's tribe card
   const settlements = Array.from({ length: S.natives.maxSettlements }, (_, i) => ({
     id: `settlement-${i + 1}`,
-    front: disc("#8a4b22", `<b class="num">${i + 1}</b>`),
-    back: disc("#8a4b22", `${ic("natives")}`, "flip")
+    copies: 2,
+    front: disc("#8a4b22", `${ic("natives")}${pips(i + 1)}`, "settle"),
+    back: disc("#8a4b22", `${ic("natives")}${pips(i + 1)}`, "settle flip")
   }));
   return round("17-markers", { en: "Colony and settlement markers", ru: "Маркеры колоний и поселений" }, 19, [...colonies, ...settlements]);
 }
@@ -82,24 +91,8 @@ function coins(l: Lang): Component[] {
       mm,
       list.map(([k, n]) => ({ id: `${k}-${v}`, copies: n, ...coin(k, v, mm) }))
     );
-  return [
-    set("20-coins-1", 20, 1, [
-      ["gold", 28],
-      ["bells", 28],
-      ["crosses", 20]
-    ]),
-    set("20-coins-3", 22, 3, [
-      ["gold", 12],
-      ["bells", 12],
-      ["crosses", 10]
-    ]),
-    set("21-coins-5", 24, 5, [
-      ["gold", 20],
-      ["bells", 20],
-      ["crosses", 8]
-    ]),
-    set("22-coins-10", 28, 10, [["gold", 8]])
-  ];
+  const of = (v: number) => (Object.keys(COINS) as (keyof typeof COIN)[]).flatMap(k => (COINS[k][v] ? [[k, COINS[k][v]] as [keyof typeof COIN, number]] : []));
+  return [set("20-coins-1", 20, 1, of(1)), set("20-coins-3", 22, 3, of(3)), set("21-coins-5", 24, 5, of(5)), set("22-coins-10", 28, 10, of(10))];
 }
 
 export const tokens = (l: Lang): Component[] => [ships(l), markers(l), nationTokens(l), ...big(l), ...coins(l)];

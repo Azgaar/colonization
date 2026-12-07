@@ -71,7 +71,7 @@ export type Node =
   | { n: 'pierLeftmost' }
   | { n: 'drawPoi' } | { n: 'guide'; look: number }
   | { n: 'revealAdjacent' }
-  | { n: 'discardCards'; amount: number }
+  | { n: 'discardCards'; amount: number; skull?: boolean }
   | { n: 'freeBasicBuilding' }
   | { n: 'ref'; add?: number; perPlayer?: number; perBells?: number }
   // Fathers
@@ -181,6 +181,8 @@ export interface Settings {
   move: { points: number; explore: number; cargo: number };
   cargo: { costPer: 'operation' | 'unit' };
   explore: { diagonal: boolean };
+  /** Ruin and wreck markers in the box, of each kind. A revealed ruin or wreck with no marker left is not placed (the component limit). */
+  markers: { ruin: number; wreck: number };
   hold: { size: number; maxDamage: number };
   damage: { sendsToEurope: boolean;
     /** A damaged ship that takes refuge by its owner's shipyard is fully repaired there at once. Off: it arrives damaged. */
@@ -252,8 +254,9 @@ export interface Settings {
     allyCubes: number; mercenaryGold: number;
     /** Militia and Mercenary cards in the box (DD-123): when a pile runs out, nobody can buy more. */
     militiaCards: number; mercenaryCards: number;
-    diceCap: number; refStrengthIncludesTactic: boolean;
-    tokenBonus: number; baseDefence: number;
+    /** Most dice a siege rolls; null for one die per point, however many (DD-231). */
+    diceCap: number | null; refStrengthIncludesTactic: boolean;
+    baseDefence: number;
     /** Fewest players with a loyalist in the war (W-2). Solo never has one. */
     loyalistFrom: number;
     /** On: when the players with the fewest 🔔 also tie on ✝️ and 🟡, nobody sides with the King. Off: the one who plays last in the round does. */

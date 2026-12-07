@@ -1,16 +1,20 @@
 /** A print page: the shared head (fonts, design system, icons, the paper grain, the game's sprites) and the scripts that finish it in Chrome. */
 import { ICONS, shape } from "../packages/web/src/icons.ts";
-import { ROOT } from "./model.ts";
+import { ROOT, S } from "./model.ts";
 
 /** The thin cream outline round a bare pictogram on the map, as the game's overview draws a bonus resource (24-unit icon box):
  *  the shape blurred and cut sharp again a little way out, so the outline is round at every point and corner. */
 const HALO =
   '<filter id="halo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation=".7"/><feComponentTransfer result="d"><feFuncA type="linear" slope="60" intercept="-1.36"/></feComponentTransfer><feFlood flood-color="#f7f1e1" flood-opacity=".9"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
 
+/** A settlement by its number, as the events call it: the tipi, wider and with no door, its number large in white inside (i-natives1…). */
+const numbered = (n: number) =>
+  `<symbol id="i-natives${n}" viewBox="0 0 24 24" overflow="visible"><path d="M12 2 .5 23h23Z" fill="currentColor"/><path d="M8.800 .2 12 2.600l3.200-2.400" stroke="currentColor" stroke-width="1.600" fill="none" stroke-linecap="round"/><text x="12" y="19.8" text-anchor="middle" fill="#fff" style="font: 900 15px var(--sans)">${n}</text></symbol>`;
+
 const icons = () =>
   `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.keys(ICONS)
     .map(k => `<symbol id="i-${k}" viewBox="0 0 24 24" overflow="visible">${shape(k)}</symbol>`)
-    .join("")}${HALO}</defs></svg>`;
+    .join("")}${Array.from({ length: S.natives.maxSettlements }, (_, i) => numbered(i + 1)).join("")}${HALO}</defs></svg>`;
 
 /** Runs in the page: the paper grain (one seeded noise picture for every piece), the components' own scripts, then text fitting. */
 const FINISH = `

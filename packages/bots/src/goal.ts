@@ -117,14 +117,8 @@ function shipGoals(x: Situation, start: number, paths: Paths): Goal[] {
     const t = adjacentWater(z.cell), v = nativeValue(x, z.n);
     if (t && v > 0.3) out.push({ name: 'natives', value: v, dist: t.dist, extra: 1, to: t.to });
   }
-  if (x.left <= 2 && x.colonies && !guarding(x, start)) for (const c of s.colonies) if (c.owner === me) {
-    const t = adjacentWater(c.cell);
-    if (t) out.push({ name: 'guard', value: x.strength, dist: t.dist, extra: 0, to: t.to });
-  }
   return out.filter((g) => g.dist < Infinity);
 }
-
-const guarding = (x: Situation, cell: number) => x.s.colonies.some((c) => c.owner === x.me && map.distance(x.s, c.cell, cell) <= 1);
 
 /** Whether infantry on land can walk to a place worth founding on. */
 function landReach(x: Situation): boolean {
@@ -143,7 +137,6 @@ function landGoals(x: Situation, start: number, paths: Paths): Goal[] {
     for (const c of s.map.neighbours[z.cell]) if (v > 0.3 && paths.dist[c] < Infinity) out.push({ name: 'natives', value: v, dist: paths.dist[c], extra: 1, to: c });
   }
   if (!x.last) for (let c = 0; c < s.map.zone.length; c++) if (paths.dist[c] < 8 && map.explorable(s, c).length) out.push({ name: 'explore', value: w.explore * (x.sites.length ? 0.6 : 2), dist: paths.dist[c] + 1, extra: 0, to: c, then: 'explore' });
-  if (!guarding(x, start)) for (const c of s.colonies) if (c.owner === me && x.left <= 2) for (const n of [c.cell, ...s.map.neighbours[c.cell]]) if (paths.dist[n] < Infinity) out.push({ name: 'guard', value: x.strength, dist: paths.dist[n], extra: 0, to: n });
   // Back aboard, when there is more to settle and nowhere to walk.
   if (x.canFound && x.left > 2 && !x.sites.some((c) => paths.dist[c] < Infinity) && util.holdFree(s, me) > 0)
     for (const c of s.map.neighbours[pl.ship]) if (paths.dist[c] < Infinity) out.push({ name: 'board', value: 2.5, dist: paths.dist[c] + 1, extra: 2, to: c, then: 'embark' });
@@ -167,7 +160,8 @@ function giftValue(x: Situation, n: number, r?: Resource): number {
   const z = x.s.settlements[n - 1], wh = x.s.players[x.me].wh;
   if (!r) return Math.max(-9, ...(x.s.def.settings.natives.giftResource === 'any' ? RESOURCES.filter((k) => wh[k] > 0) : ['goods' as Resource]).map((k) => giftValue(x, n, k)));
   // With natives.giftAllies a gift that brings the hostility to 0 makes the alliance itself.
-  const h = x.s.hostility[z.tribe], allies = x.s.def.settings.natives.giftAllies && x.s.def.settings.natives.giftByPrice && x.s.price[r] >= h;
+  // Pocahontas: the alliance comes when the hostility as we see it reaches 0.
+  const h = x.s.hostility[z.tribe], allies = x.s.def.settings.natives.giftAllies && x.s.def.settings.natives.giftByPrice && x.s.price[r] >= util.combinedHostility(x.s, x.me, z.tribe);
   return (z.ally === null ? (allies ? allyValue(x) : h >= 2 ? 0.5 * allyValue(x) : 0) : 0) + giftGain(x, z.tribe, r) - x.res[r] - (x.last ? 0.6 : 0.1);
 }
 /** Raids a preaching may bring: hostility rises by 1, unless John Eliot keeps it calm. */
@@ -177,7 +171,7 @@ const preachValue = (x: Situation, cost: number) => x.w.native * 1.2 + (x.last ?
 /** Bells a won attack is expected to bring, with the chance `p` of winning it and the strength gap. */
 function victoryBells(s: State, p: number, gap: number): number {
   const set = s.def.settings.combat;
-  return set.victoryBells * (set.victoryBellsPerHit ? Math.max(0, gap) * set.successFaces.length / 6 : p);
+  return set.victoryBells * (set.victoryBellsPerHit ? Math.max(0, Math.min(gap, set.diceCap ?? gap)) * set.successFaces.length / 6 : p);
 }
 function conquestValue(x: Situation, n: number, strength: number): number {
   const { s, w } = x, z = s.settlements[n - 1], t = s.def.tribes[z.tribe];
@@ -368,7 +362,6 @@ function scoreMove(x: Situation, intent: Intent): Considered[] {
       put((c) => c.c === 'step' && c.cell === step, score, g.name);
     }
   }
-  if (x.left <= 2 && m.points < s.def.settings.move.points && guarding(x, start)) put((c) => c.c === 'end', x.strength, 'guard');
   // Unload timber and food picked up at sea when passing home.
   const useful = (['timber', 'food'] as const).reduce((n, r) => n + pl.hold[r] * Math.max(0, x.res[r] - s.price[r] * x.gold * x.w.trade * 0.8), 0);
   if (useful > 0) put((c) => c.c === 'cargo', 0.2 + useful, 'unload');

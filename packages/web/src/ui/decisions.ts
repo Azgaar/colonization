@@ -170,7 +170,7 @@ function cards(x: NonNullable<typeof D.war>['sieges'][number]) {
 /** How the war's dice work, said where the cards are placed: one die for each point the attack has over the defence, and the faces that take a colony. */
 function diceRule() {
   const f = warFaces(), faces = f.length > 1 ? `${f.slice(0, -1).join(', ')}${t('input.or')}${f[f.length - 1]}` : String(f[0] ?? '');
-  return `<p class="mfhint">${t('war.dice_rule', { power: icon('power', 14), cap: D.settings.war.diceCap ?? 10, faces })}</p>`;
+  return `<p class="mfhint">${t('war.dice_rule', { power: icon('power', 14), faces })}</p>`;
 }
 /** War cards, which no agent can be swapped for. */
 const WAR = ['brave', 'militia', 'mercenary'];

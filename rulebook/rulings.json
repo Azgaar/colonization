@@ -28,8 +28,8 @@
     "ru": "Это не выбор: корабль с грузом теряет весь груз; корабль с пустым трюмом получает 1 повреждение и уходит в Европу или, если у вас есть «Верфь», к вашей колонии. Корабли в открытом море считаются вне Европы; пешка на борту — не груз. Игрок без колоний считается игроком с наименьшим их числом."
   },
   "event.pontiacs_rebellion": {
-    "en": "Settlements raid in number order, and several may raid the same colony. Hostility is counted as the colony’s owner sees it, so Pocahontas helps. A fort stops these raids on all your colonies; with a stockade you discard resources only, never a building. Discarding resources needs 2 of them in the warehouse; otherwise you lose a building that none of your other buildings needs (with a stockade, all your resources instead).",
-    "ru": "Поселения совершают набеги по порядку номеров, и несколько могут напасть на одну колонию. Враждебность считается для владельца колонии, так что Покахонтас помогает. «Форт» защищает от этих набегов все ваши колонии; с «Частоколом» вы сбрасываете только ресурсы, никогда не постройку. Сбросить ресурсы можно, только если на складе их не меньше двух; иначе вы теряете постройку, которую не требует ни одна другая ваша постройка (с «Частоколом» — вместо этого все ресурсы)."
+    "en": "Settlements raid in number order, and several may raid the same colony. Hostility is counted as the colony’s owner sees it, so Pocahontas helps. A fort stops these raids on all your colonies; with a stockade you discard resources only, never a building. Discarding resources needs 2 of them in the warehouse; otherwise you lose a building of your choice (with a stockade, all your resources instead).",
+    "ru": "Поселения совершают набеги по порядку номеров, и несколько могут напасть на одну колонию. Враждебность считается для владельца колонии, так что Покахонтас помогает. «Форт» защищает от этих набегов все ваши колонии; с «Частоколом» вы сбрасываете только ресурсы, никогда не постройку. Сбросить ресурсы можно, только если на складе их не меньше двух; иначе вы теряете постройку на свой выбор (с «Частоколом» — вместо этого все ресурсы)."
   },
   "event.broken_treaties": {
     "en": "Alliances end, but hostility stays as it is. The raids then follow as in Pontiac’s Rebellion.",
@@ -120,7 +120,7 @@
     "ru": "Действует только на королевскую армию: её кубики осады успешны лишь на 6, а 5 — промах. Патриоты, атакующие колонию лоялиста, бросают как обычно: успех на 5 и 6."
   },
   "father.christopher_columbus": {
-    "en": "Every fragment with land on it that you reveal, by exploring or by a card, puts the crop into your ship’s hold, whichever token revealed it. If the hold is full, the crop is lost.",
+    "en": "Every tile with land on it that you reveal, by exploring or by a card, puts the crop into your ship’s hold, whichever token revealed it. If the hold is full, the crop is lost.",
     "ru": "Каждый открытый вами фрагмент с сушей — исследованием или картой — кладёт сырьё в трюм вашего корабля, какая бы фишка его ни открыла. Если трюм полон, сырьё пропадает."
   },
   "father.jakob_fugger": {
@@ -136,8 +136,8 @@
     "ru": "Только когда ваша атака забирает последнего жителя поселения; поселение, опустевшее от проповедей, ничего не даёт. Обычная добыча племени тоже ваша."
   },
   "father.bartolome_de_las_casas": {
-    "en": "For the rest of the game you cannot attack settlements, by any means. Preaching still needs your token next to the settlement and a Convert left in the pile, and still raises hostility unless you also have John Eliot.",
-    "ru": "До конца игры вы не можете атаковать поселения никаким способом. Для проповеди по-прежнему нужна ваша фишка рядом с поселением и неофит в стопке, и она по-прежнему повышает враждебность, если у вас нет Джона Элиота."
+    "en": "For the rest of the game you cannot attack settlements, by any means: not with your pawn, your ship or a bombardment. Gifts, preaching and alliances work as usual.",
+    "ru": "До конца игры вы не можете атаковать поселения никаким способом: ни пешкой, ни кораблём, ни обстрелом. Дары, проповедь и союзы действуют как обычно."
   },
   "father.hernan_cortes": {
     "en": "Once per battle, only when you attack a settlement, with either token or by bombardment; never in defence. On top of the conquistador’s own bonus.",
@@ -148,7 +148,7 @@
     "ru": "Один раз, когда вы его получаете: только общие рабы, из колоды агентов или общего сброса, в ваш сброс. Вы получаете столько, сколько их там есть, но не больше двух."
   },
   "father.francisco_de_orellana": {
-    "en": "Every fragment you reveal, ocean-only ones too, by exploring or by a card.",
+    "en": "Every tile you reveal, ocean-only ones too, by exploring or by a card.",
     "ru": "За каждый открытый вами фрагмент, даже целиком морской, — исследованием или картой."
   },
   "father.francis_drake": {
@@ -164,8 +164,8 @@
     "ru": "Один раз, когда вы его получаете: общий капитан из колоды агентов или общего сброса, в ваш сброс. Если его там нет, вы ничего не получаете."
   },
   "father.samuel_de_champlain": {
-    "en": "Once, when you take him: if you have room for another colony, found one free on any legal revealed cell; your pawn need not be there. You may decline.",
-    "ru": "Один раз, когда вы его получаете: если вам можно основать ещё колонию, основайте её бесплатно на любой допустимой открытой клетке; пешке не нужно там стоять. Можно отказаться."
+    "en": "Once, when you take him: if you have room for another colony, found one free on any legal revealed cell, a ruin too: take its marker away, with no ruin card. Your pawn need not be there. You may decline.",
+    "ru": "Один раз, когда вы его получаете: если вам можно основать ещё колонию, основайте её бесплатно на любой допустимой открытой клетке, даже на руинах: уберите их маркер, карту руин не берите. Пешке не нужно там стоять. Можно отказаться."
   },
   "father.john_smith": {
     "en": "Once, when you take him. Only settlements on revealed cells with no ally; Pocahontas lowers the hostility that counts. The alliances then work and end as usual, at hostility <rv p=\"settings.natives.allianceBreak\"></rv>.",
@@ -192,16 +192,16 @@
     "ru": "Один раз, когда вы его получаете: вы сами решаете сколько, не больше пяти и не больше, чем у вас есть."
   },
   "father.pocahontas": {
-    "en": "Every check of a tribe’s hostility for you uses one less: preaching, alliances and their ending, activations and raids. The tribe’s marker does not move, and the war counts hostile settlements as usual.",
-    "ru": "Каждая проверка враждебности племени для вас считает на единицу меньше: проповедь, союзы и их распад, активации и набеги. Маркер племени не двигается, а на войне враждебные поселения считаются как обычно."
+    "en": "Every check of a tribe’s hostility for you uses one less: preaching, alliances (a gift that leaves the hostility at 1 already makes one) and their ending, activations and raids. The tribe’s red cubes stay as they are, and the war counts hostile settlements as usual.",
+    "ru": "Каждая проверка враждебности племени для вас считает на единицу меньше: проповедь, союзы (дар, после которого враждебность 1, уже заключает союз) и их распад, активации и набеги. Красные кубики племени не меняются, а на войне враждебные поселения считаются как обычно."
   },
   "father.roger_williams": {
     "en": "Only when recruiting: after keeping one of the agents you look at, you may keep a second.",
     "ru": "Только при вербовке: оставив одного из просмотренных агентов, можете оставить и второго."
   },
   "father.john_eliot": {
-    "en": "Preaching never raises hostility. With Las Casas, preaching is free.",
-    "ru": "Проповедь никогда не повышает враждебность. Вместе с Лас Касасом проповедь бесплатна."
+    "en": "Preaching costs 2 ✝️ less, never below 0, and never raises hostility.",
+    "ru": "Проповедь стоит на 2 ✝️ меньше, но не меньше 0, и никогда не повышает враждебность."
   },
   "father.michiel_de_ruyter": {
     "en": "Any agent with 🗡️ may bombard from your undamaged ship, counting its better 🗡️. A pawn still needs a cannoneer to bombard a ship.",
@@ -252,12 +252,12 @@
     "ru": "Только если вы стали лоялистом: когда все спасовали при расстановке карт, выберите одну колонию патриота. Можно отказаться."
   },
   "agent.criminal": {
-    "en": "Works a cell or the docks, but no other building; a school can retrain it. Can join a battle for 1, or be discarded to pay a card’s cost.",
-    "ru": "Работает на клетке или в доках, но ни в одной другой постройке; школа может его переобучить. Может участвовать в бою за 1 или быть сброшен в уплату за карту."
+    "en": "Works a cell or the docks, but no other building, or takes Supply; a school can retrain it.",
+    "ru": "Работает на клетке или в доках, но ни в одной другой постройке, или берёт Снабжение; школа может его переобучить."
   },
   "agent.slave": {
-    "en": "Adds +1 to any production, but works only cells and the docks; a school can retrain it. Joins a battle for 1.",
-    "ru": "Добавляет +1 к любой добыче, но работает только на клетках и в доках; школа может его переобучить. В бою даёт 1."
+    "en": "Adds +1 to any production, but works only cells and the docks, or takes Supply; a school can retrain it.",
+    "ru": "Добавляет +1 к любой добыче, но работает только на клетках и в доках или берёт Снабжение; школа может его переобучить."
   },
   "agent.fisherman": {
     "en": "Any production that gives food: the sea, a food bonus, or the docks.",
@@ -276,8 +276,8 @@
     "ru": "Продажа в Европе или через таможню; не контрабандистам и не на событиях."
   },
   "agent.smuggler": {
-    "en": "Its own action, from anywhere, if you have a colony; no ship is needed. The price is never below 0.",
-    "ru": "Отдельное действие, откуда угодно, если у вас есть колония; корабль не нужен. Цена не бывает ниже 0."
+    "en": "Its own action, from anywhere, if you have a colony; no ship is needed. The price is never below 0, and the demand track does not move.",
+    "ru": "Отдельное действие, откуда угодно, если у вас есть колония; корабль не нужен. Цена не бывает ниже 0, а шкала спроса не двигается."
   },
   "agent.cannoneer": {
     "en": "Bombards from your ship at the land, or from your pawn at a ship next to it. It has no pawn 🗡️, so it cannot lead an ordinary attack on land.",
@@ -294,10 +294,6 @@
   "agent.conquistador": {
     "en": "The first +2 counts in every battle of the pawn, the war included. The second +2, against natives, counts only when attacking a settlement; never in the war.",
     "ru": "Первые +2 действуют в любом бою пешки, и на войне тоже. Вторые +2, против индейцев, — только при атаке поселения; на войне — никогда."
-  },
-  "agent.planter": {
-    "en": "An island is a group of at most 3 revealed land cells, touching diagonally too. There it grows crops on any terrain.",
-    "ru": "Остров — это группа не больше чем из 3 открытых клеток суши, соприкасающихся и по диагонали. Там он выращивает сырьё на любой местности."
   },
   "agent.cossack": {
     "en": "Fur 🌿 on tundra too, where nothing else grows.",
@@ -412,11 +408,11 @@
     "ru": "Пойти по следам: скаут, разыгранный для этого движения, или скаут, сброшенный с руки."
   },
   "ruin.trail_marker": {
-    "en": "Only the closed fragments next to this one, diagonals included, at most eight; no move points are spent.",
+    "en": "Only the closed tiles next to this one, diagonals included, at most eight; no move points are spent.",
     "ru": "Только закрытые фрагменты, соседние с этим, в том числе по диагонали, — не больше восьми; очки движения не тратятся."
   },
   "wreck.sea_charts": {
-    "en": "Only the closed fragments next to this one, diagonals included, at most eight; no move points are spent.",
+    "en": "Only the closed tiles next to this one, diagonals included, at most eight; no move points are spent.",
     "ru": "Только закрытые фрагменты, соседние с этим, в том числе по диагонали, — не больше восьми; очки движения не тратятся."
   },
   "wreck.drifting_frigate": {
@@ -440,7 +436,7 @@
     "ru": "Раб берётся из колоды агентов или общего сброса; если их не осталось, вы его не получаете."
   },
   "father.pedro_cabral": {
-    "en": "Everything that asks whether your ship is in Europe answers yes: trade, hire and repair; your pawn in Europe boards it; events that hit ships away from Europe pass it by; and it cannot be attacked. It still moves and explores on the map as usual.",
-    "ru": "Всё, что спрашивает, в Европе ли ваш корабль, получает ответ «да»: торговля, наём и ремонт; ваша пешка из Европы садится на него; события против кораблей вне Европы его не касаются; и его нельзя атаковать. По карте он ходит и исследует как обычно."
+    "en": "Everything that asks whether your ship is in Europe answers yes: trade, hire and repair; events that hit ships away from Europe pass it by; and it cannot be attacked. It still moves and explores on the map as usual.",
+    "ru": "Всё, что спрашивает, в Европе ли ваш корабль, получает ответ «да»: торговля, наём и ремонт; события против кораблей вне Европы его не касаются; и его нельзя атаковать. По карте он ходит и исследует как обычно."
   }
 }

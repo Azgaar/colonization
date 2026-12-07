@@ -22,7 +22,7 @@ export const ACTION = {
   explore: ["Explore", "Исследование"],
   found: ["Found a colony", "Основание колонии"],
   produce: ["Produce", "Производство"],
-  produceOnly: ["Produce only", "Только производство"],
+  produceOnly: ["Produce and supply only", "Только производство и снабжение"],
   build: ["Build", "Строительство"],
   supply: ["Supply", "Снабжение"],
   retrain: ["Retrain", "Переобучение"],
@@ -50,7 +50,6 @@ type Mod = GameDef["agents"][string]["mods"][number];
 export function agentLines(mods: Mod[], l: Lang): string[] | null {
   const lines = new Map<keyof typeof ACTION, string[]>();
   const put = (k: keyof typeof ACTION, part?: string) => lines.set(k, [...(lines.get(k) ?? []), ...(part ? [part] : [])]);
-  const produce = mods.some(m => m.mod === "onlyProduce") ? "produceOnly" : "produce";
   const TOKEN = { infantry: "pawn", ship: "ship" } as const;
   const where = (m: { vs?: "native"; terrain?: string }) => (m.vs ? `${L(l, "vs", "против")} {natives}` : `${L(l, "in", "в")} {${m.terrain}}`);
   // combat: the plain bonuses, tokens with the same bonus together ("♟ and ⛵ +3 🗡"); a bonus that needs a foe or a terrain follows its
@@ -72,11 +71,10 @@ export function agentLines(mods: Mod[], l: Lang): string[] | null {
     switch (m.mod) {
       case "production":
         // no icons: any resource it produces
-        put(produce, `${[signed(m.add), ...(m.icons?.length ? m.icons : ["anyResource"]).map(k => `{${k}}`)].join(" ")}${m.terrain ? ` ${where(m)}` : ""}`);
+        put("produce", `${[signed(m.add), ...(m.icons?.length ? m.icons : ["anyResource"]).map(k => `{${k}}`)].join(" ")}${m.terrain ? ` ${where(m)}` : ""}`);
         break;
       case "onlyProduce":
-        put(produce);
-        break;
+        break; // its line goes last, after the talent
       case "move":
         put("move", `${signed(m.add)} {move}`);
         break;
@@ -104,6 +102,7 @@ export function agentLines(mods: Mod[], l: Lang): string[] | null {
         return null;
     }
   }
+  if (mods.some(m => m.mod === "onlyProduce")) put("produceOnly");
   return [...lines].map(([k, parts]) => line(k, l, parts.join(", ")));
 }
 
@@ -185,7 +184,8 @@ export function buildingLines(b: GameDef["buildings"][string], S: GameDef["setti
     case "produce": // an arrow only where something is turned into something else
       return [line("produce", l, `${w.consumes ? `${w.consumes.amount} {${w.consumes.res}} → ` : ""}${w.amount} {${w.icon}}`)];
     case "teach":
-      return [line("retrain", l, `{${b.edu ? "eduBasic" : "eduNone"}} → {${w.maxEdu === 2 ? "eduHigher" : "eduBasic"}}`)];
+      // A school takes any agent: "any", not 👒, which would read as "only the uneducated".
+      return [line("retrain", l, `${b.edu ? "{eduBasic}" : L(l, "any", "любой")} → {${w.maxEdu === 2 ? "eduHigher" : "eduBasic"}}`)];
     case "market": // prices are Europe's unless a card says otherwise
       return [line("trade", l, `${L(l, "any", "любые")} {anyResource}`)];
     case "repair":

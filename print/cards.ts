@@ -8,7 +8,7 @@
 import type { GameDef } from "../packages/data/src/index.ts";
 import type { Component, Piece } from "./layout.ts";
 import { warLine } from "../packages/data/src/cardtext.ts";
-import { type Art, art, cap, CT, esc, icons, img, L, type Lang, name, R, region, S, T, type Body } from "./model.ts";
+import { type Art, art, cap, CT, esc, icons, img, L, type Lang, name, R, region, S, T, type Body, type Option } from "./model.ts";
 
 export const CARD = { w: 59, h: 92, radius: 3 };
 export const MINI = { w: 44, h: 68, radius: 2.5 };
@@ -17,7 +17,7 @@ export const STOCK = {
   en: "250–300 gsm matt card, or 160 gsm paper in sleeves with an old card behind",
   ru: "Матовый картон 250–300 г/м² или бумага 160 г/м² в протекторах с подложкой из старой карты"
 };
-const COLOR = {
+export const COLOR = {
   agent: "#174a47",
   native: "#7a3b1f",
   war: "#7c2419",
@@ -52,20 +52,62 @@ const story = (o: { deck: string; pic: string; title: string; text: string }) =>
 /** Card text: escaped, with the rules' own <i> and <b> kept, and the emoji drawn as icons. */
 const tx = (s: string) => icons(esc(s).replace(/&lt;(\/?)(i|b)&gt;/g, "<$1$2>"));
 const p = (cls: string, html: string) => (html ? `<p class="${cls}">${tx(html)}</p>` : "");
+/** How a card's text is drawn: its words, and an icon by name. The rulebook draws the same layout with its own icons. */
+export interface Ink {
+  tx: (s: string) => string;
+  ic: (k: string) => string;
+}
+const INK: Ink = { tx, ic };
 /** The story under a ruin or wreck: each roll it names ("1–2:") on the same die badge as the rolls above it, kept on one line with its outcome. */
-const rollTale = (s: string) => (s ? `<p class="tale">${tx(s).replace(/(^|\s)(\d(?:–\d)?):\s(.*?)(?=\s\d(?:–\d)?:|$)/g, `$1<span class="nw"><i class="roll">${ic("die")}$2</i> $3</span>`)}</p>` : "");
-const body = (b: Body) =>
-  `${b.steps.length ? `<div class="steps">${b.steps.map(s => `<p>${tx((s))}</p>`).join("")}</div>` : ""}${
+const rollTale = (s: string, k: Ink) => (s ? `<p class="tale">${k.tx(s).replace(/(^|\s)(\d(?:–\d)?):\s(.*?)(?=\s\d(?:–\d)?:|$)/g, `$1<span class="nw"><i class="roll">${k.ic("die")}$2</i> $3</span>`)}</p>` : "");
+/** A ruin's or wreck's story split by roll: the words before the first roll, each roll's own ("1–2" → "the mine was worked out"). */
+function tales(s: string) {
+  const parts = s.split(/(?:^|\s)(\d(?:–\d)?):\s/);
+  const byRoll = new Map<string, string>();
+  for (let i = 1; i < parts.length; i += 2) byRoll.set(parts[i]!, parts[i + 1]!.trim().replace(/\.$/, ""));
+  return { lead: parts[0]!.trim(), byRoll };
+}
+/** A ruin or wreck: each roll says what happened, then its effect; the words before the rolls lead them; a card of one outcome is
+ * drawn as one option, its story before its effect. A story that fits none of these stays at the foot. */
+export function poiBody(b: Body, story: string, k: Ink = INK) {
+  const { lead, byRoll } = tales(story);
+  const rolled = b.options.find(o => o.rolls.length);
+  let left = story;
+  if (rolled && byRoll.size) {
+    rolled.says = byRoll;
+    if (lead) rolled.lead = lead;
+    left = "";
+  }
+  if (!b.options.length && b.steps.length) {
+    b.options.push({ title: "", text: b.steps.join(" ").replace(/\.$/, ""), rolls: [], lead: left || undefined });
+    b.steps = [];
+    left = "";
+  }
+  return `${body(b, undefined, k)}${rollTale(left, k)}`;
+}
+/** What a roll's story says, before its effect. */
+const said = (o: Option, roll: string, k: Ink) => {
+  const t = o.says?.get(roll.replace("-", "–"));
+  return t ? `<em class="say">${k.tx(cap(t))}${/[!?]$/.test(t) ? "" : ":"}</em> ` : "";
+};
+/** An event: its story leads the effect it tells of, the last line before the natives stir. */
+export function eventBody(b: Body, story: string, k: Ink = INK) {
+  let at = b.steps.length - 1;
+  while (at > 0 && /:\s*🛖\s*\d+\.?$/.test(b.steps[at]!)) at--;
+  return story && at >= 0 ? body(b, [at, story], k) : `${body(b, undefined, k)}${story ? `<p class="tale">${k.tx(story)}</p>` : ""}`;
+}
+const body = (b: Body, lead: [number, string] | undefined, { tx, ic }: Ink) =>
+  `${b.steps.length ? `<div class="steps">${b.steps.map((s, i) => `<p>${lead?.[0] === i ? `<em class="say">${tx(lead[1])}</em> ` : ""}${tx(s)}</p>`).join("")}</div>` : ""}${
     b.options.length
       ? `<div class="opts">${b.options
           .map(
             o =>
-              `<div class="opt"><b>${tx((cap(o.title)))}</b>${o.cost ? ` <span class="cost">(${tx((o.cost))})</span>` : ""}${o.text ? `: ${tx((o.text))}` : ""}${
+              `<div class="opt">${o.title ? `<b>${tx(cap(o.title))}</b>` : ""}${o.cost ? ` <span class="cost">(${tx(o.cost)})</span>` : ""}${o.lead && !o.rolls.length ? `<em class="say">${tx(o.lead)}</em> ` : ""}${o.text ? `${o.title ? ": " : ""}${tx(o.text)}` : ""}${o.lead && o.rolls.length ? `<em class="lead">${tx(o.lead)}</em>` : ""}${
                 o.rolls.length
                   ? `<span class="rolls">${o.rolls
                       .map(r => {
                         const m = /^(\d+(?:[–-]\d+)?)\s*:?\s*(.*)$/.exec(r);
-                        return m ? `<span><i>${ic("die")}${m[1]!.replace("-", "–")}</i><span>${tx((m[2]!))}</span></span>` : `<span><i>${ic("die")}</i><span>${tx((r))}</span></span>`;
+                        return m ? `<span><i>${ic("die")}${m[1]!.replace("-", "–")}</i><span>${said(o, m[1]!, { tx, ic })}${tx(m[2]!)}</span></span>` : `<span><i>${ic("die")}</i><span>${tx((r))}</span></span>`;
                       })
                       .join("")}</span>`
                   : ""
@@ -93,8 +135,10 @@ const COMPASS = (() => {
     }).join("") + "Z";
   return `<svg class="lines" viewBox="-100 -100 200 200" style="width:56mm;height:56mm"><g fill="none" stroke="#f8f2e4" stroke-opacity=".3" stroke-width=".7"><circle r="99"/><circle r="94"/><circle r="62" stroke-dasharray="2 2"/>${`<path d="${rays}"/>`}</g><path d="${star}" fill="#f8f2e4" fill-opacity=".14" stroke="#f8f2e4" stroke-opacity=".45" stroke-width=".7" stroke-linejoin="round"/></svg>`;
 })();
-function back(o: { deck: string; title: string; l: Lang; icon: string; cls?: string }) {
-  return `<div class="card back ${o.cls ?? ""}" data-kind="back" style="--deck:${o.deck}"><div class="field"></div><div class="keyline"></div>${COMPASS}<div class="title">${GAME[o.l]}</div><div class="disc">${ic(o.icon)}</div><div class="tab" data-fitw><span>${esc(o.title)}</span></div></div>`;
+/** A back: the deck's colour with the compass, the game's name and the deck's sign; or, given one, the deck's own picture. */
+function back(o: { deck: string; title: string; l: Lang; icon: string; cls?: string; pic?: Art }) {
+  const face = o.pic ? `<div class="pic">${img(o.pic)}</div><div class="keyline"></div>` : `<div class="keyline"></div>${COMPASS}<div class="title">${GAME[o.l]}</div><div class="disc">${ic(o.icon)}</div>`;
+  return `<div class="card back ${o.cls ?? ""}" data-kind="back" style="--deck:${o.deck}"><div class="field"></div>${face}<div class="tab" data-fitw><span>${esc(o.title)}</span></div></div>`;
 }
 
 /* ---- agents ---- */
@@ -105,18 +149,29 @@ const warPower = (a: GameDef["agents"][string]) => {
   for (const m of a.mods) if (m.mod === "combat" && m.vs !== "native" && !m.terrain) by[m.token] += m.add;
   return Math.max(by.infantry, by.ship);
 };
-/** In the middle of the foot: one sword for each point of power in the final war; a bonus per card (the Captain) prints 🗡 × 🂠. */
-const swords = (n: number, perCard = false) =>
-  perCard ? `<div class="swords">${ic("power")}<span class="x">×</span>${ic("card")}</div>` : n ? `<div class="swords">${ic("power").repeat(n)}</div>` : "";
+/** War power on one terrain, where a bonus holds only there (the Highlander in the mountains): the war is fought at the colony's cell. */
+const terrainPower = (a: GameDef["agents"][string]) => {
+  const base = warPower(a), by = new Map<string, number>();
+  for (const m of a.mods) if (m.mod === "combat" && m.terrain && m.vs !== "native") by.set(m.terrain, (by.get(m.terrain) ?? base) + m.add);
+  return [...by].map(([terrain, n]) => ({ terrain, n }));
+};
+/** In the middle of the foot: one sword for each point of power in the final war, then "/" and the power on a terrain where it differs
+ * (🗡 / 🗡🗡🗡 ⛰); a bonus per card (the Captain) prints 🗡 × 🂠. */
+const swords = (n: number, perCard = false, terrain: { terrain: string; n: number }[] = []) =>
+  perCard
+    ? `<div class="swords">${ic("power")}<span class="x">×</span>${ic("card")}</div>`
+    : n || terrain.length
+      ? `<div class="swords">${ic("power").repeat(n)}${terrain.map(t => `<span class="x">/</span>${ic("power").repeat(t.n)}${ic(t.terrain)}`).join("")}</div>`
+      : "";
 const perCard = (a: GameDef["agents"][string]) => a.mods.some(m => m.mod === "combat" && m.perCard);
 const agentFront = (a: GameDef["agents"][string], l: Lang) => {
   const nation = a.nation ? R.nations[a.nation]! : null,
     deck = nation ? nation.color : a.kind === "native" ? COLOR.native : COLOR.agent;
   const text = CT.agent(a, l).map(eff).join("");
   const tr = nation ? emblem(nation.id) : a.price != null ? price(a.price, "gold") : "";
-  return card({ deck, pic: img(art.agent(a.id)), title: name(a, l), text, tl: need(EDU[a.edu]!), mid: swords(warPower(a), perCard(a)), tr, cls: "agent", full: true });
+  return card({ deck, pic: img(art.agent(a.id)), title: name(a, l), text, tl: need(EDU[a.edu]!), mid: swords(warPower(a), perCard(a), terrainPower(a)), tr, cls: "agent", full: true });
 };
-const agentBack = (l: Lang) => back({ deck: COLOR.agent, title: L(l, "Agent", "Агент"), l, icon: "pawn" });
+const agentBack = (l: Lang) => back({ deck: COLOR.agent, title: L(l, "Agents", "Агенты"), l, icon: "pawn", pic: art.back("agent") });
 
 /** War cards (DD-123): Braves, Militia, Mercenaries, with the agents' back. No price badge, so they stay out of the pier deck; the
  * effect line gives their strength and what taking one costs ("War: 1 🗡 for 5 🟡"; the militia's 🃏 is the agent swapped for it). */
@@ -201,7 +256,7 @@ export function fathers(l: Lang): Component {
     title: { en: "Founding Fathers", ru: "Отцы-основатели" },
     ...MINI,
     stock: STOCK,
-    pieces: list.map(f => ({ id: `father-${f.id}`, front: front(f), back: back({ deck: FATHER, title: L(l, "Founding Father", "Отец-основатель"), l, icon: "fathers", cls: "mini" }) }))
+    pieces: list.map(f => ({ id: `father-${f.id}`, front: front(f), back: back({ deck: FATHER, title: L(l, "Founding Fathers", "Отцы-основатели"), l, icon: "fathers", pic: art.back("father"), cls: "mini" }) }))
   };
 }
 
@@ -214,8 +269,8 @@ export function events(l: Lang): Component {
     stock: STOCK,
     pieces: Object.values(R.events).map(e => ({
       id: `event-${e.id}`,
-      front: story({ deck: COLOR.event, pic: img(art.scene("event", e.id)), title: name(e, l), text: `${p("flav", T.flavor("event", e, l))}${body(T.event(e, l))}${p("tale", T.story("event", e, l))}` }),
-      back: back({ deck: COLOR.event, title: L(l, "Event", "Событие"), l, icon: "almanac" })
+      front: story({ deck: COLOR.event, pic: img(art.scene("event", e.id)), title: name(e, l), text: `${p("flav", T.flavor("event", e, l))}${eventBody(T.event(e, l), T.story("event", e, l))}` }),
+      back: back({ deck: COLOR.event, title: L(l, "Events", "События"), l, icon: "almanac", pic: art.back("event") })
     }))
   };
 }
@@ -228,8 +283,8 @@ export function pois(kind: "ruin" | "wreck", l: Lang): Component {
     stock: STOCK,
     pieces: Object.values(set).map(c => ({
       id: `${kind}-${c.id}`,
-      front: story({ deck: COLOR[kind], pic: img(art.scene(kind, c.id)), title: name(c, l), text: `${p("flav", T.flavor(kind, c, l))}${body(T.poi(kind, c, l))}${rollTale(T.story(kind, c, l))}` }),
-      back: back({ deck: COLOR[kind], title: kind === "ruin" ? L(l, "Ruins", "Руины") : L(l, "Wreck", "Кораблекрушение"), l, icon: kind })
+      front: story({ deck: COLOR[kind], pic: img(art.scene(kind, c.id)), title: name(c, l), text: `${p("flav", T.flavor(kind, c, l))}${poiBody(T.poi(kind, c, l), T.story(kind, c, l))}` }),
+      back: back({ deck: COLOR[kind], title: kind === "ruin" ? L(l, "Ruins", "Руины") : L(l, "Wrecks", "Кораблекрушения"), l, icon: kind, pic: art.back(kind) })
     }))
   };
 }
@@ -259,14 +314,13 @@ export function tribes(l: Lang): Component {
       id: `tribe-${t.id}`,
       copies: t.copies,
       front: front(t),
-      back: back({ deck: COLOR.tribe, title: L(l, "Tribe", "Племя"), l, icon: "natives" })
+      back: back({ deck: COLOR.tribe, title: L(l, "Tribes", "Племена"), l, icon: "natives", pic: art.back("tribe") })
     }))
   };
 }
 
 /* ---- the King's tactics ---- */
 export function tactics(l: Lang): Component {
-  const king = { src: art.role("royalist"), x: 50, y: 30, zoom: 1 } satisfies Art;
   return {
     id: "14-king-tactics",
     title: { en: "King's tactics", ru: "Тактика короля" },
@@ -274,8 +328,8 @@ export function tactics(l: Lang): Component {
     stock: STOCK,
     pieces: Object.values(R.tactics).map(t => ({
       id: `tactic-${t.id}`,
-      front: story({ deck: COLOR.tactic, pic: img(king), title: name(t, l), text: p(T.tactic(t, l).length < 70 ? "big" : "talent", T.tactic(t, l)) }),
-      back: back({ deck: COLOR.tactic, title: L(l, "King's tactic", "Тактика короля"), l, icon: "king" })
+      front: story({ deck: COLOR.tactic, pic: img(art.tactic(t.id)), title: name(t, l), text: p(T.tactic(t, l).length < 70 ? "big" : "talent", T.tactic(t, l)) }),
+      back: back({ deck: COLOR.tactic, title: L(l, "King’s tactics", "Тактики Короля"), l, icon: "king", pic: art.back("tactic") })
     }))
   };
 }

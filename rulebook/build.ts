@@ -18,6 +18,8 @@ import { cardText, warLine } from "../packages/data/src/cardtext.ts";
 import { RES } from "../packages/data/src/describe.ts";
 import { ornamentsCss } from "./ornaments.ts";
 import { bundleArt } from "../print/web/bundle.ts";
+import { COLOR, eventBody, type Ink, poiBody } from "../print/cards.ts";
+import { COINS, CUBES, MARKERS, T } from "../print/model.ts";
 import rulings from "./rulings.json" with { type: "json" };
 
 type Lang = "en" | "ru";
@@ -52,33 +54,15 @@ const iconize = (html: string) =>
     .replace(/⁣(\w+)⁣/g, (_, k: string) => svg(k))
     .replace(/️/g, "");
 
-/** A card's printed Russian text: options (➥) as a list, rolls (🎲) under their option, " / " between steps. */
-function printed(s: string | undefined): string {
-  if (!s) return "";
-  const head: string[] = [],
-    items: string[] = [];
-  for (const raw of s.split("\n")) {
-    const x = raw.trim();
-    if (!x) continue;
-    if (x.startsWith("➥")) {
-      const t = x.slice(1).trim(),
-        m = /^([^:(]+?)(\s*\([^)]*\))?\s*:\s*(.*)$/.exec(t);
-      items.push(
-        m
-          ? `<b>${m[1]}</b>${m[2] ? ` <span class="cost">${m[2].trim()}</span>` : ""}${m[3] ? `: ${m[3]}` : ""}`
-          : `<b>${t}</b>`
-      );
-    } else if (x.startsWith("🎲") && items.length)
-      items[items.length - 1] += `<span class="rolls"><span>${x}</span></span>`;
-    else head.push(x);
-  }
-  const steps = head
-    .join(" ")
-    .split(/\s?\/\s/)
-    .map(p => p.trim())
-    .filter(Boolean);
-  return `${steps.length ? `<p>${steps.map(p => `<span>${p}</span>`).join("")}</p>` : ""}${items.length ? `<ul class="opts">${items.map(i => `<li>${i}</li>`).join("")}</ul>` : ""}`;
-}
+/** Events, ruins and wrecks are laid out as on the printed cards (print/cards.ts); their icons are drawn with the rest of the page. */
+const INK: Ink = {
+  // a number, its icons and the punctuation after them stay on one line, as on the cards
+  tx: s =>
+    emoji(esc(s).replace(/&lt;(\/?)(i|b)&gt;/g, "<$1$2>"), k => `{${k}}`)
+      .replace(/️/g, "")
+      .replace(/((?:[+−-]?\d+(?:[–-]\d+)?\s?)?(?:\{\w+\}\s?)+[,.;:!?)]*)/g, '<span class="nw">$1</span>'),
+  ic: k => `{${k}}`
+};
 
 /* ---- values that are not a single path of the rules ---- */
 const VALUES: Record<string, () => string | number> = {
@@ -95,6 +79,9 @@ const VALUES: Record<string, () => string | number> = {
   "nations.count": () => count(R.nations),
   "deck.min": () => Math.min(...Object.values(R.nations).map(n => n.deck.length)),
   "deck.max": () => Math.max(...Object.values(R.nations).map(n => n.deck.length)),
+  /** The starting decks' size: one number when every nation starts alike. */
+  "deck.sizes": () => deckSizes(" or "),
+  "deck.sizes.ru": () => deckSizes(" или "),
   "buildings.basic": () => count(R.buildings, b => !b.improvement),
   "buildings.improvements": () => count(R.buildings, b => b.improvement),
   "buildings.basicCopies": () => Object.values(R.buildings).find(b => !b.improvement)!.copies,
@@ -112,9 +99,15 @@ const VALUES: Record<string, () => string | number> = {
   "tax.round4": () => S.tax.track[3]!,
   "hostility.calm": () => S.activation.giftMaxHostility + 1,
   "hostility.raidFrom": () => S.activation.raidMinHostility,
-  "fathers.points": () => scoringFathers("en").join(" and "),
-  "fathers.points.ru": () => scoringFathers("ru").join(" и ")
+  "fathers.points": () => list(scoringFathers("en"), " and "),
+  "fathers.points.ru": () => list(scoringFathers("ru"), " и ")
 };
+/** "A, B and C". */
+const list = (xs: string[], and: string) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}${and}${xs.at(-1)}`);
+function deckSizes(or: string) {
+  const n = Object.values(R.nations).map(x => x.deck.length), lo = Math.min(...n), hi = Math.max(...n);
+  return lo === hi ? `${lo}` : `${lo}${or}${hi}`;
+}
 /** The Founding Fathers who add points of their own at the end. */
 function scoringFathers(l: Lang) {
   return Object.values(R.fathers)
@@ -131,6 +124,7 @@ function value(p: string): string {
   }
   if (v === undefined) throw new Error(`<rv p="${p}">: no such value in the rules`);
   if (Array.isArray(v)) return v.join(" · ");
+  if (typeof v === "number" && v < 0) return `−${-v}`; // a minus sign, not a hyphen
   if (typeof v === "object" && v) throw new Error(`<rv p="${p}">: a group of values, not one`);
   return String(v);
 }
@@ -139,10 +133,10 @@ function value(p: string): string {
 type Card = { id: string; en: string; ru: string; flavor?: string };
 const img = (src: string, cls = "face") => `<img class="${cls}" src="${src}" alt="">`;
 const agentArt = (base: string) => `${ART}/agent/${base}.webp`;
-const fatherArt = (id: string) => `${ART}/father/${id === "benedict_arnold" ? "edward_colston" : id}.webp`;
+const fatherArt = (id: string) => `${ART}/father/${id}.webp`;
 const buildingArt = (id: string) => `${ART}/building/${id === "workshop" ? "blacksmiths_shop" : id}.webp`;
-const entry = (pic: string, title: string, meta: string, body: string, cls = "") =>
-  `<div class="entry${cls ? ` ${cls}` : ""}">${pic}<div><h4><span>${title}</span>${meta ? `<small>${meta}</small>` : ""}</h4>${body}</div></div>`;
+const entry = (pic: string, title: string, meta: string, body: string, cls = "", deck = "") =>
+  `<div class="entry${cls ? ` ${cls}` : ""}"${deck ? ` style="--deck:${deck}"` : ""}>${pic}<div><h4><span>${title}</span>${meta ? `<small>${meta}</small>` : ""}</h4>${body}</div></div>`;
 /** An agent's talent as its card says it. */
 const talent = (a: GameDef["agents"][string], l: Lang) => `<p>${CT.agent(a, l).join("<br>")}</p>`;
 /** A sentence closed with a full stop, unless it already ends in one. */
@@ -159,13 +153,6 @@ const flavor = (c: Card, l: Lang, kind: string) => {
   const t = CT.flavor(kind, c, l);
   if (!t) throw new Error(`en.json: no flavor.${kind}.${c.id}`);
   return `<p class="flav">${esc(t)}</p>`;
-};
-/** What happens in the story as a card's effects play (rules/, column "story"; English `story.<kind>.<id>`): under its text. */
-const tale = (c: Card & { story?: string }, l: Lang, kind: string) => {
-  if (!c.story) return "";
-  const t = CT.story(kind, c, l);
-  if (!t) throw new Error(`en.json: no story.${kind}.${c.id}`);
-  return `<p class="flav tale">${esc(t)}</p>`;
 };
 /** How a card works in full (rulebook/rulings.json, keyed "<kind>.<id>", English and Russian): printed under the card's own text in the reference. */
 const RULINGS = rulings as Record<string, { en: string; ru: string }>;
@@ -243,6 +230,11 @@ const TABLES: Record<string, (l: Lang) => string> = {
       .join("")}</tbody></table>`;
   },
   components: l => {
+    /** «кубика» after 2–4 (not 12–14), else «кубиков». */
+    const cubes = (n: number) => ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "кубика" : "кубиков");
+    const coins = (k: keyof typeof COINS) => sum(COINS[k], n => n);
+    /** "28 of 1, 12 of 3, 20 of 5": how many of each value. */
+    const values = (k: keyof typeof COINS) => Object.entries(COINS[k]).map(([v, n]) => `${n} ${L(l, "of", "по")} ${v}`).join(", ");
     const li = (n: string | number, e: string, r: string) => `<li><b>${n}</b> ${L(l, e, r)}</li>`;
     return `<ul class="components">${[
       li(R.tiles.length, "map tiles of 3 × 3 cells", "фрагментов карты по 3 × 3 клетки"),
@@ -269,8 +261,8 @@ const TABLES: Record<string, (l: Lang) => string> = {
       li(count(R.tactics), "King’s tactic cards", "карт тактики Короля"),
       li(
         sum(R.tribes, t => t.copies),
-        `tribe cards (${count(R.tribes)} tribes) with settlement markers numbered 1 to ${S.natives.maxSettlements}`,
-        `карт племён (${count(R.tribes)} племён) с маркерами поселений, пронумерованными от 1 до ${S.natives.maxSettlements}`
+        `tribe cards (${count(R.tribes)} tribes), and ${2 * S.natives.maxSettlements} settlement markers, two of each number from 1 to ${S.natives.maxSettlements} (in pips round the rim): one for the map, one for the tribe card`,
+        `карт племён (${count(R.tribes)} племён) и ${2 * S.natives.maxSettlements} маркеров поселений, по два на каждый номер от 1 до ${S.natives.maxSettlements} (точками по краю): один на карту, другой на карту племени`
       ),
       li(
         count(R.nations),
@@ -282,10 +274,20 @@ const TABLES: Record<string, (l: Lang) => string> = {
         `war cards with the agents’ back: ${S.natives.maxSettlements} Braves, ${S.war.militiaCards} Militia and ${S.war.mercenaryCards} Mercenaries`,
         `военных карт с рубашкой агентов: ${S.natives.maxSettlements} воинов, ${S.war.militiaCards} ополченцев и ${S.war.mercenaryCards} наёмников`
       ),
-      `<li>${L(l, "The Europe board: the round track (numbered rounds with their years), the tax and price tracks, the pier, the salon and the barracks; a round marker and a tax marker", "Планшет Европы: трек туров (номера туров и их годы), треки налога и цен, причал, салон и казармы; маркер тура и маркер налога")}</li>`,
+      `<li>${L(l, "The Europe board: the round track (numbered rounds with their years), the market with its price and demand tracks, the pier, the salon and the barracks; a round marker", "Планшет Европы: трек туров (номера туров и их годы), рынок с треками цен и спроса, причал, салон и казармы; маркер тура")}</li>`,
       `<li>${L(l, "The first-player marker", "Маркер первого игрока")}</li>`,
-      `<li>${L(l, `Resource cubes in five colours: ${cube("food", l, false)}blue food, ${cube("timber", l, false)}brown timber, ${cube("crops", l, false)}green crops, ${cube("goods", l, false)}orange goods, ${cube("silver", l, false)}light grey silver; red cubes 🟥 for the Royal Army and for each tribe’s hostility (kept on one of its cards); black cubes ⬛ for population and markers`, `Кубики ресурсов пяти цветов: ${cube("food", l, false)}синие — еда, ${cube("timber", l, false)}коричневые — древесина, ${cube("crops", l, false)}зелёные — сырьё, ${cube("goods", l, false)}оранжевые — товары, ${cube("silver", l, false)}светло-серые — серебро; красные кубики 🟥 для королевской армии и для враждебности каждого племени (на одной из его карт); чёрные кубики ⬛ для населения и отметок`)}</li>`,
-      `<li>${L(l, "Gold 🟡, bell 🔔 and cross ✝️ tokens; six dice 🎲", "Жетоны золота 🟡, колоколов 🔔 и крестов ✝️; шесть кубиков 🎲")}</li>`
+      li(
+        5 * CUBES.resource,
+        `resource cubes, ${CUBES.resource} in each of five colours: ${cube("food", l, false)}blue food, ${cube("timber", l, false)}brown timber, ${cube("crops", l, false)}green crops, ${cube("goods", l, false)}orange goods, ${cube("silver", l, false)}light grey silver`,
+        `кубиков ресурсов, по ${CUBES.resource} каждого из пяти цветов: ${cube("food", l, false)}синие — еда, ${cube("timber", l, false)}коричневые — древесина, ${cube("crops", l, false)}зелёные — сырьё, ${cube("goods", l, false)}оранжевые — товары, ${cube("silver", l, false)}светло-серые — серебро`
+      ),
+      li(CUBES.red, "red cubes 🟥 for the Royal Army, each tribe’s hostility (kept on one of its cards) and ship damage", `красных ${cubes(CUBES.red)} 🟥 для королевской армии, враждебности каждого племени (на одной из его карт) и повреждений кораблей`),
+      li(CUBES.black, "black cubes ⬛ for settlement population", `чёрных ${cubes(CUBES.black)} ⬛ для населения поселений`),
+      li(2 * MARKERS, `ruin and wreck markers, ${MARKERS} of each`, `маркеров руин и кораблекрушений, по ${MARKERS} каждого`),
+      li(coins("gold"), `gold tokens 🟡: ${values("gold")}`, `жетонов золота 🟡: ${values("gold")}`),
+      li(coins("bells"), `bell tokens 🔔: ${values("bells")}`, `жетонов колоколов 🔔: ${values("bells")}`),
+      li(coins("crosses"), `cross tokens ✝️: ${values("crosses")}`, `жетонов крестов ✝️: ${values("crosses")}`),
+      li(1, "six-sided die 🎲", "шестигранный кубик 🎲")
     ].join("")}</ul>`;
   },
   /** The table at setup: the Europe ring, the open sea ring, the map's tiles face down. */
@@ -324,7 +326,7 @@ const TABLES: Record<string, (l: Lang) => string> = {
           .filter(a => !a.unique)
           .map(a => name(a, l))
           .join(", ");
-        return `<div class="entry nation">${img(`${ART}/nation/${n.id}.webp`, "art")}<div><h4><span>${emblem(n)} ${nation(n, l)}</span><small class="stars" title="${n.stars}">${"★".repeat(n.stars)}<i>${"★".repeat(5 - n.stars)}</i></small></h4><p><b>${L(l, "Starting agents", "Стартовые агенты")}:</b> ${own ? `${name(own, l)}, ` : ""}${deck}.</p>${own ? `<p class="own">${img(agentArt(own.base))}<span><b>${name(own, l)}</b> ${EDU[own.edu]}, ${L(l, "the nation’s unique agent", "уникальный агент нации")}: ${CT.agent(own, l).join("; ")}</span></p>` : ""}</div></div>`;
+        return `<div class="entry nation">${img(`${ART}/nation/${n.id}.webp`, "art")}<div><h4><span>${emblem(n)} ${nation(n, l)}</span><small class="stars" title="${n.stars}">${"★".repeat(n.stars)}<i>${"★".repeat(5 - n.stars)}</i></small></h4><p><b>${L(l, "Starting agents", "Стартовые агенты")}:</b> ${deck}.</p>${own ? `<p class="own"><span><b>${name(own, l)}</b> ${EDU[own.edu]}: ${CT.agent(own, l).join("; ")}</span></p>` : ""}</div></div>`;
       })
       .join("")}</div>`,
   agents: l =>
@@ -339,13 +341,13 @@ const TABLES: Record<string, (l: Lang) => string> = {
       .sort((a, b) => name(a, l).localeCompare(name(b, l), l))
       .map(a => agentEntry(a, l, nation(R.nations[a.nation!]!, l)))
       .join("")}</div>`,
-  /** Agents no one can hire, recruit or teach: the Convert, then the war cards (DD-123), with the web's placeholder art for militia and mercenaries. */
+  /** Agents no one can hire, recruit or teach: the Convert, then the war cards (DD-123). */
   specialAgents: l => {
     const w = S.war,
       war: [string, [string, string], string, string, [number, [number, string][]]][] = [
         ["brave", ["Brave", "Воин"], agentArt("brave"), copies(S.natives.maxSettlements, l), [w.allyCubes, []]],
-        ["militia", ["Militia", "Ополчение"], `${ART}/role/patriot.webp`, `1 🔔 · ${copies(w.militiaCards, l)}`, [1, [[1, "bells"], [1, "cards"]]]],
-        ["mercenary", ["Mercenary", "Наёмник"], agentArt("highlander"), `${w.mercenaryGold} 🟡 · ${copies(w.mercenaryCards, l)}`, [1, [[w.mercenaryGold, "gold"]]]]
+        ["militia", ["Militia", "Ополчение"], agentArt("militia"), `1 🔔 · ${copies(w.militiaCards, l)}`, [1, [[1, "bells"], [1, "cards"]]]],
+        ["mercenary", ["Mercenary", "Наёмник"], agentArt("mercenary"), `${w.mercenaryGold} 🟡 · ${copies(w.mercenaryCards, l)}`, [1, [[w.mercenaryGold, "gold"]]]]
       ];
     return `<div class="cards">${Object.values(R.agents)
       .filter(a => a.kind === "native")
@@ -386,10 +388,9 @@ const TABLES: Record<string, (l: Lang) => string> = {
           img(`${ART}/event/${e.id}.webp`, "art"),
           name(e, l),
           "",
-          (l === "ru"
-            ? `${flavor(e as Card, l, "event")}${printed(CT.event(e, l))}`
-            : `${flavor(e as Card, l, "event")}<p>${CT.event(e, l)}</p>`) + tale(e, l, "event") + ruling(`event.${e.id}`, l),
-          "event"
+          flavor(e as Card, l, "event") + eventBody(T.event(e, l), T.story("event", e, l), INK) + ruling(`event.${e.id}`, l),
+          "event",
+          COLOR.event
         )
       )
       .join("")}</div>`,
@@ -412,11 +413,10 @@ const TABLES: Record<string, (l: Lang) => string> = {
     `<div class="cards">${Object.values(R.tactics)
       .map(t =>
         entry(
-          "",
+          img(`${ART}/tactic/${t.id}.webp`, "art"),
           name(t, l),
           "",
-          `<p>${CT.tactic(t, l)}</p>${ruling(`tactic.${t.id}`, l)}`,
-          "plain"
+          `<p>${CT.tactic(t, l)}</p>${ruling(`tactic.${t.id}`, l)}`
         )
       )
       .join("")}</div>`,
@@ -499,10 +499,9 @@ function poiCards(o: GameDef["ruins"], kind: "ruin" | "wreck", l: Lang): string 
         img(`${ART}/event/${c.id}.webp`, "art"),
         name(c, l),
         "",
-        (l === "ru"
-          ? `${flavor(c as Card, l, kind)}${printed(CT.poi(kind, c, l))}`
-          : flavor(c as Card, l, kind) + CT.poi(kind, c, l)) + tale(c, l, kind) + ruling(`${kind}.${c.id}`, l),
-        "event"
+        flavor(c as Card, l, kind) + poiBody(T.poi(kind, c, l), T.story(kind, c, l), INK) + ruling(`${kind}.${c.id}`, l),
+        "event",
+        COLOR[kind]
       )
     )
     .join("")}</div>`;

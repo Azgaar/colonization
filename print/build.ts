@@ -3,7 +3,8 @@
  * A component is named by any part of its id (`buildings`, `08`, `coins`). Only what changed is made again: each PDF and picture is
  * stamped with its page and every local file the page loads (styles, art, pictures), and skipped while the stamp holds; `--force`
  * makes everything again.
- * Writes print/dist/<lang>/: one PDF per component (A4 sheets with crop marks, backs mirrored for duplex), gallery/ (a picture of
+ * Writes print/dist/<lang>/: one PDF per component, or per run of components cut alike (A4 sheets with crop marks, backs mirrored
+ * for duplex, one component running on from the last on the same sheet), gallery/ (a picture of
  * each component: every different piece and back, cut and rounded, on white) and README.md (what is in the box, sizes,
  * paper, counts, how to print).
  * Everything is made from rules/ and the art: change a card or a rule, run it again.
@@ -12,7 +13,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { agents, buildings, events, fathers, pois, tactics, tribes } from "./cards.ts";
 import { Chrome, type Page } from "./chrome.ts";
-import { gallery, home, type Component } from "./layout.ts";
+import { gallery, home, printFiles, type Component } from "./layout.ts";
 import { type Lang, ROOT } from "./model.ts";
 import { doc } from "./page.ts";
 import { readme } from "./readme.ts";
@@ -76,14 +77,20 @@ try {
     const all = components(l).sort((a, b) => a.id.localeCompare(b.id));
     const chosen = all.filter(c => !only.length || only.some(o => c.id.includes(o)));
     if (!chosen.length) throw new Error(`no component matches ${only.join(", ")}: ${all.map(c => c.id).join(", ")}`);
+    const files = printFiles(all);
     // a full build clears what no component makes any more
     if (!only.length) {
-      const ids = new Set(all.map(c => c.id));
+      const ids = { ".pdf": new Set(files.map(f => f.file.id)), ".png": new Set(all.map(c => c.id)) };
       for (const [dir, ext] of [[out, ".pdf"], [`${out}/gallery`, ".png"]] as const)
-        for (const f of readdirSync(dir)) if (f.endsWith(ext) && !ids.has(f.slice(0, -ext.length))) rmSync(`${dir}/${f}`);
+        for (const f of readdirSync(dir)) if (f.endsWith(ext) && !ids[ext].has(f.slice(0, -ext.length))) rmSync(`${dir}/${f}`);
     }
-    const sheets: Record<string, number> = {};
-    for (const c of chosen) {
+    const sheets = Object.fromEntries(files.map(f => [f.file.id, home(f.file, l).sheets]));
+    // each component's gallery picture, then each print file that holds a chosen component
+    const jobs = [
+      ...(wantGallery ? chosen.map(c => ({ c, kind: "gallery" as const })) : []),
+      ...files.filter(f => f.parts.some(p => chosen.includes(p))).map(f => ({ c: f.file, kind: "home" as const }))
+    ];
+    for (const { c, kind: which } of jobs) {
       const t0 = Date.now();
       let page: Page | null = null;
       const made: string[] = [];
@@ -105,19 +112,19 @@ try {
         }
         for (const [id, z] of fit) if (z < 0.86) problems.push(`${l} ${c.id} ${id}: text set at ${Math.round(z * 100)}%`);
       };
-      if (wantGallery)
+      if (which === "gallery")
         await job("gallery", gallery(c), 1600, `${out}/gallery/${c.id}.png`, async p => {
           const [w, h] = (await p.eval(`(r => [r.width, r.height])(document.querySelector('.gallery').getBoundingClientRect())`)) as [number, number];
           await p.png(`${out}/gallery/${c.id}.png`, { x: 0, y: 0, width: Math.ceil(w), height: Math.ceil(h) }, scale);
         });
-      const h = home(c, l);
-      sheets[c.id] = h.sheets;
-      if (!galleryOnly) await job("home", h, 1400, `${out}/${c.id}.pdf`, p => p.pdf(`${out}/${c.id}.pdf`));
+      if (which === "home") {
+        if (!galleryOnly) await job("home", home(c, l), 1400, `${out}/${c.id}.pdf`, p => p.pdf(`${out}/${c.id}.pdf`));
+      }
       await (page as Page | null)?.close();
       if (made.length) console.log(`${l} ${c.id}: ${made.join(" + ")}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     }
     console.log(`${l}: ${chosen.length} components checked`);
-    if (!only.length) writeFileSync(`${out}/README.md`, readme(all, sheets, l));
+    if (!only.length) writeFileSync(`${out}/README.md`, readme(files, sheets, l));
   }
 } finally {
   await chrome.close();

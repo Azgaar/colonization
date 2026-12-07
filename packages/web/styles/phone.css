@@ -81,6 +81,13 @@
     width: 12px;
     height: 12px;
   }
+  .court small {
+    font-size: 11px;
+  }
+  .court small svg {
+    width: 10px;
+    height: 10px;
+  }
   .court .loy {
     left: 18px;
     top: 18px;

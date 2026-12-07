@@ -8,6 +8,8 @@ export interface Piece {
   front: string;
   back?: string;
   copies?: number;
+  /** The component it comes from, when it shares a print file with others (named in the sheet's foot). */
+  from?: { en: string; ru: string };
 }
 export interface Component {
   /** File name: ordered, e.g. "07-agents". */
@@ -35,6 +37,31 @@ export const BLEED = 3;
 export const A4 = [210, 297] as const;
 /** The least white edge a home printer leaves, and room for the crop marks. */
 const MARGIN = 6;
+
+/** The print files: components cut alike (size, shape, gap, stock, backs) share one, their pieces running on from one to the next
+ *  without starting a new sheet, so no sheet is left part empty between them. Boards in parts, painted pages and punched sheets
+ *  keep their own. */
+export function printFiles(all: Component[]): { file: Component; parts: Component[] }[] {
+  const groups = new Map<string, Component[]>();
+  for (const c of all) {
+    const key = c.split || c.script || c.punch ? c.id : JSON.stringify([c.w, c.h, !!c.round, c.radius ?? 0, c.gap ?? 2, c.stock.en, hasBacks(c)]);
+    groups.set(key, [...(groups.get(key) ?? []), c]);
+  }
+  return [...groups.values()].map(parts => {
+    const [c] = parts as [Component, ...Component[]];
+    if (parts.length === 1) return { file: c, parts };
+    const size = c.round ? `${c.w}mm` : `${c.w}x${c.h}`;
+    return {
+      parts,
+      file: {
+        ...c,
+        id: `${c.id.split("-")[0]}-${c.round ? "tokens" : "cards"}-${size}`,
+        title: { en: parts.map(p => p.title.en).join(", "), ru: parts.map(p => p.title.ru).join(", ") },
+        pieces: parts.flatMap(p => p.pieces.map(x => ({ ...x, from: p.title })))
+      }
+    };
+  });
+}
 
 const f = (n: number) => `${+n.toFixed(3)}mm`;
 const expand = (c: Component) => c.pieces.flatMap(p => Array.from({ length: p.copies ?? 1 }, () => p));
@@ -112,7 +139,7 @@ export function home(c: Component, l: "en" | "ru") {
             html = side === "front" ? p.front : (p.back ?? "");
           return `<div class="slot" style="left:${f(x - hb)};top:${f(y - hb)};width:${f(c.w + 2 * hb)};height:${f(c.h + 2 * hb)}"><div style="position:absolute;left:${f(hb - BLEED)};top:${f(hb - BLEED)}">${piece(c, html, side === "front" ? p.id : `${p.id}-back`)}</div>${c.round ? `<div class="cutline round" style="left:${f(hb)};top:${f(hb)};width:${f(c.w)};height:${f(c.h)}"></div>` : ""}</div>`;
         })
-        .join("")}${c.round ? "" : svgPage(G.pw, G.ph, side === "back" ? marks(xs.map(x => G.pw - x), ys, [G.pw - box[2], box[1], G.pw - box[0], box[3]], G.pw, G.ph) : marks(xs, ys, box, G.pw, G.ph), c.punch)}<div class="foot" style="top:${f(G.ph - 6)}">${c.title[l]} · ${side === "front" ? (l === "ru" ? "лицо" : "front") : l === "ru" ? "оборот" : "back"} · ${s + 1}/${Math.ceil(all.length / per)}</div></section>`;
+        .join("")}${c.round ? "" : svgPage(G.pw, G.ph, side === "back" ? marks(xs.map(x => G.pw - x), ys, [G.pw - box[2], box[1], G.pw - box[0], box[3]], G.pw, G.ph) : marks(xs, ys, box, G.pw, G.ph), c.punch)}<div class="foot" style="top:${f(G.ph - 6)}">${[...new Set(items.map(p => (p.from ?? c.title)[l]))].join(", ")} · ${side === "front" ? (l === "ru" ? "лицо" : "front") : l === "ru" ? "оборот" : "back"} · ${s + 1}/${Math.ceil(all.length / per)}</div></section>`;
     pages.push(sheet("front"));
     if (backs) pages.push(sheet("back"));
   }

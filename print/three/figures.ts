@@ -1,13 +1,11 @@
 /**
- * Figures for the 3D set: a ship, an infantryman, a colony, a native settlement, and ruin and wreck markers. The settlement is modelled in OpenSCAD and
- * needs no supports (nothing overhangs more than 45°, nothing starts in mid-air, every part at least 0.8 mm thick); the others
- * are STL models from models/. All print upright, flat bottom on the bed. Sizes in millimetres; the front faces −y.
+ * Figures for the 3D set: a ship, an infantryman, a colony, a native settlement, and ruin and wreck markers, all STL models from
+ * models/ (the modelled infantryman, an alternative, is drawn here in OpenSCAD). All print upright, flat bottom on the bed.
+ * Sizes in millimetres; the front faces −y.
  * - Ship: a three-master model imported from models/ship.stl, 25 mm tall; its hull at the waterline is longer than a 21.5 mm
  *   map cell, and the bowsprit and the stern castle reach further over the cell's edges, above the board. Its stern castle, sail bottoms and bow lean out
  *   a little past 45°.
- * - Infantryman, colony, ruin and wreck: models from models/, already at the game's size (below).
- * - Settlement: two tipis, their doors sunk to the front, on a round base with room in front for its number (laid on in
- *   build.ts, at NUMBER).
+ * - Infantryman, colony, settlement, ruin and wreck: models from models/, already at the game's size (below).
  */
 
 import { fileURLToPath } from "node:url";
@@ -34,6 +32,8 @@ export function ship(): string {
  * - infantry.stl: a Continental soldier in tricorn, musket grounded, 26 mm tall, on his own sculpted 16 mm round base
  *   (ground and rocks), as modelled. His musket is about 0.8 mm thick at the bottom.
  * - colony.stl: four houses on a 19 mm round base, the colony marker's size; 10.4 mm tall.
+ * - settlement.stl: a tipi of bark shingles, its poles tied at the top, on its own round base; 21.2 × 21.5 × 26 mm (merged on a
+ *   0.15 mm grid), printed at SETTLEMENT mm tall (14.7 × 14.9 × 18). Its doormat's strands and its pine needles' tips come out rough.
  * - ruin.stl: a stepped temple in ruins with its stair, towers and a gateway, on its own flat plinth; 18.8 × 21.5 × 9.9 mm,
  *   printed at RUIN mm on its long side (15.7 × 18 × 8.3), well inside a map cell. Almost nothing is under 0.4 mm; the finest
  *   carving is left as texture.
@@ -147,51 +147,22 @@ union() {
 }
 
 /* ---- the settlement ---- */
-const SETTLEMENT = { d: 21.5, t: 2 };
-/** The settlement was drawn 19 mm across; its tipis and number grow with it. */
-const SK = SETTLEMENT.d / 19;
-/** Where the settlement's number lies on the base, and its height. */
-export const NUMBER = { x: 0, y: f(-5.7 * SK), z: SETTLEMENT.t, h: f(4.2 * SK) };
+/** The settlement's height as printed (settlement.stl is 26 mm tall); its base is then 14.7 × 14.9 mm. */
+export const SETTLEMENT = 18;
+const SK = SETTLEMENT / 26;
+/** The settlement: a tipi model (models/settlement.stl) of bark shingles on its own round base, its door and two pine branches to the front. */
+export const settlement = () => `scale(${f(SK)}) ${model("settlement")}`;
 
-/** A tipi: a cone on (x, y), its door to the front sunk 1 mm, its poles crossing out of the top. */
-function tipi(x: number, y: number, r: number, h: number, poles: number[]): string {
-  const z0 = SETTLEMENT.t,
-    rTop = 0.5,
-    door = [r * 0.34, h * 0.46];
-  const pole = (a: number) => {
-    const u = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)],
-      at = (z: number) => r - ((r - rTop) * z) / h; // the cone's radius at height z
-    const lo = 0.72 * h,
-      hi = h + 3,
-      xl = at(lo) - 0.35,
-      xh = r - ((r - rTop) * hi) / h; // past the apex the pole carries on along the cone's slope
-    return `hull() { translate(${v([x + u[0]! * xl, y + u[1]! * xl, z0 + lo])}) sphere(r = 0.45); translate(${v([x + u[0]! * xh, y + u[1]! * xh, z0 + hi])}) sphere(r = 0.45); }`;
-  };
-  return `difference() {
-    translate(${v([x, y, z0])}) cylinder(r1 = ${f(r)}, r2 = ${rTop}, h = ${f(h)});
-    difference() {
-      translate(${v([x, y - r - 1, z0 - 0.01])}) rotate([90, 0, 0]) mirror([0, 0, 1]) linear_extrude(${f(r + 1)}) polygon(${JSON.stringify([[-door[0]!, 0], [door[0]!, 0], [0, door[1]!]].map(p => p.map(f)))});
-      translate(${v([x, y, z0 - 0.02])}) cylinder(r1 = ${f(r - 1.3)}, r2 = 0.01, h = ${f(h)});
-    }
-  }
-  ${poles.map(pole).join("\n  ")}`;
-}
-
-export function settlement(): string {
-  const R = SETTLEMENT.d / 2,
-    T = SETTLEMENT.t;
-  const prof = [
-    [0, 0],
-    [R - 0.4, 0],
-    [R, 0.4],
-    [R, T - 0.3],
-    [R - 0.3, T],
-    [0, T]
-  ];
-  return `$fn = 64;
-union() {
-  rotate_extrude($fn = 160) polygon(${JSON.stringify(prof.map(p => p.map(f)))});
-  ${tipi(-2.6 * SK, 2.4 * SK, 5 * SK, 11 * SK, [60, 150, 240, 330])}
-  ${tipi(4.6 * SK, 3.2 * SK, 3.2 * SK, 7.5 * SK, [30, 150, 270])}
-}`;
+/**
+ * The settlement's number as pips on the side of its own rim, round domes pointing outward like a die's: the rim is 1 mm tall and
+ * its edge is 7.3–7.4 mm out (the door and pine branches fill the front), so each dome fills its height and stands on the bed.
+ * `n` domes `d` mm across, centred `r` mm out (just inside the rim's edge), `step`° apart, centred on the back.
+ */
+const PIP = { r: 7.25, d: 1, step: 28 };
+export function pips(n: number): string {
+  const { r, d, step } = PIP;
+  return Array.from({ length: n }, (_, i) => {
+    const a = ((90 + (i - (n - 1) / 2) * step) * Math.PI) / 180;
+    return `translate(${v([r * Math.cos(a), r * Math.sin(a), d / 2])}) sphere(d = ${d}, $fn = 24);`;
+  }).join("\n");
 }

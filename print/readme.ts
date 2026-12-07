@@ -1,18 +1,18 @@
 /** README.md for one language's folder: what is in the box, every file with its counts, sizes and stock, how to print, what to buy. */
 import { type Component, total } from "./layout.ts";
-import { L, type Lang, R, S } from "./model.ts";
+import { CUBES, L, type Lang, MARKERS } from "./model.ts";
 
-export function readme(all: Component[], sheets: Record<string, number>, l: Lang) {
-  const rows = all.map(c => {
-    const n = total(c),
-      size = c.round ? `⌀ ${c.w} mm` : `${c.w} × ${c.h} mm`,
-      backs = c.pieces.some(p => p.back) ? L(l, "two-sided", "двусторонние") : L(l, "one side", "односторонние");
-    return `| ${c.title[l]} | \`${c.id}.pdf\` | ${n} | ${size} | ${backs} | ${sheets[c.id] ?? "—"} | ${c.stock[l]} |`;
-  });
-  const pop = Math.max(...Object.values(R.tribes).map(t => t.population));
-  const black = S.natives.maxSettlements * pop + 10,
-    red = Object.keys(R.tribes).length + S.rounds.max * (S.players.max - 1) * Math.max(...S.tax.kingPower), // enough for the strongest King
-    res = S.players.max * 6;
+export function readme(files: { file: Component; parts: Component[] }[], sheets: Record<string, number>, l: Lang) {
+  // components sharing a file: its sheets on the first one's row, a ditto mark on the rest
+  const rows = files.flatMap(({ file, parts }) =>
+    parts.map((c, i) => {
+      const n = total(c),
+        size = c.round ? `⌀ ${c.w} mm` : `${c.w} × ${c.h} mm`,
+        backs = c.pieces.some(p => p.back) ? L(l, "two-sided", "двусторонние") : L(l, "one side", "односторонние");
+      return `| ${c.title[l]} | \`${file.id}.pdf\` | ${n} | ${size} | ${backs} | ${i ? "〃" : (sheets[file.id] ?? "—")} | ${c.stock[l]} |`;
+    })
+  );
+  const { black, red, resource: res } = CUBES;
   const pages = Object.values(sheets).reduce((a, b) => a + b, 0);
   if (l === "ru")
     return `# Колонизация: Новый Свет — файлы для печати
@@ -30,6 +30,7 @@ ${rows.join("\n")}
 ## Как печатать
 
 - Масштаб 100 % (без «вписать в страницу»). Детали стоят вплотную, с зазором 2 мм; метки реза — по краям листа.
+- Одинаково вырезаемые компоненты собраны в один файл: карты одного размера идут колода за колодой подряд, без полупустых листов между ними. Внизу каждого листа подписаны колоды, что на нём.
 - Двусторонние детали: за листом лиц идёт лист оборотов, уже зеркальный. Двусторонняя печать с переворотом по длинному краю.
 - Карты: 59 × 92 мм (евро-покер, протекторы 61 × 94), по 9 на листе. Отцы-основатели: 44 × 68 мм (евро-мини), по 16. Постройки: плитки 36 × 30 мм, без оборота.
 - Планшет Европы — лист A4; планшеты наций — по два на листе A4. Карты лежат рядом с планшетами, у язычков на краях шириной в карту: у Европы — колода отцов-основателей и салон сверху, причал снизу, колода агентов справа, события и их сброс слева; у нации — колонии 1–3 сверху, колода слева, сброс справа, отцы-основатели снизу.
@@ -43,10 +44,10 @@ ${rows.join("\n")}
 
 ## Что докупить
 
-- Кубики ресурсов, по ~${res} каждого цвета: синие (еда), коричневые (древесина), зелёные (сырьё), оранжевые (товары), светло-серые (серебро).
-- Красные кубики, ~${red}: королевская армия в казармах и враждебность племён.
-- Чёрные кубики, ~${black}: население поселений, отметки руин и кораблекрушений.
-- 6 обычных кубиков d6.
+- Кубики ресурсов, по ${res} каждого цвета: синие (еда), коричневые (древесина), зелёные (сырьё), оранжевые (товары), светло-серые (серебро).
+- Красные кубики, ${red}: королевская армия в казармах, враждебность племён и их воины на войне, даже при самом сильном Короле.
+- Чёрные кубики, ${black}: население поселений. Без напечатанных маркеров руин и кораблекрушений — ещё ${2 * MARKERS}, чтобы отмечать их.
+- 1 обычный шестигранный кубик (d6).
 - Протекторы 61 × 94 мм (евро-покер) и 45 × 68 мм (евро-мини), по желанию.
 
 ## Галерея
@@ -68,6 +69,7 @@ ${rows.join("\n")}
 ## How to print
 
 - Print at 100 % (no "fit to page"). Pieces sit 2 mm apart; the crop marks are at the sheet's edges.
+- Components cut alike share one file: the cards of one size run on from one deck to the next on the same sheet, with no part-empty sheets between them. The foot of each sheet names the decks on it.
 - Two-sided pieces: each sheet of fronts is followed by its backs, already mirrored. Print duplex, flipping on the long edge.
 - Cards: 59 × 92 mm (euro poker, 61 × 94 sleeves), nine to a sheet. Founding Fathers: 44 × 68 mm (euro mini), sixteen. Buildings: 36 × 30 mm tiles, no back.
 - The Europe board is one A4 sheet; nation boards are two to an A4 sheet. Cards lie beside the boards, at tabs on their edges as wide as the card: by the Europe board the Fathers' deck and the salon above, the pier below, the agent deck on the right, the events and their discard on the left; by a nation board colonies 1–3 above, the deck on the left, the discard on the right, the Founding Fathers below.
@@ -81,10 +83,10 @@ Instead of the board tokens (files 16–22) you can print them: \`pnpm print:3d\
 
 ## To buy
 
-- Resource cubes, about ${res} of each colour: blue (food), brown (timber), green (crops), orange (goods), light grey (silver).
-- Red cubes, about ${red}: the Royal Army in the barracks and the tribes' hostility.
-- Black cubes, about ${black}: settlement population, ruin and wreck markers.
-- 6 ordinary d6 dice.
+- Resource cubes, ${res} of each colour: blue (food), brown (timber), green (crops), orange (goods), light grey (silver).
+- Red cubes, ${red}: the Royal Army in the barracks, the tribes' hostility and their warriors in the war, even at the strongest King.
+- Black cubes, ${black}: settlement population. Without the printed ruin and wreck markers, ${2 * MARKERS} more to mark them.
+- 1 ordinary six-sided die (d6).
 - 61 × 94 mm (euro poker) and 45 × 68 mm (euro mini) sleeves (optional).
 
 ## Gallery

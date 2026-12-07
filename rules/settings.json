@@ -57,6 +57,10 @@
   "explore": {
     "diagonal": true
   },
+  "markers": {
+    "ruin": 8,
+    "wreck": 8
+  },
   "hold": {
     "size": 4,
     "maxDamage": 4
@@ -165,9 +169,8 @@
     "mercenaryGold": 5,
     "militiaCards": 18,
     "mercenaryCards": 18,
-    "diceCap": 10,
+    "diceCap": null,
     "refStrengthIncludesTactic": true,
-    "tokenBonus": 1,
     "baseDefence": 1,
     "loyalistFrom": 3,
     "noLoyalistOnTie": true,

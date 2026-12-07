@@ -15,7 +15,8 @@ const BUILDS = [
   { dir: "nations", cmd: "pnpm print:3d:nations", what: "Nation tokens: two-colour squares with one filament swap" },
   { dir: "boards", cmd: "pnpm print:3d:boards", what: "Board overlays: rings on the Europe and nation boards that hold cubes, tiles and the round marker in place" },
   { dir: "map", cmd: "pnpm print:3d:map", what: "Map: the map board's frame and the map tiles' carriers" },
-  { dir: "rig", cmd: "pnpm print:3d:rig", what: "Gluing rig for the map tiles" }
+  { dir: "rig", cmd: "pnpm print:3d:rig", what: "Gluing rig for the map tiles" },
+  { dir: "paint", cmd: "pnpm print:3d:paint", what: "Painting frame for the cubes" }
 ] as const;
 
 export type Build = (typeof BUILDS)[number]["dir"];

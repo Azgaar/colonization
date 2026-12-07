@@ -26,8 +26,17 @@ const warStart = (e: Entry) => {
 const tacticDraw = (e: Entry) => {
   const left = Math.min(5, Math.max(1, Object.keys(D.names.tactics).length - 1)), back = `<i class="tback">${icon('king', 34)}</i>`;
   return `<article class="rc war tdraw"><div class="in"><div class="tstage"><div class="tdeck">${back.repeat(left)}</div>`
-    + `<div class="tcard">${back}<div class="tfront"><span class="tcrown">${icon('king', 24)}</span><b>${pick(D.names.tactics[e.tactic])}</b><span class="rule"></span><p>${Texts.tactic(e.tactic)}</p></div></div></div>`
+    + `<div class="tcard">${back}<div class="tfront"><img class="tpic" src="${art.tactic(e.tactic)}" alt=""><b>${pick(D.names.tactics[e.tactic])}</b><span class="rule"></span><p>${Texts.tactic(e.tactic)}</p></div></div></div>`
     + `<h2>${t('tactic')}</h2><div class="rule"></div><div class="tx"><p class="tarmy">${men(Math.min(e.pool, 10))}<b>${e.pool}</b>${t('war.redcoats_n', { n: e.pool })}</p></div><div class="bts">${btn(t('reports.continue'), 'data-ok', 'go')}</div></div></article>`;
+};
+/** The King's letter at the start of rounds 3, 5 and 8 and of the last round: what he makes of his colonies, and how near the war is by the bells. */
+const LETTERS: Record<number, string> = { 3: '3', 5: '5', 8: '8' };
+const letter = (n: number) => {
+  const max = D.settings.rounds.max, key = n === max ? 'last' : n < max ? LETTERS[n] : undefined;
+  if (!key) return null;
+  const most = Math.max(...D.players.map((p) => p.bells)), who = D.players.flatMap((p, i) => (p.bells === most ? [name(i)] : []));
+  const bells = most > 0 ? `<p>${t('lore.bells', { who: new Intl.ListFormat(lang(), { type: 'conjunction' }).format(who), n: `${most} ${icon('bells', 16)}`, war: D.settings.war.bells, max })}</p>` : '';
+  return bigCard('tax', 'art/europe.webp', t('lore.title'), `${D.year}`, `<p>${t(`lore.king_${key}`)}</p>${bells}`, btn(t('reports.continue'), 'data-ok', 'go'));
 };
 /** A fight the player was in, after the dice: the other side's agents turn over one by one, then the dice and what came of it. */
 const fought = (e: Entry) => {
@@ -68,6 +77,7 @@ export function report(l: Entry[]) {
     if (e.e === 'choice' && e.p === me) { const q = lastPoi(), till = after.findIndex((x) => ['play', 'event', 'round', 'poi'].includes(x.e)), lost = (till < 0 ? after : after.slice(0, till)).filter((x) => x.e === 'removed' && x.p === me).map((x) => x.card as string); if (q && lost.length && !after.some((x) => x.e === 'roll')) X.reports.push({ big: true, html: poiCard(q, `<h3>${t('reports.lost_agent', { n: lost.length })}</h3><div class="cds">${lost.map((k) => card(k, { w: 90 })).join('')}</div>`, btn(t('reports.continue'), 'data-ok', 'go')) }); }
     if (e.e === 'choice' && e.p === me) { const roll = after.find((x) => x.e === 'roll'), q = lastPoi(), o = q && poiDef(q).do.flatMap((n) => (n.n === 'choice' ? n.options : [])).find((x) => x.id === e.option), hit = roll && rollOf(o?.do)?.table.find((x) => roll.die <= x.max); if (q && o && roll && !after.some((x) => x.e === 'poi')) X.reports.push({ big: true, html: poiCard(q, `<h3>${pick([o.en, o.ru])}</h3><p class="bigp">${dice([roll.die], [])} ${(hit ? all(hit.do) : all(o.do)) || t('cards.nothing')}</p>`, btn(t('reports.continue'), 'data-ok', 'go')) }); }
     if (e.e === 'combat' && (e.p === me || e.defender === me)) X.reports.push({ big: true, after: null, html: fought(e) });
+    if (e.e === 'round') { const html = letter(e.n); if (html) X.reports.push({ big: true, html }); }
     if (e.e === 'war') X.reports.push({ big: true, after: () => fx('reveal', 0.6), html: bigCard('war', e.reason === 'bells' ? 'art/role/rivalry.webp' : 'art/role/royalist.webp', t('war'), `${D.year}`, warStart(e), btn(t('reports.continue'), 'data-ok', 'go')) }, { big: true, html: tacticDraw(e) });
   });
 }

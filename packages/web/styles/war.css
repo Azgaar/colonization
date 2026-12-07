@@ -90,7 +90,7 @@ body.atwar .hand,body.atwar .door,body.atwar #heaps,body.atwar .side { display:n
 .tcard>.tback { transform:rotateY(180deg) }
 .tcard>.tback svg { width:44px;height:44px }
 .tfront { display:flex;flex-direction:column;align-items:center;gap:4px;padding:13px 10px 10px;border-radius:12px;text-align:center;background:#f8f0dc;background-image:radial-gradient(130% 80% at 50% 0,#fffaf0 0,#f8f0dc 55%,#efe2c3 100%);box-shadow:inset 0 0 0 4px #7c2419,inset 0 0 0 5.500px #edb443,0 10px 30px #000c;animation:tglow 1.2s 1.75s ease-out both }
-.tcrown { display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#7c2419;box-shadow:0 0 0 2px #edb443 }
+.tpic { display:block;flex:none;width:100%;height:78px;margin-top:-6px;border-radius:6px 6px 2px 2px;object-fit:cover;object-position:50% 35%;box-shadow:0 0 0 1px #7c241955 }
 .tfront b { font:800 17px/1.05 var(--sc);color:#7c2419;text-wrap:balance }
 .tfront .rule { display:block;width:90px;height:7px;background:linear-gradient(90deg,#0000,#7c2419 25%,#0000 46%,#0000 54%,#7c2419 75%,#0000) 50%/100% 1.200px no-repeat,radial-gradient(circle,#7c2419 2.400px,#0000 2.900px) 50%/7px 7px no-repeat;opacity:.8 }
 .tfront p { margin:0;font-size:13.500px;line-height:1.22;color:#2b241b;text-wrap:balance }

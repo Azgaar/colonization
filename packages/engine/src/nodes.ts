@@ -24,16 +24,15 @@ task('node', (s, t) => (nodes[t.node.n as Node['n']] as (s: State, n: Node, x: C
 const then = (s: State, list: Node[], x: Ctx) => push(s, { t: 'nodes', nodes: list, p: x.p, cell: x.cell });
 const eachPlayer = (s: State, t: string, args: object, ok: (p: number) => boolean = () => true) =>
   push(s, ...turnOrder(s).filter(ok).map((p) => ({ t, p, ...args })));
-/** Player with the most of something, closest to the first player on ties. Null if everyone has none. */
+/** The one player with the most of something; null if everyone has none or the most is tied (DD-224: a tie picks nobody). */
 export function most(s: State, f: (p: number) => number): number | null {
-  let best: number | null = null, v = 0;
-  for (const p of turnOrder(s)) if (f(p) > v) { v = f(p); best = p; }
-  return best;
+  const v = Math.max(...s.players.map((_, p) => f(p))), top = s.players.map((_, p) => p).filter((p) => f(p) === v);
+  return v > 0 && top.length === 1 ? top[0] : null;
 }
-export function fewest(s: State, f: (p: number) => number): number {
-  let best = s.first;
-  for (const p of turnOrder(s)) if (f(p) < f(best)) best = p;
-  return best;
+/** The one player with the fewest of something; null on a tie (DD-224). */
+export function fewest(s: State, f: (p: number) => number): number | null {
+  const v = Math.min(...s.players.map((_, p) => f(p))), low = s.players.map((_, p) => p).filter((p) => f(p) === v);
+  return low.length === 1 ? low[0] : null;
 }
 
 // --- Ruins and wrecks --------------------------------------------------------
@@ -174,7 +173,7 @@ const nodes: { [K in Node['n']]: Fn<K> } = {
     if (cards.length) ask(s, { kind: 'guide', player: x.p, cards, deck, cell: x.cell });
   },
   revealAdjacent(s, _, { p, cell }) { for (const f of around(s, cell ?? s.players[p].ship)) reveal(s, f, p); },
-  discardCards(s, n, { p }) { push(s, { t: 'discardCards', p, n: n.amount }); },
+  discardCards(s, n, { p }) { if (!scoutIgnores(s, n)) push(s, { t: 'discardCards', p, n: n.amount }); },
   freeBasicBuilding(s, _, { p }) {
     push(s, { t: 'freeBuilding', p, options: Object.values(s.def.buildings).filter((b) => !b.improvement).map((b) => b.id) });
   },
@@ -247,7 +246,7 @@ const nodes: { [K in Node['n']]: Fn<K> } = {
   },
   fewestColoniesGain(s, n) {
     const p = fewest(s, (x) => coloniesOf(s, x).length);
-    for (const r of RESOURCES) s.players[p].wh[r] += n.wh[r] ?? 0;
+    if (p !== null) for (const r of RESOURCES) s.players[p].wh[r] += n.wh[r] ?? 0;
   },
   raidAll(s) { push(s, ...s.settlements.filter((x) => x.alive).map((x) => ({ t: 'raid', n: x.n }))); },
   breakAlliances(s, n) { for (const x of s.settlements) if (x.alive && x.ally !== null && combinedHostility(s, x.ally, x.tribe) >= n.min) x.ally = null; },
@@ -278,7 +277,8 @@ const nodes: { [K in Node['n']]: Fn<K> } = {
     }
   },
   sacredForest(s, n) {
-    const p = most(s, (x) => s.players[x].wh.timber) ?? most(s, (x) => s.players[x].buildings.length);
+    // Buildings count only if nobody has timber; a tie on either picks nobody.
+    const p = s.players.some((x) => x.wh.timber) ? most(s, (x) => s.players[x].wh.timber) : most(s, (x) => s.players[x].buildings.length);
     if (p !== null) ask(s, { kind: 'sacredForest', player: p, goods: n.goods, gold: n.gold, hostility: n.hostility });
   },
   boycott(s, n) { eachPlayer(s, 'boycott', { res: n.res, gold: n.goldPerUnit, ref: n.refPerUnit }, (p) => s.players[p].wh[n.res] > 0); },
@@ -395,13 +395,14 @@ decision('freeColony', {
   options(s, d) {
     const out: Choice[] = [];
     for (let cell = 0; cell < s.map.zone.length; cell++) {
-      if (s.map.zone[cell] !== 'map' || s.poi[cell] || colonyAt(s, cell) || colonyProblem(s, cell)) continue;
+      if (s.map.zone[cell] !== 'map' || colonyAt(s, cell) || colonyProblem(s, cell)) continue;
       const t = tokenAt(s, cell);
       if (!t || t.p === d.player) out.push({ c: 'cell', cell });
     }
     return [...out, { c: 'skip' }];
   },
-  resolve(s, d, c) { if (c.c === 'cell') foundColony(s, d.player, c.cell); },
+  // A colony founded on a ruin takes its marker away: the ruin is gone, its card never drawn.
+  resolve(s, d, c) { if (c.c === 'cell') { delete s.poi[c.cell]; foundColony(s, d.player, c.cell); } },
 });
 decision('convertCrosses', {
   options: (s, d) => Array.from({ length: Math.min(d.max as number, s.players[d.player].crosses) + 1 }, (_, n) => ({ c: 'convert', n })),

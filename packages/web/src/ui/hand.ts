@@ -3,7 +3,7 @@ import { $, art, D, me, P, pick, RES, t } from '../data.ts';
 import { eduIcon, icon, mark } from '../icons.ts';
 import { Places, type Spaces } from '../places.ts';
 import { Sim } from '../sim.ts';
-import { S, U } from '../state.ts';
+import { pickedAt, S, U } from '../state.ts';
 import { traits } from '../texts.ts';
 import { goods, heap } from './goods.ts';
 /** A long name or talent (Russian ones often are) gets smaller until it fits its card, down to `least` pixels. */
@@ -40,7 +40,8 @@ export function hand(sp: Spaces) {
   $('side').innerHTML = `<small class="cap">${t('hud.prices')}</small><div class="prices" title="${t('hud.prices')}">${RES.map((r) => `<span>${icon(r, 24)}${D.price[r]}</span>`).join('')}</div>`;
   const turn = Sim.kind() === 'turn';
   $('hand').style.setProperty('--n', `${P.hand.length}`); $('hand').style.setProperty('--pc', P.color);
-  $('hand').innerHTML = piles() + (P.hand.length ? P.hand.map((c, i) => `<button style="--k:${i - (P.hand.length - 1) / 2};--k2:${(i - (P.hand.length - 1) / 2) ** 2}" class="card${S.card === c ? ' sel' : ''}${S.drag === c ? ' drag' : ''}" aria-pressed="${S.card === c}" data-agent="${c}"><span class="b"><span class="nm"><span class="edu">${eduIcon(D.agents[c].edu)}</span>${pick(D.agents[c])}</span></span><span class="pic"><img src="${art.agent(c)}" alt=""><span class="tr two"><span class="tag">${traits(c).map((x) => `<i>${x}</i>`).join(' ')}</span></span></span></button>`).join('') : `${D.over ? `<button class="over1" data-war="${D.war?.sieges.length ?? 0}" title="${t('hand.see_game')}">${t('hand.war_over')}</button>` : (!Sim.kind() || Sim.kind() === 'startCell' ? '' : `<span class="over1">${turn ? t('hand.no_agents') : t('hand.round_over')}</span>`)}`) + `<div class="acts">${Sim.canUndo() ? `<button class="undo" data-undo>${mark('undo', 17)}${t('undo')}</button>` : ''}${turn && P.hand.length ? `<button class="advise" data-advise title="${t('hand.ask_advisor')}">${mark('advice', 17)}${t('hand.advice')}</button>` : ''}${turn ? `<button class="pass${P.hand.length ? '' : ' now'}" data-pass>${t('pass')}</button>` : ''}</div>`;
+  const at = pickedAt(P.hand);
+  $('hand').innerHTML = piles() + (P.hand.length ? P.hand.map((c, i) => `<button style="--k:${i - (P.hand.length - 1) / 2};--k2:${(i - (P.hand.length - 1) / 2) ** 2}" class="card${i === at ? ' sel' : ''}${i === at && S.drag === c ? ' drag' : ''}" aria-pressed="${i === at}" data-agent="${c}" data-i="${i}"><span class="b"><span class="nm"><span class="edu">${eduIcon(D.agents[c].edu)}</span>${pick(D.agents[c])}</span></span><span class="pic"><img src="${art.agent(c)}" alt=""><span class="tr two"><span class="tag">${traits(c).map((x) => `<i>${x}</i>`).join(' ')}</span></span></span></button>`).join('') : `${D.over ? `<button class="over1" data-war="${D.war?.sieges.length ?? 0}" title="${t('hand.see_game')}">${t('hand.war_over')}</button>` : (!Sim.kind() || Sim.kind() === 'startCell' ? '' : `<span class="over1">${turn ? t('hand.no_agents') : t('hand.round_over')}</span>`)}`) + `<div class="acts">${Sim.canUndo() ? `<button class="undo" data-undo>${mark('undo', 17)}${t('undo')}</button>` : ''}${turn && P.hand.length ? `<button class="advise" data-advise title="${t('hand.ask_advisor')}">${mark('advice', 17)}${t('hand.advice')}</button>` : ''}${turn ? `<button class="pass${P.hand.length ? '' : ' now'}" data-pass>${t('pass')}</button>` : ''}</div>`;
   // While the bots play, the hand is dimmed and says whose turn it is: a click on it waits for them.
   const other = Sim.busy && !D.over && D.turnOf !== null && D.turnOf !== me ? D.turnOf : null;
   if (other !== null) $('hand').insertAdjacentHTML('beforeend', `<span class="playing">${t('hand.playing', { who: Places.name(other) })}</span>`);

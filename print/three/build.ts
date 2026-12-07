@@ -9,8 +9,7 @@
  * - flat tokens: a disc 2.4–2.8 mm thick, chamfered 0.4 mm at the bottom (against elephant's foot) and 0.3 mm at the top,
  *   the picture raised 0.6 mm (three layers) in a second colour; where a token has two faces, the back is a flush inlay
  *   in the first three layers, so it prints in the same two colours with no supports;
- * - ships, infantry, colonies and settlements: figures from figures.ts (all but the settlement STL models), printed upright; the
- *   settlement's number raised in a second colour;
+ * - ships, infantry, colonies and settlements: STL models from figures.ts, printed upright;
  * - ruin and wreck markers, in place of the black cubes: MARKERS_3D of each, figures from figures.ts;
  * - every raised line is at least 0.8 mm wide and every gap at least 0.6 mm: thinner details are dropped, smaller gaps closed.
  * The pictures are the game's own icons (packages/web/src/icons.ts), the numbers in Alegreya Sans; nation tokens are made by nations.ts.
@@ -20,12 +19,12 @@ import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { shape } from "../../packages/web/src/icons.ts";
-import { COLOURS, nationsOf, R, ROOT, S } from "../model.ts";
+import { COLOURS, MARKERS as MARKERS_3D, nationsOf, R, ROOT, S } from "../model.ts";
 import { clearPlates, outDir, plateFile, plateName, previewFile, stlFile, writeIndex } from "./out.ts";
 import { tokens } from "../tokens.ts";
 import { binaryStl, bounds, type Mesh, type Obj, parseStl, threeMf } from "./mesh.ts";
 import { draw, type Face, fix, type Item, polygon } from "./faces.ts";
-import { colony, infantry, infantryModelled, NUMBER, ruin, settlement, ship, wreck } from "./figures.ts";
+import { colony, infantry, infantryModelled, pips, ruin, SETTLEMENT, settlement, ship, wreck } from "./figures.ts";
 
 const OPENSCAD = [process.env.OPENSCAD, "/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD", "/Applications/OpenSCAD-2021.01.app/Contents/MacOS/OpenSCAD", "/usr/bin/openscad", "/usr/local/bin/openscad", "/opt/homebrew/bin/openscad"].find(
   p => p && existsSync(p)
@@ -54,7 +53,7 @@ const icon = (k: string) => svg24(shape(k));
 type Kind =
   | { kind: "disc"; d: number; t: number; rim: boolean; top: Face; bottom?: Face }
   | { kind: "coin"; form: Form; sides: number; r: number; top: Face }
-  | { kind: "figure"; scad: string; size: number; top?: Face; at?: { x: number; y: number; z: number } }; // modelled in figures.ts; `top` raised at `at` in the ink
+  | { kind: "figure"; scad: string; size: number; extra?: { name: string; scad: string } }; // from figures.ts; `extra`, a part of its own in the same colour, merged by the slicer
 interface Design {
   key: string;
   group: string;
@@ -154,9 +153,9 @@ const coin = (v: string): Kind => {
  *  `reach`: how far the icon's ink goes from the middle of its box, as a share of the box's height. */
 const ICON_COIN = { gap: 1, reach: { bells: 0.75, crosses: 0.51 } as Record<string, number> };
 /** How many of each bells and crosses coin to print in 3D: fewer than the printed set (about 100 bells and 60 crosses in all). */
-// ruin and wreck markers of each kind: 16 random tiles of 74 hold at most 8 ruins in 99.7 % of games and 8 wrecks in 99.1 %, all revealed and none taken
-const MARKERS_3D = 8;
 const COPIES_3D: Record<string, number> = { "bells-1": 16, "bells-3": 8, "bells-5": 12, "crosses-1": 14, "crosses-3": 7, "crosses-5": 5 };
+/** Two of each settlement: one on the map, one on its tribe's card to show which number the tribe has. */
+const SETTLEMENT_COPIES = 2;
 const iconCoin = (k: string, v: string): Kind => {
   const { form, sides, r, inner } = coinShape(v);
   const n = Number(v),
@@ -195,7 +194,7 @@ function plan() {
     const group = c.id.replace(/^\d+-/, ""),
       d = c.w;
     for (const p of c.pieces) {
-      const copies = COPIES_3D[p.id] ?? p.copies ?? 1;
+      let copies = COPIES_3D[p.id] ?? p.copies ?? 1;
       let m: RegExpMatchArray | null;
       let design = "",
         base = "",
@@ -215,9 +214,10 @@ function plan() {
         use(design, group, () => ({ kind: "figure", scad: colony(), size: 19 }), base, ink);
       } else if ((m = p.id.match(/^settlement-(\d+)$/))) {
         design = p.id;
+        copies = SETTLEMENT_COPIES;
         base = "#8a4b22";
         label = `Settlement ${m[1]}`;
-        use(design, group, () => ({ kind: "figure", scad: settlement(), size: 22, top: { w: 8, h: 8, rows: [{ cy: 0, gap: 0, items: [{ text: m![1]!, h: NUMBER.h }] }] }, at: NUMBER }), base, ink);
+        use(design, group, () => ({ kind: "figure", scad: settlement(), size: 16, extra: { name: "pips", scad: pips(Number(m![1])) } }), base, ink);
       } else if (p.id.startsWith("nation-")) continue; // their own design: print/three/nations.ts
       else if (p.id === "round" || p.id === "first") {
         design = p.id;
@@ -248,10 +248,7 @@ function plan() {
 
 function scad(d: Design, poly: Record<string, ReturnType<typeof polygon>>): Record<string, string> {
   const s = d.shape;
-  if (s.kind === "figure") {
-    if (!s.top) return { base: s.scad };
-    return { base: s.scad, ink: `module art() { ${poly.top!.scad} }\ntranslate([${s.at!.x}, ${s.at!.y}, ${s.at!.z}]) linear_extrude(${RELIEF}) ${fix(FIX_RELIEF)} art();` };
-  }
+  if (s.kind === "figure") return { base: s.scad, ...(s.extra ? { [s.extra.name]: s.extra.scad } : {}) };
   if (s.kind === "coin") {
     // art cleaned with round offsets (sharp ones throw spikes out of acute corners): strokes under one line dropped, gaps under 0.3 mm closed
     return {
@@ -336,12 +333,9 @@ const { designs, list } = plan();
 // 1. the faces, drawn and traced
 const faces: { d: Design; slot: string; f: Face }[] = [];
 for (const d of designs) {
-  if (d.shape.kind === "figure") {
-    if (d.shape.top) faces.push({ d, slot: "top", f: d.shape.top });
-  } else {
-    faces.push({ d, slot: "top", f: d.shape.top });
-    if (d.shape.kind === "disc" && d.shape.bottom) faces.push({ d, slot: "bottom", f: d.shape.bottom });
-  }
+  if (d.shape.kind === "figure") continue;
+  faces.push({ d, slot: "top", f: d.shape.top });
+  if (d.shape.kind === "disc" && d.shape.bottom) faces.push({ d, slot: "bottom", f: d.shape.bottom });
 }
 const masks = await draw(faces.map(x => x.f), WORK);
 const polys = new Map<string, Record<string, ReturnType<typeof polygon>>>(designs.map(d => [d.key, {}]));
@@ -376,17 +370,18 @@ console.log(`3d: ${jobs.length} parts made (${((Date.now() - t0) / 1000).toFixed
 
 // 3. a 3MF for each kind of token: one object a token, its parts coloured
 const partsOf = (t: Token) =>
-  Object.keys(scad(designs.find(d => d.key === t.design)!, polys.get(t.design)!)).map(part => ({ name: part, mesh: meshes.get(`${t.design}.${part}`)!, color: part === "base" ? t.base : t.ink }));
+  Object.keys(scad(designs.find(d => d.key === t.design)!, polys.get(t.design)!)).map(part => ({ name: part, mesh: meshes.get(`${t.design}.${part}`)!, color: part === "ink" ? t.ink : t.base }));
 const objOf = (t: Token): Obj => ({ name: t.id, parts: partsOf(t) });
 const groups = [...new Set(list.map(t => t.group))];
 
-// 4. plates: everything of one player colour together, each kind of coin, and the neutral pieces; every copy
+// 4. plates: the player pieces, each kind of coin, the settlements, the markers, the ruins and wrecks; every copy
 // the player colours' pieces are the same shapes: one plate, printed once in each colour
 const playerColours = COLOURS.map(c => `${c} (${nationsOf(c).map(n => n.en).join(", ")})`).join(", ");
 const plateSets: { name: string; title: string; tokens: Token[]; each?: string }[] = [
   { name: "player", title: `Player pieces: a ship, an infantryman and ${S.colony.max} colonies`, tokens: list.filter(t => t.base === COLOURS[0]), each: playerColours },
   ...["gold", "bells", "crosses"].map(k => ({ name: `coins-${k}`, title: `Coins: ${k}`, tokens: list.filter(t => t.id.startsWith(`${k}-`)) })),
-  { name: "neutral", title: "Settlements, round and first-player markers", tokens: list.filter(t => /^(settlement-|round$|first$)/.test(t.id)) },
+  { name: "settlements", title: `Settlements: ${SETTLEMENT_COPIES} of each number, one for the map and one for the tribe's card`, tokens: list.filter(t => t.id.startsWith("settlement-")) },
+  { name: "markers", title: "Round and first-player markers", tokens: list.filter(t => /^(round|first)$/.test(t.id)) },
   { name: "ruins-wrecks", title: "Ruin and wreck markers", tokens: list.filter(t => t.id === "ruin" || t.id === "wreck") }
 ];
 const placed = new Set(plateSets.flatMap(p => p.tokens.map(t => t.id)));
@@ -416,7 +411,7 @@ for (const g of groups) {
   const body = ds
     .map((d, i) =>
       Object.keys(scad(d, polys.get(d.key)!))
-        .map(part => `translate([${(i % cols) * step}, ${-Math.floor(i / cols) * step}, 0]) color("${part === "base" ? d.base : d.ink}") import("${stlFile("tokens", `${d.key}.${part}`)}");`)
+        .map(part => `translate([${(i % cols) * step}, ${-Math.floor(i / cols) * step}, 0]) color("${part === "ink" ? d.ink : d.base}") import("${stlFile("tokens", `${d.key}.${part}`)}");`)
         .join("\n")
     )
     .join("\n");
@@ -431,7 +426,7 @@ for (const g of groups) {
 // 6. the README
 const mm = (n: number) => `${+n.toFixed(1)}`;
 const size = (d: Design) => {
-  const b = bounds({ v: [...(meshes.get(`${d.key}.base`)?.v ?? []), ...(meshes.get(`${d.key}.ink`)?.v ?? [])], t: [] });
+  const b = bounds({ v: Object.keys(scad(d, polys.get(d.key)!)).flatMap(p => meshes.get(`${d.key}.${p}`)?.v ?? []), t: [] });
   return `${mm(b.size[0]!)} × ${mm(b.size[1]!)} × ${mm(b.size[2]!)}`;
 };
 const rows = designs.map(d => {
@@ -440,7 +435,7 @@ const rows = designs.map(d => {
   const cols = [...new Set(ts.map(t => t.base))].join(", ");
   const parts = Object.keys(scad(d, polys.get(d.key)!));
   const label = new Set(ts.map(t => t.label)).size > 1 ? ts[0]!.label.replace(/, [^,]+$/, "") : ts[0]!.label;
-  return `| ${label} | ${n} | ${size(d)} | ${cols}${parts.length > 1 ? ` + ${d.ink}` : ""} | ${parts.join(" + ")} |`;
+  return `| ${label} | ${n} | ${size(d)} | ${cols}${parts.includes("ink") ? ` + ${d.ink}` : ""} | ${parts.join(" + ")} |`;
 });
 writeFileSync(
   `${OUT}/README.md`,
@@ -469,10 +464,10 @@ Nation tokens are made apart, as two-colour squares with one filament swap: \`pn
 - Gold coins, one filament: a ${COIN.base} mm flat body, and ${COIN.top} mm raised on it a ${COIN.border} mm border and the value. A shape for each value, growing with it: ${Object.entries(COIN.shape).map(([v, x]) => `${v} ${shapeName(x)} ${x.size} mm`).join(", ")} (the mean of the same-area diameter and of width and height).
 - Bells and crosses coins: the same shapes for the same values, with no number: only the icon, once for each point of value (one in the middle; three or five toward the corners). Fewer than the printed set: ${["bells", "crosses"].map(k => `${k} ${["1", "3", "5"].map(v => `${COPIES_3D[`${k}-${v}`]} × ${v}`).join(", ")} (${["1", "3", "5"].reduce((s, v) => s + COPIES_3D[`${k}-${v}`]! * +v, 0)} in all)`).join("; ")}.
 - Edges: ${CHAMFER_LO} mm chamfer at the bottom (no elephant's foot), ${CHAMFER_HI} mm at the top.
-- Ships, infantry, colonies and settlements are figures, printed upright. The ship is a three-master model, 25 mm tall; its hull is longer than a map cell, and its bowsprit and stern castle reach further over the edges; its stern castle, sail bottoms and bow lean out a little past 45°, so test one ship and add supports only if the castle sags. The infantryman, ${MODELLED ? "a sturdy line infantryman in tricorn, lapelled coat and gaiters, at order arms" : "a Continental soldier in tricorn with his musket grounded"}, 26 mm tall, ${MODELLED ? "stands on a 10 mm square base, a cube's size, so he fits a pocket of the ship's hold; every part is at least 0.8 mm thick and only his hat's brim leans past 45°" : "stands on his own sculpted 16 mm round base, too wide for a pocket of the ship's hold; his musket is about 0.8 mm thick, so print him slowly"}. ${MODELLED ? "The sculpted Continental soldier, 26 mm tall on his own 16 mm round base, too wide for the hold, is in `print/three/models/tokens-infantry-sculpted.stl`; print it instead if you like (`pnpm print:3d` puts him on the plates)." : "A sturdier infantryman, a line infantryman in tricorn, lapelled coat and gaiters at order arms, 26 mm tall on a 10 mm square base that fits the hold, every part at least 0.8 mm thick, is in `print/three/models/tokens-infantry-modelled.stl`; print it instead if you like (`pnpm print:3d --infantry=modelled` puts him on the plates)."} A colony is four houses on a 19 mm round base. A settlement is two tipis on a 21.5 mm round base, a map cell across, its number raised in front; it needs no supports.
+- Ships, infantry, colonies and settlements are figures, printed upright. The ship is a three-master model, 25 mm tall; its hull is longer than a map cell, and its bowsprit and stern castle reach further over the edges; its stern castle, sail bottoms and bow lean out a little past 45°, so test one ship and add supports only if the castle sags. The infantryman, ${MODELLED ? "a sturdy line infantryman in tricorn, lapelled coat and gaiters, at order arms" : "a Continental soldier in tricorn with his musket grounded"}, 26 mm tall, ${MODELLED ? "stands on a 10 mm square base, a cube's size, so he fits a pocket of the ship's hold; every part is at least 0.8 mm thick and only his hat's brim leans past 45°" : "stands on his own sculpted 16 mm round base, too wide for a pocket of the ship's hold; his musket is about 0.8 mm thick, so print him slowly"}. ${MODELLED ? "The sculpted Continental soldier, 26 mm tall on his own 16 mm round base, too wide for the hold, is in `print/three/models/tokens-infantry-sculpted.stl`; print it instead if you like (`pnpm print:3d` puts him on the plates)." : "A sturdier infantryman, a line infantryman in tricorn, lapelled coat and gaiters at order arms, 26 mm tall on a 10 mm square base that fits the hold, every part at least 0.8 mm thick, is in `print/three/models/tokens-infantry-modelled.stl`; print it instead if you like (`pnpm print:3d --infantry=modelled` puts him on the plates)."} A colony is four houses on a 19 mm round base. A settlement is a tipi of bark shingles on its own round base, ${SETTLEMENT} mm tall (${mm(14.7 * SETTLEMENT / 18)} × ${mm(14.9 * SETTLEMENT / 18)} mm at the foot), well inside a map cell; its number is that many pips on the side of its rim round the back, round domes 1 mm across pointing outward, a part of their own in the tipi's colour that the slicer merges into it. ${SETTLEMENT_COPIES} of each number: one for the map, one for the tribe's card. The doormat's strands and the pine needles' tips are finer than a nozzle draws and come out rough. It needs no supports.
 - Ruin and wreck markers stand in for the black cubes on revealed ruins and wrecks (remove one when a pawn or ship takes the card): ${MARKERS_3D} of each, enough for 99 games in 100 even with every tile revealed and nothing taken; in the rare game with more, use black cubes for the rest. The ruin is a stepped temple in ruins, 15.7 × 18 × 8.3 mm on its own flat plinth; it needs no supports. The wreck is a broken ship on rocks, 21.5 × 7.8 × 12.9 mm; its rigging is finer than a 0.4 mm nozzle draws and mostly comes out missing, and its bowsprit leans past 45°, so test one without supports first.
 - On the flat tokens every raised line is at least 0.8 mm wide and every gap at least 0.6 mm, so a 0.4 mm nozzle draws them all; finer details of the art were dropped on purpose.
-- Single colour: ships, infantry, colonies, ruins and wrecks (one part). Everything else is two colours, but prints fine in one if you give both parts the same filament.
+- Single colour: ships, infantry, colonies, settlements, ruins and wrecks. Everything else is two colours, but prints fine in one if you give both parts the same filament.
 
 ## Slicer settings (Bambu Studio / OrcaSlicer / PrusaSlicer)
 

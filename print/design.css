@@ -96,6 +96,8 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 .opts { display: flex; flex-direction: column; gap: 1mm; width: 100%; }
 .opt { text-align: left; padding: .9mm 1.6mm 1mm 2mm; border-radius: 1.2mm; background: color-mix(in oklab, var(--deck) 9%, var(--cream)); border-left: .9mm solid var(--deck); }
 .opt b { font-weight: 800; color: var(--deck); }
+.opt .say, .opt .lead, .steps .say { font-family: var(--serif); font-style: italic; font-weight: 500; color: var(--ink2); }
+.opt .lead { display: block; margin-top: .3mm; font-size: .95em; }
 .opt .cost { font: 500 .92em var(--sans); color: var(--mute); }
 /* a roll: the die and its faces on a dark badge, the outcome beside it; the badges in one column, the outcomes aligned */
 .opt .rolls { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: .3mm 1mm; margin: .6mm 0 0 .2mm; }
@@ -114,8 +116,11 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 .back .disc .ic { width: 13mm; height: 13mm; vertical-align: 0; }
 .back .title { position: absolute; left: 0; right: 0; top: 9mm; text-align: center; font: 700 12pt/1 var(--title); letter-spacing: .14em; color: var(--cream); }
 .back .title small { display: block; margin-top: 1.4mm; font-size: .6em; letter-spacing: .22em; opacity: .85; }
-.card.back .tab { position: absolute; left: 50%; top: auto; bottom: 8mm; transform: translateX(-50%); box-shadow: none; height: 7.2mm; padding: 0 4.4mm; border-radius: 1.8mm; background: var(--cream); display: grid; place-items: center; }
-.card.back .tab span { font: 700 9.6pt/1 var(--title); letter-spacing: .04em; color: var(--deck); white-space: nowrap; }
+/* the back's tab as the front's: the deck's colour, white letters, a cream ring */
+.card.back .tab { position: absolute; left: 50%; top: auto; bottom: 8mm; transform: translateX(-50%); height: 7.2mm; padding: 0 4.4mm; border-radius: 1.8mm; display: grid; place-items: center; }
+.card.back .tab span { font: 700 9.6pt/1 var(--title); letter-spacing: .04em; white-space: nowrap; }
+.back .pic { position: absolute; inset: calc(-1 * var(--b, 3mm)); overflow: hidden; }
+.back .pic .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .back .keyline { position: absolute; inset: 3.6mm; border-radius: 2.2mm; border: .3mm solid var(--cream); opacity: .45; }
 
 /* ---- story cards: the text from the panel's top; the panel may take up to two thirds of the card ---- */
@@ -285,7 +290,8 @@ body { font: 500 7.6pt/1.1 var(--sans); color: var(--ink); -webkit-print-color-a
 .tok .emb { position: relative; width: 74%; height: 74%; }
 .tok.war .emb { width: 84%; height: 84%; }
 .tok .ic { position: relative; width: 58%; height: 58%; color: var(--cream); }
-.tok .num { position: relative; font: 900 15pt/1 var(--sans); color: var(--cream); }
+.tok.settle .ic { width: 46%; height: 46%; }
+.tok .pips { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--cream); }
 .tok.big .ic { width: 42%; height: 42%; }
 .tok .cap { position: relative; font: 700 7pt/1 var(--title); color: var(--cream); text-align: center; max-width: 80%; margin-top: .6mm; }
 .tok.money .ring { inset: 2.2mm; background: var(--cream); border: none; box-shadow: 0 0 0 .5mm color-mix(in oklab, var(--deck) 55%, white); }

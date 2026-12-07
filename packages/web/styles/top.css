@@ -13,11 +13,11 @@
 .court button { position:relative }
 .court b { font:800 22px/1 var(--ui);display:flex;gap:3px;align-items:center }
 /* the likely loyalist: a small crown on the emblem */
-/* the points: the sign over the number */
-.court button>b { flex-direction:column;gap:0 }
 .court .loy { position:absolute;left:25px;top:25px;width:16px;height:16px;border-radius:50%;background:#0f3436;display:grid;place-items:center;box-shadow:0 1px 4px #0009 }
 .court b em { font-style:normal;color:var(--hot);font-size:16px;margin-left:2px }
 .court small { font:700 14.500px/1.2 var(--ui);display:flex;gap:3px;align-items:center;opacity:.92 }
+/* the points, and the bells under them, smaller */
+.court button>span:last-child small { font-size:13px;margin-top:2px }
 .court .now .em { box-shadow:0 0 0 3px var(--hot),0 2px 6px #0008 }
 .court .me b::after { content:"" }
 .king { display:flex;gap:9px;align-items:center;margin-left:18px;padding-left:18px;border-left:2px solid #ffffff3d;text-shadow:inherit }

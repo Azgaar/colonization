@@ -31,8 +31,6 @@
         </p>
         <p class="facts">
           <span><rv p="settings.players.min"></rv>–<rv p="settings.players.max"></rv> players</span
-          ><span><rv p="nations.count"></rv> nations</span
-          ><span><rv p="settings.rounds.max"></rv> rounds and a war</span
           ><span>120–180 min</span
           ><span>Ages 14+</span>
         </p>
@@ -43,6 +41,10 @@
         <ol class="toc"></ol>
         <h2>Components</h2>
         <rv-table of="components"></rv-table>
+        <p>
+          Every component is limited to what is in the box. When a card, marker, token or cube runs out, whatever
+          needs it does not happen: for example, a ruin or wreck with no marker left is not placed.
+        </p>
       </section>
 
       <!-- ============================== LEARN TO PLAY ============================== -->
@@ -84,8 +86,7 @@
             and in the war.
           </p>
           <p>
-            Your agents form your own deck. You start with your nation’s <rv p="deck.min"></rv> or
-            <rv p="deck.max"></rv>, and hire more as the game goes on. Each has an education: none 👒, basic 📖 or
+            Your agents form your own deck. You start with your nation’s <rv p="deck.sizes"></rv> agents, and hire more as the game goes on. Each has an education: none 👒, basic 📖 or
             higher 🎓. The better buildings need better educated workers.
           </p>
 
@@ -127,7 +128,7 @@
           <p>
             A game of one or two players plays like any other, but with no loyalist: the King’s army attacks every
             colony. Refusing the tax adds <rv p="settings.tax.refuseExtraSolo"></rv> 🟥 more in a solo game and
-            <rv p="settings.tax.refuseExtraTwo"></rv> 🟥 more with two players. In the sieges, roll the dice for the King
+            <rv p="settings.tax.refuseExtraTwo"></rv> 🟥 more with two players. In the sieges, roll the die 🎲 for the King
             yourselves. Alone, you win if you hold at least one colony after the war; your score tells you how well you
             did.
           </p>
@@ -174,7 +175,8 @@
             </li>
             <li>
               <b>The salon.</b> Shuffle the Founding Fathers into a deck above the Europe board and lay
-              <rv p="settings.fathers.salon"></rv> of them face up beside it.
+              <rv p="settings.fathers.salon"></rv> of them face up beside it. Fathers that leave the salon unwon go to
+              a discard beside the deck, shuffled into a new deck when the deck runs out.
             </li>
             <li>
               <b>Buildings.</b> Sort the building cards into stacks on the Europe board’s building places:
@@ -221,10 +223,9 @@
           </p>
           <p>
             Any agent can take any standard action and adds its talent where it applies, except where an action asks for
-            a certain agent: an <b>attack</b> needs an agent with 🗡️ and
-            <b>work in a building</b> enough education. The <b>criminal</b> and the <b>slave</b> may only produce or be
-            retrained in a school; they still count 1 in battle as support, and may be discarded to pay a card
-            cost.
+            a certain agent: an <b>attack</b> needs an agent with 🗡️, and
+            <b>work in a building</b> needs enough education. The <b>criminal</b> and the <b>slave</b> may only produce, supply or be
+            retrained in a school.
           </p>
           <div class="detail" data-title="Your agent pool">
             <p>
@@ -238,9 +239,10 @@
           </div>
           <div class="remember" data-title="The warehouse limit">
             <p>
-              Your warehouse never holds more than <rv p="settings.warehouse.base"></rv> resources, or
-              <rv p="warehouse.full"></rv> with a warehouse building. The moment it would, discard the excess at once,
-              choosing which.
+              Your warehouse holds <rv p="settings.warehouse.base"></rv> resources, or
+              <rv p="warehouse.full"></rv> with a warehouse building. A full warehouse does not stop you producing or
+              gaining resources: right after the gain, before anything else happens, discard the excess, choosing
+              which.
             </p>
           </div>
 
@@ -299,7 +301,7 @@
           <h4>Explore</h4>
           <p>
             For <rv p="settings.move.explore"></rv> 💨, turn face up a face-down tile that your token’s cell touches, by a side or a corner, its arrow pointing the
-            same way as the others. On the new tile, put a black cube ⬛ on each ruin and wreck, and place settlements as described
+            same way as the others. On the new tile, put a ruin marker on each ruin and a wreck marker on each wreck, and place settlements as described
             in <i>Natives</i>.<span class="book-only"> <i>Map tiles</i>, in the reference, shows every picture a tile can carry.</span>
           </p>
 
@@ -308,7 +310,7 @@
             When your ship is on water next to one of your colonies, moving resources between its hold and your
             warehouse costs <rv p="settings.move.cargo"></rv> 💨 per trip, with any number of resources at once. The
             hold has <rv p="settings.hold.size"></rv> spaces: one for each resource, one for the pawn and one for each
-            damage.
+            damage, marked by a red cube.
           </p>
 
           <h4>Land and embark</h4>
@@ -326,7 +328,7 @@
 
           <h4>Ruins and wrecks</h4>
           <p>
-            When your pawn enters a ruin, or your ship enters a wreck, remove its black cube and resolve the top card of
+            When your pawn enters a ruin, or your ship enters a wreck, remove its marker and resolve the top card of
             that deck at once. If the card ends your move, the points you have left are lost, for both tokens.
           </p>
 
@@ -340,7 +342,7 @@
             </li>
             <li>
               A <b>pawn</b> sent back goes aboard its own ship, wherever the ship is. Cargo that no longer fits the hold
-              is lost.
+              is lost; the pawn keeps its place aboard even when damage fills the hold.
             </li>
           </ul>
         </div>
@@ -390,7 +392,7 @@
             plus the talent and Fathers. A few agents, such as the trapper in the forest, can also produce where the
             land itself gives nothing.
           </p>
-          <p>Cells and buildings may be worked any number of times in a round.</p>
+          <p>The same cell and the same building may be worked any number of times in a round.</p>
 
           <h4>Produce in a building</h4>
           <p>
@@ -413,15 +415,16 @@
 
           <h3>Build</h3>
           <p>
-            Pay the building’s cost in timber 🟫 from your warehouse and put its card on a free building place of your nation board. You may own
+            With at least one colony, pay the building’s cost in timber 🟫 from your warehouse and put its card on a free building place of your nation board. You may own
             up to <rv p="settings.buildings.max"></rv> buildings, never two of a kind. An <b>improvement</b> needs its
             basic building, which stays and keeps its place. There is only one of each improvement, so only one player
-            can build it. A building destroyed in an attack or a raid goes back to the supply.
+            can build it. A building destroyed in an attack or a raid goes back to the supply. An improvement stays, and
+            keeps working, even when its basic building is destroyed.
           </p>
 
           <h3>Supply</h3>
           <p>
-            Spend 1 🟦 from your warehouse to draw 1 card. It replaces the agent you played: a way to swap a weak card,
+            With at least one colony, spend 1 🟦 from your warehouse to draw 1 card. It replaces the agent you played: a way to swap a weak card,
             not to gain one.
           </p>
 
@@ -461,21 +464,22 @@
           <h3>Trade</h3>
           <p>
             Sell any resources from your hold at the current prices; the gold goes to you. Each cube you sell goes onto
-            that resource’s <b>demand track</b>, which has one space per player. When the track fills, the price falls
-            by 1 (never below 0) and the track keeps only the cubes beyond it. One sale can fill a track more than once.
+            that resource’s <b>demand track</b>. When its cubes reach the number of players, take that many off and
+            the price falls by 1 (never below 0). One sale can do this more than once.
             Everything you sell in one action sells at the price it had before.
           </p>
           <div class="example" data-title="Example">
             <p>
-              In a three-player game, silver sells at 5 🟡 and its track holds 1 cube. Eva sells 4 ⬜ and gets 20 🟡.
-              Her second cube fills the track, the price falls to 4, and her last two cubes stay on the track.
+              In a three-player game, silver sells at 5 🟡 and its track already has 1 cube on it. Eva sells 4 ⬜ and gets 20 🟡.
+              Her second cube makes 3, the number of players: those 3 come off, the price falls to 4, and her last two cubes stay on the track.
             </p>
           </div>
 
           <h3>Hire</h3>
           <p>
             Buy 1 or <rv p="settings.hire.max"></rv> different agents from the pier at their printed price. They go to
-            your discard, and the pier refills at once. Instead of buying, you may discard the whole pier and deal it
+            your discard, and the pier refills at once: the stacks left close up to the left, and new agents are dealt
+            at the right end. Instead of buying, you may discard the whole pier and deal it
             anew.
           </p>
 
@@ -508,7 +512,7 @@
         <header>
           <img src="../../packages/web/art/event/pirate_ambush.webp" alt="" />
           <h2>Combat</h2>
-          <p>Battles are decided by the cards both sides commit, and a handful of dice.</p>
+          <p>Battles are decided by the cards both sides commit, and a few rolls of the die.</p>
         </header>
         <div class="cols">
           <h3>Attack</h3>
@@ -520,7 +524,7 @@
             <li>A ship cannot attack the land, except by bombardment.</li>
             <li>
               A pawn attacking from its ship, or attacking a ship by the coast, fights at
-              <rv p="settings.combat.landingPenalty"></rv> 🗡️.
+              <rv p="settings.combat.landingPenalty"></rv> 🗡️. A pawn aboard can attack the land, but never a ship.
             </li>
             <li>
               A <b>bombardment</b> lets a ship attack the land, or a pawn attack a ship, without that penalty. A
@@ -535,16 +539,17 @@
             together. The defender may also add the top card of their deck, unseen. Each side then counts:
           </p>
           <ul>
-            <li><b>1 for every card</b> it committed, the played card included;</li>
-            <li>the 🗡️ printed on those cards for this kind of battle;</li>
+            <li><b>1 for every card</b> it committed, the played card included; any agent can join, even one with no 🗡️;</li>
+            <li>the 🗡️ printed on those cards for this kind of battle; in a bombardment, each attacking card counts the
+              better of its two 🗡️;</li>
             <li>its other bonuses; the defender also adds the terrain of its cell.</li>
           </ul>
           <p>All committed cards go to their owners’ discards.</p>
 
-          <h3>The dice</h3>
+          <h3>The die</h3>
           <p>
             If the attacker is not stronger, the attack fails; only an attack on a settlement still angers its tribe
-            (see <i>Natives</i>). Otherwise the attacker rolls one die 🎲 for each point of difference. Every
+            (see <i>Natives</i>). Otherwise the attacker rolls the die 🎲 once for each point of difference. Every
             <rv p="success"></rv> is a success, and every success does 1 damage. A victory with at least one success
             gives the winner +<rv p="settings.combat.victoryBells"></rv> 🔔. Only battles before the war give bells: sieges in the
             War of Independence give none.
@@ -552,7 +557,7 @@
           <div class="example" data-title="Example">
             <p>
               Eva attacks Fiona’s pawn in a forest with a soldier (1 for the card, +2 🗡️) and adds a colonist from her
-              hand: 4. Fiona adds one card, 1, and the forest gives her +1: 2. Eva rolls 2 dice and gets a 6: one
+              hand: 4. Fiona adds one card, 1, and the forest gives her +1: 2. Eva rolls the die twice and gets a 6 once: one
               success. Fiona’s pawn goes back aboard its ship, and Eva gains <rv p="settings.combat.victoryBells"></rv> 🔔.
             </p>
           </div>
@@ -561,7 +566,7 @@
           <ul>
             <li><b>A pawn:</b> one success sends it back aboard its ship.</li>
             <li>
-              <b>A ship:</b> each success is 1 damage, taking a space in its hold, up to
+              <b>A ship:</b> each success is 1 damage, a red cube taking a space in its hold, up to
               <rv p="settings.hold.maxDamage"></rv>. The ship goes to Europe, or, if its owner has a shipyard, next to
               their colony, fully repaired. A winning ship may take the loser’s cargo into its free hold space, then
               leave the rest to the loser or sink it; any cargo that no longer fits the damaged hold is lost. A pawn
@@ -571,8 +576,9 @@
               <b>A colony:</b> the defender adds +<rv p="settings.combat.colonyDefence"></rv>, the terrain, and a
               stockade (+<rv p="buildings.stockade.defence"></rv>) and a fort (+<rv p="buildings.fort.defence"></rv>),
               which add up. Each success takes 1 resource of the attacker’s choice into their warehouse, or destroys one
-              of the cheapest buildings. Then the attacking pawn moves to its owner’s nearest colony, or aboard its
-              ship if they have none; a bombarding ship stays where it is.
+              of the cheapest buildings. After an attack with at least one success, the attacking pawn moves to its
+              owner’s nearest colony, or aboard its ship if they have none; a bombarding ship stays where it is.
+              Otherwise every token stays where it is.
             </li>
           </ul>
         </div>
@@ -590,20 +596,27 @@
             Every village on the tiles belongs to one tribe: the one whose village it shows, as drawn on the tribe’s
             card. When you reveal a village, and fewer than
             <rv p="settings.natives.maxSettlements"></rv> settlements have been placed in the game, take a card of that
-            tribe and put the next settlement marker there. The card shows the tribe’s population
-            👥 (black cubes) and its hostility 💢 (red cubes), from 0 to <rv p="settings.natives.maxHostility"></rv>. If
+            tribe and put the next settlement marker there and its twin, with the same number, on that card. The card holds that settlement’s population
+            👥 (black cubes) and the tribe’s hostility 💢 (red cubes), from 0 to <rv p="settings.natives.maxHostility"></rv>. If
             the tribe has no card left, or the limit is reached, the cell is plain land.
           </p>
           <p>
-            Settlements are numbered in the order they appear, and events call them by these numbers. All the
-            settlements of one tribe share one hostility: keep its red cubes on one of the tribe’s cards.
+            Settlements are numbered in the order they appear, and events call them by these numbers. A marker shows
+            its number as pips round its rim. Every number has two markers: one stands on the map, its twin lies on
+            the settlement’s tribe card, so you can tell which card is which settlement’s. All the settlements of one
+            tribe share one hostility: keep its red cubes on one of the tribe’s cards.
+          </p>
+          <p>
+            A ruin or wreck card that changes 💢 means the settlement nearest to that ruin or wreck, counted in steps,
+            diagonal steps included; you break ties. The change applies to its whole tribe. With no settlement on the
+            map, skip that part.
           </p>
 
           <h3>Dealing with a settlement</h3>
           <p>These actions need your pawn or ship next to the settlement.</p>
           <ul>
             <li>
-              <b>Gift:</b> give 1 resource of any kind from your warehouse. The tribe’s hostility falls by that
+              <b>Gift:</b> to a tribe whose hostility is above 0, give 1 resource of any kind from your warehouse. The tribe’s hostility falls by that
               resource’s price in Europe, so goods calm more than food.
             </li>
             <li>
@@ -620,7 +633,7 @@
             </li>
             <li>
               <b>Alliance:</b> at hostility <rv p="settings.natives.allianceMax"></rv> or lower, any agent may
-              ally with a settlement that has no ally yet. A gift that brings the hostility to 0 makes the alliance too. Put one of your nation tokens on its card; with none left, you cannot ally. In the war, each ally gives you
+              ally with a settlement that has no ally yet. A gift that brings the hostility to 0 makes the alliance too. Put one of your nation tokens on its card. In the war, each ally gives you
               a Brave card worth <rv p="settings.war.allyCubes"></rv> 🗡️. The alliance ends if the hostility reaches
               <rv p="settings.natives.allianceBreak"></rv>.
             </li>
@@ -643,7 +656,7 @@
             <li>at <rv p="hostility.raidFrom"></rv> or more, they <b>raid</b> that colony.</li>
           </ul>
           <p>
-            In a raid, the colony’s owner discards <rv p="settings.raid.resources"></rv> resources or loses 1 building;
+            In a raid, the colony’s owner chooses: discard <rv p="settings.raid.resources"></rv> resources of their choice, or lose 1 building of their choice;
             with fewer resources and no building, all their resources are lost. With a stockade, raids never take a
             building: you discard resources only. With a fort, there are no raids on your colonies. Distances are counted in steps, diagonal steps included; ties go to the player first
             in turn order. If that settlement, or any colony, does not exist, nothing happens.
@@ -672,10 +685,10 @@
               natives stir last.
             </li>
             <li>
-              “Most” (“Most 🟧”, the player with the most): in a tie, the one closest clockwise from the first player, starting with the
-              first player. If nobody has any, nothing happens.
+              “Most” (“Most 🟧”, the player with the most) and “Fewest”: in a tie, nobody is chosen and that part of the
+              event does not happen. If nobody has any, nothing happens either.
             </li>
-            <li>Stock means your warehouse, not your ship’s hold.</li>
+            <li>Resources on event cards always mean your warehouse, never your ship’s hold.</li>
             <li>
               Prices stay between 0 and <rv p="settings.market.maxPrice"></rv> 🟡, and price changes leave the demand
               tracks alone.
@@ -685,13 +698,13 @@
               secret, at the same time.
             </li>
             <li>Royal Army cubes “for each player” count every player.</li>
-            <li>Smugglers buy at the current market price, without agents’ bonuses.</li>
+            <li>Selling to smugglers: each resource earns the price on the market board, changed only as the card says; agents’ selling bonuses do not count.</li>
           </ul>
 
           <h3>Ruins and wrecks</h3>
           <p>
-            The ruins deck holds <rv p="ruins.count"></rv> cards and the wrecks deck <rv p="wrecks.count"></rv>. Resolve
-            the card at once; most offer a choice.
+            Visiting a ruin or a wreck draws the top card of its own deck: <rv p="ruins.count"></rv> ruin cards,
+            <rv p="wrecks.count"></rv> wreck cards. Resolve the card at once; most offer a choice.
           </p>
           <ul>
             <li>
@@ -702,6 +715,7 @@
               “(🗡️ agent)” or “(scout)” after an option: the agent you played for this move, or one you discard from
               your hand.
             </li>
+            <li>An option that costs cards: discard that many from your hand; any agents will do.</li>
             <li>A scout ignores effects marked 💀.</li>
             <li>
               💢 on these cards is the hostility of the nearest 🛖, counted in steps from your token, diagonal steps included; you break ties.
@@ -712,8 +726,8 @@
               the rest of the card still happens.
             </li>
             <li>“To ⛵” means into the ship’s hold; gains there fill only its free space; the rest is lost.</li>
-            <li>Losses of ✝️ and 🔔 stop at 0, but an option that costs 🔔 needs you to have them.</li>
-            <li>Used cards go to a discard, shuffled into a new deck if the deck runs out.</li>
+            <li>A −✝️ is a loss: it stops at 0. A −🔔 or −🟡, or a price in brackets, is a cost: you can choose that option only if you can pay it.</li>
+            <li>Used cards go face up to a discard pile.</li>
           </ul>
 
           <h3>Founding Fathers</h3>
@@ -737,7 +751,7 @@
           <img src="../../packages/web/art/event/seven_years_war.webp" alt="" />
           <h2>The War of Independence</h2>
           <p>
-            The colonies rise. The King answers with every soldier he has gathered, and one governor stands with him.
+            The colonies rise. The King answers with every soldier he has gathered, and one of you may stand with him.
           </p>
         </header>
         <div class="cols">
@@ -748,15 +762,18 @@
           </p>
           <p>
             It is fought on the <b>colony slots</b> above the nation boards, each named after one of your colonies, in
-            the order you founded them: whatever is sent to a colony goes on its slot, not on the map. From step 2 on, players act clockwise, starting with the loyalist; with no loyalist, start
-            with the first player.
+            the order you founded them: whatever is sent to a colony goes on its slot, not on the map.
           </p>
 
           <h3>1. Sides</h3>
           <p>
             Everyone is a <b>patriot</b>, except in a game of <rv p="settings.war.loyalistFrom"></rv> or more players:
-            there the player with the fewest 🔔 becomes the <b>loyalist</b>, unless every player has
-            <rv p="settings.war.bells"></rv> 🔔 or more; if the fewest 🔔 are tied, there is no loyalist. With no loyalist, skip every rule about the loyalist below.
+            there the player with the fewest 🔔 becomes the <b>loyalist</b>, however many 🔔 they have; if the fewest 🔔
+            are tied, there is no loyalist. With no loyalist, skip every rule about the loyalist below.
+          </p>
+          <p>
+            The loyalist takes the first-player marker; with no loyalist, it stays where it is. From here on, everything
+            in the war goes clockwise from the first player.
           </p>
 
           <h3>2. The King’s army</h3>
@@ -767,10 +784,8 @@
             </li>
             <li>
               Share the redcoats out evenly among the slots of the patriots’ colonies. Any left over go one each to the
-              colonies of the patriot with the most 🔔 (ties: more ✝️, then more 🟡), colony 1 first, then to the next
-              patriot’s, and so on. With 7 redcoats and two patriots, Anna with two colonies and Boris with two, Anna
-              having more 🔔: each colony gets 1, and the 3 left go to Anna’s two colonies and Boris’s colony 1. The
-              King never attacks the loyalist.
+              colonies of the patriot with the most 🔔 (on a tie, the one nearer the first player), colony 1 first,
+              then to the next patriot’s, and so on. The King never attacks the loyalist.
             </li>
             <li>
               <b>The war-path.</b> Each settlement at hostility <rv p="settings.war.hostileFrom"></rv> or more joins the
@@ -778,12 +793,21 @@
               the first player in turn order, then the colony founded first). They fight as the Royal Army there.
             </li>
           </ol>
+          <div class="example" data-title="Example">
+            <p>
+              Anna, Boris and Clara go to war. Clara has the fewest 🔔, so she is the loyalist and takes the
+              first-player marker. The barracks hold 7 🟥, and the tactic drawn adds none. Anna has 14 🔔 and Boris 11,
+              and each has two colonies: the four patriot colonies get 1 🟥 each, and 3 are left. They go one each to
+              Anna’s colony 1, Anna’s colony 2 and Boris’s colony 1. Anna’s colonies and Boris’s colony 1 face 2 🟥
+              each, Boris’s colony 2 faces 1, and Clara’s colonies face none.
+            </p>
+          </div>
 
           <h3>3. Raising troops</h3>
           <p>
-            Everyone picks up their whole agent pool, hand, deck and discard, as one hand. Then, in turn and openly,
-            players take their war cards. War cards have the agents’ back and join your hand; when the war is over, they
-            count as agents in your pool.
+            Everyone picks up their whole agent pool, hand, deck and discard, as one hand. Then, in turn and openly, each
+            player takes the war cards below into that hand. War cards have the same back as agents, so nobody can tell
+            them apart once placed. After the war they stay in your agent pool and score as agents.
           </p>
           <ul>
             <li>
@@ -800,9 +824,8 @@
             </li>
           </ul>
           <p>
-            The box holds <rv p="settings.war.militiaCards"></rv> Militia and
-            <rv p="settings.war.mercenaryCards"></rv> Mercenary cards. When a pile runs out, nobody can buy more of
-            them.
+            Militia and Mercenaries each have their own deck: <rv p="settings.war.militiaCards"></rv> Militia cards
+            and <rv p="settings.war.mercenaryCards"></rv> Mercenary cards. When a deck runs out, nobody can take more of them.
           </p>
 
           <h3>4. Placing the cards</h3>
@@ -818,10 +841,10 @@
             </li>
           </ul>
           <p>
-            On an enemy’s slot, put one of your nation tokens on your stack, so everyone knows whose it is. If you place there
-            again, add the cards to that stack. Cards on your own slots need no token. The tokens on your allies’ cards
-            stay there, so of your <rv p="settings.players.nationTokens"></rv> you may have fewer to attack with: with none left, you attack no new colony,
-            but you may still add to your stacks and guard your own.
+            On an enemy’s slot, put one of your nation tokens on top of your stack, so everyone knows whose it is. If you
+            place there again, add the cards to that stack: no new token. Cards on your own slots need no token. Tokens
+            on your allies’ settlement cards stay there and cannot be used. With no token left, you cannot attack another
+            colony, but you can still add cards to your stacks and defend your own colonies.
           </p>
           <div class="remember" data-title="Bluff">
             <p>
@@ -832,52 +855,49 @@
 
           <h3>5. The sieges</h3>
           <p>
-            Resolve the slots one at a time, starting with the loyalist’s colony 1 and going clockwise. Turn the cards
+            Resolve the slots one at a time, starting with the first player’s colony 1 and going clockwise. Turn the cards
             there face up. A card adds only its 🗡️, not 1 for being played. A colony with no enemy cubes or cards on its
             slot is not attacked.
           </p>
           <p>
             <b>A patriot colony.</b> Attack: <rv p="settings.war.refStrength"></rv> 🗡️ for each 🟥, plus the tactic,
             plus the loyalist’s cards. Defence: <rv p="settings.war.baseDefence"></rv>, plus the terrain, plus your
-            stockade and fort, plus <rv p="settings.war.tokenBonus"></rv> for each of your tokens on or next to the
-            colony (a pawn aboard its ship is not on the map: only the ship counts), plus your cards.
+            stockade and fort, plus your cards.
           </p>
           <p>
             <b>A loyalist colony.</b> Attack: the patriots’ cards. Defence: <rv p="settings.war.baseDefence"></rv>, plus
-            the terrain, plus the loyalist’s stockade and fort, plus their tokens, plus their cards. The King’s tactic
+            the terrain, plus the loyalist’s stockade and fort, plus their cards. The King’s tactic
             plays no part here.
           </p>
           <p>
-            If the attack is not stronger, the colony holds. Otherwise the attacker rolls one die for each point of
-            difference, at most <rv p="settings.war.diceCap"></rv>; for the King alone, any other player rolls. No
-            success: against the odds, the colony holds. One success or more: the colony falls.
+            If the attack is not stronger, the colony holds. Otherwise the attacker rolls the die 🎲 once for each point of
+            difference; for the King alone, any other player rolls. No success: the colony holds. One
+            success or more: the colony falls.
           </p>
           <p><b>Who takes a fallen colony</b></p>
           <ul>
             <li>
-              <b>A patriot colony:</b> compare the loyalist’s cards there with the Royal Army (<rv
-                p="settings.war.refStrength"
-              ></rv>
-              for each 🟥, plus the tactic). If the loyalist is stronger, they take the colony: replace its marker with
-              one of theirs. If the King is stronger, the colony is lost: remove its marker, and nobody scores it. On a
-              tie, the loyalist and the player on their left, for the King, each roll a die; the higher wins, rolling
+              <b>A patriot colony:</b> compare the two parts of the attack. If the loyalist’s cards are stronger than the
+              King’s part, the loyalist takes the colony: they put one of their nation tokens on its name on the owner’s
+              board. If the King is stronger, the colony is lost: remove its marker, and nobody scores it. On a
+              tie, the loyalist and the player on their left, for the King, each roll the die 🎲; the higher wins, rolling
               again on a tie.
             </li>
             <li>
-              <b>A loyalist colony:</b> the patriot with the most 🗡️ there takes it. Tied patriots each roll a die; the
+              <b>A loyalist colony:</b> the patriot with the most 🗡️ there takes it and puts one of their nation tokens on
+              its name on the loyalist’s board. Tied patriots each roll the die 🎲; the
               higher wins, rolling again on a tie.
             </li>
           </ul>
           <p>
-            A colony taken in the war may take a nation past <rv p="settings.colony.max"></rv> colonies. If its colony
-            markers run out, mark the colony with one of its nation tokens.
+            A colony taken in the war may take a nation past <rv p="settings.colony.max"></rv> colonies.
           </p>
           <div class="example" data-title="Example">
             <p>
               Gregor’s colony 2 has 9 🟥 and a loyalist stack of three cards: a soldier (2), a brave (2) and a colonist
-              (0), so the attack is 9 + 4 = 13. Gregor defends with 1, +1 for the forest, +1 for his stockade, +1 for
-              his ship next to the colony, and his own stack: a dragoon (3), a militia (1), a mercenary (1) and a
-              planter (0) for his bluff, 9 in all. The loyalist rolls 4 dice and gets 1, 3, 4 and 5: one success, and
+              (0), so the attack is 9 + 4 = 13. Gregor defends with 1, +1 for the forest, +1 for his stockade and his
+              own stack: a dragoon (3), a militia (1), a mercenary (1) and a planter (0) for his bluff, 8 in all. The
+              loyalist rolls the die 5 times and gets 1, 2, 3, 4 and 5: one success, and
               the colony falls. The loyalist’s 4 🗡️ are less than the King’s 9, so the colony is lost: nobody scores it.
             </p>
           </div>
@@ -940,7 +960,7 @@
           <p>
             Drop fractions. A nation with no colony after the war is destroyed and scores 0, whatever else it has.
             To win you must hold at least one colony and have the most points. Ties go to the player
-            with more gold, then more agents; if still tied, the victory is shared. If nobody holds a colony, the Crown
+            with more gold, then more crosses, then more agents; if still tied, the victory is shared. If nobody holds a colony, the Crown
             wins.
           </p>
         </div>
@@ -1028,14 +1048,14 @@
               card the job it does best.
             </li>
             <li>
-              <b>A full hand first.</b> If your nation starts with fewer than <rv p="settings.hand.size"></rv> agents,
-              the hire that brings you to <rv p="settings.hand.size"></rv> is a whole extra action every round: worth it
-              early. Beyond that, hiring brings better cards, not more of them: hire only when the new talent beats your
+              <b>A full hand first.</b> If events leave you with fewer than <rv p="settings.hand.size"></rv> agents,
+              the hire that brings you back to <rv p="settings.hand.size"></rv> is a whole extra action every round:
+              worth it at once. Beyond that, hiring brings better cards, not more of them: hire only when the new talent beats your
               weakest card, early enough to pay back. A bigger deck also brings each good card round less often.
             </li>
             <li>
               <b>Education opens buildings.</b> Prefer agents who can work your town hall and better buildings. A
-              criminal or a slave only produces; a school can retrain it later.
+              criminal or a slave only produces or supplies; a school can retrain it later.
             </li>
             <li>
               <b>Small actions add up slowly.</b> 1 🟦 or 1 🟫 is worth little unless you need it now; a building, a
@@ -1126,14 +1146,8 @@
               the game.
             </li>
             <li>
-              <b>Defence adds up:</b> the colony itself, its terrain, the stockade and then the fort, your ship and pawn
-              on or next to it, Braves from allies, fighting agents, militia and mercenaries. The King’s tactic may take
+              <b>Defence adds up:</b> the colony itself, its terrain, the stockade and then the fort, Braves from allies, fighting agents, militia and mercenaries. The King’s tactic may take
               some of it away, terrain for one: allow for it.
-            </li>
-            <li>
-              <b>Tokens count for every colony they touch.</b> One ship between two coastal colonies adds to both.
-              Before the war, put the ship and the pawn where they help most; a pawn aboard counts only through its
-              ship.
             </li>
             <li>
               <b>Fighters need not wait.</b> Your whole agent pool comes back to hand for the war, so use your soldiers
@@ -1146,7 +1160,7 @@
             </li>
             <li>
               <b>Close the gap exactly.</b> Put strength only where it turns a fall into a hold. An equal fight holds,
-              and a colony one point short is attacked with a single die: it holds unless that die is a success. If you
+              and a colony one point short is attacked with a single roll: it holds unless that roll is a success. If you
               cannot hold everything, put everything on what you can: two colonies held beat three lost.
             </li>
             <li>
@@ -1320,13 +1334,13 @@
         <h3>Ruins</h3>
         <p>
           Ruins stand on land, in any of these pictures; every ruin works the same. When the tile is revealed, put a
-          black cube ⬛ on each; the first pawn to enter takes the top ruin card (see <i>Moving and exploring</i>).
+          ruin marker on each; the first pawn to enter takes the top ruin card (see <i>Moving and exploring</i>).
         </p>
         <rv-table of="tileRuins"></rv-table>
         <h3>Wrecks</h3>
         <p>
-          Wrecks float on the sea, in any of these pictures; every wreck works the same. Mark each with a black cube ⬛
-          too; the first ship to enter takes the top wreck card.
+          Wrecks float on the sea, in any of these pictures; every wreck works the same. Mark each with a wreck
+          marker; the first ship to enter takes the top wreck card.
         </p>
         <rv-table of="tileWrecks"></rv-table>
         <h3>Villages</h3>
@@ -1358,7 +1372,7 @@
               <rv p="settings.war.bells"></rv>, and score for patriots.
             </dd>
             <dt>Bombardment</dt>
-            <dd>A ship attacking the land, or a pawn attacking a ship, without the landing penalty.</dd>
+            <dd>A ship attacking the land, or a pawn attacking a ship, without the <rv p="settings.combat.landingPenalty"></rv> 🗡️ penalty.</dd>
             <dt>Brave</dt>
             <dd>A war card worth <rv p="settings.war.allyCubes"></rv> 🗡️, one for each settlement allied to you.</dd>
             <dt>Colony</dt>
@@ -1376,9 +1390,9 @@
             <dt>Crosses ✝️</dt>
             <dd>Faith. They recruit agents and convert natives. At most <rv p="settings.crosses.max"></rv>.</dd>
             <dt>Damage</dt>
-            <dd>A wound to a ship, taking one space in its hold. A damaged ship cannot move or attack.</dd>
+            <dd>A wound to a ship: a red cube taking one space in its hold. A damaged ship cannot move or attack.</dd>
             <dt>Demand track</dt>
-            <dd>One per resource, one space per player. When it fills, the price falls.</dd>
+            <dd>One per resource. When its cubes reach the number of players, they come off and the price falls by 1.</dd>
             <dt>Education</dt>
             <dd>None 👒, basic 📖 or higher 🎓. A building needs a worker educated at least as well as itself.</dd>
             <dt>Europe</dt>
@@ -1399,7 +1413,7 @@
             <dt>Patriot</dt>
             <dd>A player who fights for independence.</dd>
             <dt>Pier</dt>
-            <dd>The row of agents for hire in Europe.</dd>
+            <dd>The row of agents for hire in Europe, read from the left; new agents are dealt at the right end.</dd>
             <dt>Redcoat 🟥</dt>
             <dd>One of the King’s soldiers: a red cube. Every redcoat attacks with <rv p="settings.war.refStrength"></rv> 🗡️.</dd>
             <dt>Royal Army</dt>
@@ -1452,7 +1466,7 @@
           </ul>
           <h3>Combat</h3>
           <p>
-            1 per card, plus 🗡️, plus bonuses. Roll a die for each point of difference; every <rv p="success"></rv> is a
+            1 per card, plus 🗡️, plus bonuses. Roll the die 🎲 once for each point of difference; every <rv p="success"></rv> is a
             success.
           </p>
           <h3>Actions</h3>

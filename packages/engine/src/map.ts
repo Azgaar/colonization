@@ -95,7 +95,8 @@ export function reveal(s: State, f: number, p: number) {
   const cells = fragCells(s, f);
   for (const c of cells) {
     const poi = s.map.poi[c];
-    if (poi === 'ruin' || poi === 'wreck') s.poi[c] = poi;
+    // Components are limited: a ruin or wreck with no marker left in the box is not placed.
+    if (poi === 'ruin' || poi === 'wreck') { if (Object.values(s.poi).filter((x) => x === poi).length < s.def.settings.markers[poi]) s.poi[c] = poi; }
     else if (poi === 'village') placeSettlement(s, c);
   }
   for (const m of mods(s, p, 'onReveal')) {

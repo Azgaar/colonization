@@ -607,6 +607,15 @@ describe('Natives', () => {
     runTasks(s, { t: 'activate', n: 1 });
     expect([P(s).wh.silver, s.hostility.sioux]).toEqual([3, 4]);
   });
+  it('[N-13] with Pocahontas a gift that leaves the hostility at 1 makes the alliance', () => {
+    const s = village({ hostility: 2 });
+    father(s, 0, 'pocahontas');
+    P(s).wh = stock({ food: 1 });
+    s.price.food = 1;
+    turn(s, 0, 'colonist', 'colonist');
+    play(s, 'colonist', 'gift', { r: 'food' });
+    expect([s.hostility.sioux, s.settlements[0].ally]).toEqual([1, 0]);
+  });
   it('[N-14] a settlement may appear next to a colony', () => {
     const s = game(1);
     world(s, { [at(5, 4)]: { t: 'grassland', poi: 'village' }, [at(5, 5)]: 'grassland' });
@@ -614,6 +623,14 @@ describe('Natives', () => {
     s.revealed[4] = false;
     runReveal(s, 4);
     expect(s.settlements.length).toBe(1);
+  });
+  it('[M-6] a ruin with no marker left in the box is not placed', () => {
+    const s = game(1);
+    world(s, { [at(5, 4)]: { t: 'grassland', poi: 'ruin' }, [at(5, 5)]: { t: 'grassland', poi: 'ruin' } });
+    for (let i = 0; i < s.def.settings.markers.ruin - 1; i++) s.poi[at(9, i)] = 'ruin';
+    s.revealed[4] = false;
+    runReveal(s, 4);
+    expect([s.poi[at(5, 4)], s.poi[at(5, 5)]]).toEqual(['ruin', undefined]);
   });
 });
 const runReveal = (s: ReturnType<typeof game>, f: number) => map.reveal(s, f, 0);
@@ -687,8 +704,12 @@ describe('Founding Father rules', () => {
     P(s, 1).inf = at(5, 9);
     s.poi[at(9, 9)] = 'ruin';
     onGain(s, 'samuel_de_champlain');
-    expect(legal(s).map((c) => c.cell ?? c.c)).toEqual([at(2, 5), at(5, 5), 'skip']);
-    for (const c of [at(5, 5), at(7, 7), at(9, 5)]) colony(s, 0, c);
+    expect(legal(s).map((c) => c.cell ?? c.c)).toEqual([at(2, 5), at(5, 5), at(9, 9), 'skip']);
+    // On a ruin: the colony takes its cube away, and no ruin card is drawn.
+    const ruins = s.ruinDeck.length;
+    act(s, { c: 'cell', cell: at(9, 9) });
+    expect([s.poi[at(9, 9)], s.ruinDeck.length, s.colonies.at(-1)]).toEqual([undefined, ruins, { cell: at(9, 9), owner: 0 }]);
+    for (const c of [at(5, 5), at(7, 7)]) colony(s, 0, c);
     onGain(s, 'samuel_de_champlain');
     expect(s.pending!.kind).toBe('stop');
   });
@@ -754,18 +775,19 @@ describe('Event rules', () => {
     expect(P(s, 1).gold).toBe(2); // the price fell first
     expect(s.pending).toMatchObject({ player: 2 });
   });
-  it('[V-3] ties go to the closest to the first player; nobody if all have none', () => {
+  it('[V-3] a tie for the most picks nobody (DD-224); nobody if all have none', () => {
     const s = game(3);
-    s.first = 2;
-    for (const p of s.players) p.wh = stock({ goods: 2 });
+    for (const p of s.players) { p.gold = 9; p.wh = stock({ goods: 2 }); }
+    P(s, 2).wh = stock({ goods: 2 });
+    P(s, 0).wh = stock({ goods: 1 });
     event(s, 'industrial_boom');
-    expect(s.ref).toBe(1);
+    expect([s.ref, s.pending?.kind]).toEqual([0, 'stop']); // nobody was asked to pay
     const t = game(3);
     event(t, 'industrial_boom');
     expect(t.ref).toBe(0);
-    for (const p of s.players) { p.gold = 9; p.wh = stock({ goods: 2 }); }
+    P(s, 1).wh = stock({ goods: 3 });
     event(s, 'industrial_boom');
-    expect(s.pending).toMatchObject({ kind: 'payOrRef', player: 2 });
+    expect(s.pending).toMatchObject({ kind: 'payOrRef', player: 1 });
   });
   it('[V-4] stock is the warehouse, not the hold', () => {
     const s = game(1);
@@ -850,7 +872,7 @@ describe('Ruin and wreck rules', () => {
     turn(s, 0, 'colonist', 'colonist');
     play(s, 'colonist', 'moveInfantry');
     act(s, { c: 'step', cell: at(5, 6) });
-    expect([P(s).wh.food, s.poi[at(5, 6)], s.ruinDiscard]).toEqual([4, undefined, ['hidden_granaries']]);
+    expect([P(s).wh.food, s.poi[at(5, 6)], s.ruinDiscard]).toEqual([5, undefined, ['hidden_granaries']]);
   });
   it('[X-2] used cards are reshuffled when the deck is empty', () => {
     const s = game(1);
@@ -965,8 +987,8 @@ describe('War', () => {
     expect(findLoyalist(s)).toBe(2);
     P(s, 0).bells = 7;
     expect(findLoyalist(s)).toBe(0);
-    for (const p of s.players) p.bells = s.def.settings.war.bells;
-    expect(findLoyalist(s)).toBe(null);
+    s.players.forEach((p, k) => { p.bells = s.def.settings.war.bells + 2 - k; });
+    expect(findLoyalist(s)).toBe(2); // the fewest, even with 20 or more (DD-225)
     expect(findLoyalist(eve(1))).toBe(null);
   });
   it('[W-2] no loyalist when the fewest bells tie, whatever the crosses and gold (DD-179)', () => {
@@ -1006,7 +1028,12 @@ describe('War', () => {
     s.ref = 5;
     start(s);
     expect(s.war!.sieges.map((x) => [x.owner, x.slot, x.cubes])).toEqual([[0, 1, 2], [0, 2, 2], [1, 1, 1]]);
-    expect([rebelOrder(s), s.war!.turn]).toEqual([[0, 1, 2], [2, 0, 1]]);
+    expect([rebelOrder(s), s.war!.turn, s.first]).toEqual([[0, 1, 2], [2, 0, 1], 2]); // the loyalist holds the first-player marker (DD-227)
+    // Equal 🔔: the player nearer the first player comes first; ✝️ and 🟡 do not count (DD-226).
+    s.first = 0;
+    P(s, 0).bells = P(s, 1).bells;
+    P(s, 1).crosses = 9;
+    expect(rebelOrder(s).slice(0, 2)).toEqual([0, 1]);
   });
   it('[W-6] raising troops: the whole pool in hand, braves for everyone, militia for patriots, mercenaries for anyone', () => {
     const s = eve(2);
@@ -1085,7 +1112,8 @@ describe('War', () => {
     s.ref = 1;
     start(s);
     s.war!.sieges[0].stacks = { 0: ['soldier', 'cannoneer', 'militia'] };
-    expect(siegeStrength(s, s.war!.sieges[0]).defence.total).toBe(1 + 1 + 1 + 2 + 2 + 1 + 1);
+    // The pawn in the colony and the ship next to it add nothing (DD-219).
+    expect(siegeStrength(s, s.war!.sieges[0]).defence.total).toBe(7);
   });
   it('[W-11] colonies not attacked are kept', () => {
     const s = passAll(start(eve(2)));
@@ -1096,7 +1124,7 @@ describe('War', () => {
     const run2 = (dice: number[], ref: number) => { const s = eve(1); s.ref = ref; start(s); while (!s.over) { rig(s, ...dice); const o = legal(s); act(s, o.find((c) => c.c === 'pass' || c.n === 0) ?? o[0]); } return s.war!.sieges[0]; };
     expect(run2([1, 2, 3], 4)).toMatchObject({ attack: 4, defence: 1, fell: false });
     expect(run2([1, 2, 5], 4)).toMatchObject({ fell: true });
-    expect(run2([], 20).dice!.length).toBe(10);
+    expect(run2([], 20).dice!.length).toBe(19); // one die per point, however many (DD-231)
     const s = noBuys(start(Object.assign(eve(1), { ref: 1 })));
     act(s, { c: 'place', card: 'captain', siege: 0 }, { c: 'done' }, { c: 'pass' });
     expect(s.war!.sieges[0]).toMatchObject({ dice: [], fell: false });
@@ -1159,7 +1187,7 @@ describe('War', () => {
     P(s).fathers = ['jakob_fugger'];
     expect(scorePlayer(s, 0).parts).toContainEqual({ label: 'gold', value: 4 });
   });
-  it('[W-22] the winner holds a colony; ties go by gold, then agents', () => {
+  it('[W-22] the winner holds a colony; ties go by gold, then crosses, then agents', () => {
     const s = eve(2);
     s.colonies = s.colonies.filter((c) => c.owner === 1);
     P(s).gold = 30;
@@ -1177,6 +1205,12 @@ describe('War', () => {
     for (const p of u.players) p.bells = u.def.settings.war.bells;
     colony(u, 2, at(5, 9));
     expect(passAll(start(u)).over!.winners).toEqual([0, 1, 2]);
+    // Equal points and gold: more ✝️ wins (DD-229); 2 ✝️ score nothing.
+    const w = eve(3);
+    for (const p of w.players) p.bells = w.def.settings.war.bells;
+    colony(w, 2, at(5, 9));
+    P(w, 2).crosses = 2;
+    expect(passAll(start(w)).over!.winners).toEqual([2]);
   });
   it('[W-23] nobody with a colony means nobody wins', () => {
     const s = eve(1);

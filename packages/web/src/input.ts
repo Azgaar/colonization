@@ -8,14 +8,14 @@ import { Places } from './places.ts';
 import { Sim, type Opt } from './sim.ts';
 import { keepSound, Sound } from './sound.ts';
 import { keepOptions, Options } from './options.ts';
-import { S, U, X } from './state.ts';
+import { pickedAt, S, U, X } from './state.ts';
 import { cancelable, deciding, paintStep, pickedCards } from './ui/decisions.ts';
 import { fanTip } from './ui/fans.ts';
 import { setTutorial } from './ui/tutorial.ts';
 import { reveal, showFront } from './ui/war.ts';
 /* ---- lifting, hovering, dropping ---- */
 /** An agent pressed in the hand; `on` once it is dragged. */
-let press: { card: string; x: number; y: number; on: boolean } | null = null, ghost: HTMLElement | null = null;
+let press: { card: string; slot: number; x: number; y: number; on: boolean } | null = null, ghost: HTMLElement | null = null;
 const find = (x: number, y: number): string | null => { for (const e of document.elementsFromPoint(x, y)) { const s = e.closest<HTMLElement>('[data-space]'); if (s) return s.dataset.space!; if (e.closest('.map-stage')) { const c = Board.stage.cell(x, y); return c === null ? null : `cell:${c}`; } if (e.closest('[data-solid]')) return null; } return null; };
 export const bub = () => { let b = document.querySelector<HTMLElement>('.kb'); if (!b) { b = document.createElement('div'); b.className = 'kb'; document.body.append(b); } return b; };
 function hover(x: number, y: number) {
@@ -52,10 +52,10 @@ export function picker() {
   p.hidden = false; const r = p.getBoundingClientRect(); p.style.left = `${Math.max(12, Math.min(innerWidth - r.width - 12, at.x - r.width / 2))}px`; p.style.top = `${Math.max(12, Math.min(innerHeight - r.height - 12, at.y - r.height - 22))}px`;
 }
 const put = () => { ghost?.remove(); ghost = null; S.drag = null; };
-addEventListener('pointerdown', (e: PointerEvent) => { const a = (e.target as Element).closest<HTMLElement>('[data-agent]'); if (a && e.button === 0 && Sim.kind() === 'turn' && !Sim.busy && !X.reports.length) { press = { card: a.dataset.agent!, x: e.clientX, y: e.clientY, on: false }; e.preventDefault(); } });
+addEventListener('pointerdown', (e: PointerEvent) => { const a = (e.target as Element).closest<HTMLElement>('[data-agent]'); if (a && e.button === 0 && Sim.kind() === 'turn' && !Sim.busy && !X.reports.length) { press = { card: a.dataset.agent!, slot: +a.dataset.i!, x: e.clientX, y: e.clientY, on: false }; e.preventDefault(); } });
 addEventListener('pointermove', (e: PointerEvent) => {
   if (press) {
-    if (!press.on && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 7) { press.on = true; S.card = S.drag = press.card; S.pickAt = null; S.look = null; paint(); ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.innerHTML = `<img src="${art.agent(press.card)}" alt="">`; document.body.append(ghost); }
+    if (!press.on && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 7) { press.on = true; S.card = S.drag = press.card; S.slot = press.slot; S.pickAt = null; S.look = null; paint(); ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.innerHTML = `<img src="${art.agent(press.card)}" alt="">`; document.body.append(ghost); }
     if (press.on && ghost) { ghost.style.left = `${e.clientX}px`; ghost.style.top = `${e.clientY}px`; hover(e.clientX, e.clientY); }
   } else if ((S.card || Sim.kind() === 'move' || PICK.has(Sim.kind() ?? '')) && !S.pickAt) hover(e.clientX, e.clientY);
   // The cell under the pointer shows the plates of what stands there.
@@ -69,7 +69,7 @@ let lookT: ReturnType<typeof setTimeout> | undefined;
 addEventListener('pointerup', (e: PointerEvent) => {
   const p = press; press = null; if (!p) return;
   if (p.on) { put(); if (!drop(e.clientX, e.clientY)) S.card = null; S.over = null; if (!Sim.busy) paint(); }
-  else { S.card = S.card === p.card ? null : p.card; S.pickAt = null; S.look = null; bub().hidden = true; paint(); }
+  else { const same = pickedAt(P.hand) === p.slot; S.card = same ? null : p.card; S.slot = same ? null : p.slot; S.pickAt = null; S.look = null; bub().hidden = true; paint(); }
 });
 /* ---- touch ---- */
 /** Whether the last press was a finger: a tap on the map then shows first what a second tap would do. */
@@ -142,7 +142,7 @@ document.addEventListener('click', async (e: MouseEvent) => {
   if (e.detail > 0 && q('.map-stage') && Board.stage.panned()) return;
   if ((x = q('[data-opt]'))) { const at = S.pickAt, o = at && Places.spaces(S.card)[at.id]?.options?.[+x.dataset.opt!]; if (at && o) { const c = Places.spaces(S.card)[at.id]?.cell; choose(o, c === undefined ? at.id : `cell:${c}`); } return; }
   // An agent is lifted by the pointer (above); from the keyboard or a screen reader, a click picks it or puts it down.
-  if ((x = q('[data-agent]'))) { if (e.detail === 0 && Sim.kind() === 'turn' && !Sim.busy && !X.reports.length) { S.card = S.card === x.dataset.agent ? null : x.dataset.agent!; S.pickAt = null; S.look = null; bub().hidden = true; paint(); } return; }
+  if ((x = q('[data-agent]'))) { if (e.detail === 0 && Sim.kind() === 'turn' && !Sim.busy && !X.reports.length) { const same = pickedAt(P.hand) === +x.dataset.i!; S.card = same ? null : x.dataset.agent!; S.slot = same ? null : +x.dataset.i!; S.pickAt = null; S.look = null; bub().hidden = true; paint(); } return; }
   if ((x = q('[data-fold]'))) { const k = x.dataset.fold as 'w'; U.fold = U.fold === k ? null : k; paint(); return; }
   // Choosing a cell: a click on the bars over the map's edge takes the cell lit under the pointer, as a click on the map does (the map's own clicks go to onCell).
   if (PICK.has(Sim.kind() ?? '') && !S.card && !Sim.busy && e.detail > 0 && !q(`.map-stage,${OWN}`)) { const o = pickAt(e.clientX, e.clientY); if (o) { act(o); return; } }
@@ -206,5 +206,5 @@ addEventListener('keydown', (e: KeyboardEvent) => {
   if (e.key === 'Escape' && !U.title && cancelable()) { undo(); return; }
   if (e.key === 'Escape' && !U.title) { put(); if (S.pickAt) S.pickAt = null; else if (S.card && S.actor) S.actor = null; else if (S.card) S.card = null; else if (S.war >= 0) S.war = -1; else if (U.vp !== null) U.vp = null; else if (U.menu || U.king || U.sheet || U.deck) U.menu = U.king = U.sheet = U.deck = false; else if (S.view !== 'map') S.view = 'map'; else if (!(Sim.mine() && Sim.kind() === 'move')) U.menu = true; bub().hidden = true; paint(); }
   if (e.key === 'Enter' && X.reports.length && !Sim.busy) { e.preventDefault(); read(); }
-  if (/^[1-9]$/.test(e.key) && Sim.kind() === 'turn' && !Sim.busy && P.hand[+e.key - 1]) { S.card = P.hand[+e.key - 1]; S.pickAt = null; paint(); }
+  if (/^[1-9]$/.test(e.key) && Sim.kind() === 'turn' && !Sim.busy && P.hand[+e.key - 1]) { S.card = P.hand[+e.key - 1]!; S.slot = +e.key - 1; S.pickAt = null; paint(); }
 });

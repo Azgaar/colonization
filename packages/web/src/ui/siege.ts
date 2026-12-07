@@ -88,7 +88,7 @@ export const perCard = (k: string) => !!D.agents[k]?.mods.some((m) => m.mod === 
 const warDice = (x: { counter?: boolean }) => { const e = D.war ? D.tacticEffects[D.war.tactic] : undefined; return x.counter ? { faces: D.settings.combat.successFaces.length, need: 1 } : { faces: e?.t === 'successFrom' ? e.faces.length : D.settings.combat.successFaces.length, need: e?.t === 'minSuccesses' ? e.value : 1 }; };
 /** The chance a colony holds against `atk`, defended by `def`, worst and best with its hidden cards: each adds 0 to 3 in the war. */
 export function holds(x: { counter?: boolean }, atk: number, def: number, hidA: number, hidD: number): [number, number] {
-  const { faces, need } = warDice(x), most = strongest(), win = (gap: number) => chance(gap, faces, need, D.settings.war.diceCap);
+  const { faces, need } = warDice(x), most = strongest(), win = (gap: number) => chance(gap, faces, need, D.settings.war.diceCap ?? Infinity);
   return [1 - win(atk + hidA * most - def), 1 - win(atk - def - hidD * most)];
 }
 

@@ -178,13 +178,15 @@ describe('Playing a card', () => {
     const s = game(1);
     for (const c of ['farmer', 'soldier', 'politician', 'indian']) { turn(s, 0, c, 'colonist'); expect(canPlay(s, c, 'moveShip')).toBe(true); expect(canPlay(s, c, 'hire')).toBe(true); }
   });
-  it('[P-2] criminals and slaves only produce, but support battles', () => {
+  it('[P-2] criminals and slaves only produce or supply, but support battles', () => {
     const s = game(2);
     colony(s, 0, at(5, 5));
     world(s, { [at(5, 5)]: 'grassland', [at(5, 6)]: 'grassland' });
     turn(s, 0, 'slave', 'criminal', 'soldier');
+    P(s, 0).wh.food = 1;
+    P(s, 0).deck = ['colonist'];
     const acts = new Set(legal(s).filter((c) => c.card === 'slave' || c.card === 'criminal').map((c) => c.a));
-    expect([...acts]).toEqual(['produce']);
+    expect([...acts].sort()).toEqual(['produce', 'supply']); // DD-223
     P(s, 0).inf = at(5, 5);
     P(s, 1).inf = at(5, 6);
     play(s, 'soldier', 'attack');

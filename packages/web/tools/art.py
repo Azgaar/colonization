@@ -15,6 +15,9 @@ for d, name, w in [('Agents', 'agent', 260), ('Buildings', 'building', 300), ('F
 put(A + 'Boards/Europe.png', 'europe', 1600); put(A + 'crate.png', 'crate', 80)
 # Role paintings: the war's cards (royalist, rivalry), the militia (patriot), and the rulebook (rivalry, companier, patriot), which prints them, hence their size.
 for n in ('royalist', 'patriot', 'rivalry', 'companier'): put(A + f'Roles/{n}.png', f'role/{n}', 900)
+# The King's tactics (the small card drawn when the war starts) and the endings (the picture of the last screen).
+for f in glob.glob(A + 'Tactics/*.png'): put(f, 'tactic/' + norm(os.path.splitext(os.path.basename(f))[0]), 300)
+for f in glob.glob(A + 'Endings/*.png'): put(f, 'ending/' + norm(os.path.splitext(os.path.basename(f))[0]), 720)
 # One picture for each event, from the art there is.
 EVENTS = {'sugar_act': 'custom house', 'silver_fleet': 'galleon', 'seven_years_war': 'soldier', 'the_great_awakening': 'church', 'smallpox_epidemic': 'iroquois', 'stamp_act': 'newspaper', 'atlantic_storms': 'caravel', 'pontiacs_rebellion': 'cherokee', 'broken_treaties': 'sioux', 'black_market': 'smuggler', 'starving_time': 'colonist', 'prison_ships': 'criminal', 'common_sense': 'politician', 'industrial_boom': 'factory', 'salem_witch_trials': 'puritan', 'mutiny': 'sailor', 'sacred_forest': 'indian', 'el_dorado_rumors': 'inca', 'slave_rebellion': 'slave', 'treaty_of_paris': 'negotiant', 'the_boston_tea_party': 'docks', 'pirate_blockade': 'privateer'}
 # And one for each ruin and wreck.
@@ -36,7 +39,7 @@ os.makedirs(R + '/packages/web/src/generated', exist_ok=True); open(R + '/packag
 # Report (FR-D-5): entities without a picture, and pictures that no entity uses. Paths follow `art` in src/data.ts.
 game = json.load(open(R + '/packages/data/generated/gamedata.json'))
 want = {'agent': {a['base'] for a in game['agents'].values()}, 'building': {('blacksmiths_shop' if b == 'workshop' else b) for b in game['buildings']},
-        'father': {('edward_colston' if f == 'benedict_arnold' else f) for f in game['fathers']}, 'tribe': set(game['tribes']), 'nation': set(game['nations']),
+        'father': set(game['fathers']), 'tactic': set(game['tactics']), 'tribe': set(game['tribes']), 'nation': set(game['nations']),
         'event': set(game['events']) | set(game['ruins']) | set(game['wrecks'])}
 for kind, ids in want.items():
     have = {os.path.splitext(f)[0] for f in os.listdir(O + kind)}

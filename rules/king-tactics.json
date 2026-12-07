@@ -12,52 +12,52 @@
       "copies": 1,
       "nickname": "Line Infantry",
       "name": "Линейная пехота",
-      "effect": "Атака: +1 🗡️ за каждые 3 🟥 у {colony}.",
+      "effect": "Атака: +1 🗡️ за каждые 3 🟥",
       "$fx": {
         "t": "perCubes",
         "add": 1,
         "per": 3
       },
-      "$checked": "50f07b320f"
+      "$checked": "7677f6a61f"
     },
     {
       "copies": 1,
       "nickname": "Ships of the Line",
       "name": "Линейные корабли",
-      "effect": "Атака: +1 🗡️ за каждые 2 {ocean} вокруг {colony}.",
+      "effect": "Атака: +1 🗡️ за каждые 2 соседних {ocean}",
       "$fx": {
         "t": "perOcean",
         "add": 1,
         "per": 2
       },
-      "$checked": "0f3b2e4177"
+      "$checked": "64fbe7823f"
     },
     {
       "copies": 1,
       "nickname": "Native Scouts",
       "name": "Индейские скауты",
-      "effect": "Защита: без бонуса местности.",
+      "effect": "Защита: местность не в счёт",
       "$fx": {
         "t": "noTerrain"
       },
-      "$checked": "263f952ebd"
+      "$checked": "1c9282960e"
     },
     {
       "copies": 1,
       "nickname": "Hessian Mercenaries",
       "name": "Гессенские наёмники",
-      "effect": "+4 🟥 до распределения.",
+      "effect": "Армия Короля: +4 🟥",
       "$fx": {
         "t": "cubes",
         "add": 4
       },
-      "$checked": "c414658cb9"
+      "$checked": "43976230f2"
     },
     {
       "copies": 1,
       "nickname": "Surprise Assault",
       "name": "Внезапный штурм",
-      "effect": "Успех: 🎲 4, 5 и 6.",
+      "effect": "Успех: 🎲 4, 5 и 6",
       "$fx": {
         "t": "successFrom",
         "faces": [
@@ -66,51 +66,51 @@
           6
         ]
       },
-      "$checked": "68050a7cc7"
+      "$checked": "efc11cae30"
     },
     {
       "copies": 1,
       "nickname": "Siege Artillery",
       "name": "Осадная артиллерия",
-      "effect": "Защита: без <i>частокола</i> и <i>форта</i>.",
+      "effect": "Защита: <i>частокол</i> и <i>форт</i> не в счёт",
       "$fx": {
         "t": "noBuildings"
       },
-      "$checked": "5aabdd9e9d"
+      "$checked": "9bb567e5d0"
     },
     {
       "copies": 1,
       "nickname": "Loyalist Militia",
       "name": "Ополчение лоялистов",
-      "effect": "Лоялист: 1 ополчение за каждый ✝️.",
+      "effect": "Лоялист: 1 ополчение за каждый ✝️",
       "$fx": {
         "t": "militiaPerCross",
         "value": 1
       },
-      "$checked": "e8156154a2"
+      "$checked": "434d3ccf1c"
     },
     {
       "copies": 1,
       "nickname": "Extended Supply Lines",
       "name": "Растянутые коммуникации",
-      "effect": "Успех: только 🎲 6.",
+      "effect": "Успех: только 🎲 6",
       "$fx": {
         "t": "successFrom",
         "faces": [
           6
         ]
       },
-      "$checked": "203bd9bdac"
+      "$checked": "6b524c67b3"
     },
     {
       "copies": 1,
       "nickname": "Gentleman’s War",
       "name": "Джентльменская война",
-      "effect": "Нет эффекта.",
+      "effect": "Нет эффекта",
       "$fx": {
         "t": "none"
       },
-      "$checked": "2f31319656"
+      "$checked": "42fe71806c"
     }
   ]
 }

@@ -30,18 +30,16 @@ export function raidersBy(s: State, x: Siege): Record<number, number> {
   return Object.fromEntries(Object.entries(x.stacks).filter(([q]) => Number(q) !== x.owner).map(([q, c]) => [Number(q), strengthOf(s, c, x.cell)]));
 }
 
-/** Players from most to least rebellious. */
+/** Players from most to least rebellious: by 🔔, ties to the player nearer the first player in turn order (DD-226). */
 export function rebelOrder(s: State): number[] {
   const seat = (p: number) => (p - s.first + s.players.length) % s.players.length;
-  return s.players.map((_, p) => p).sort((a, b) => {
-    const x = s.players[a], y = s.players[b];
-    return y.bells - x.bells || y.crosses - x.crosses || y.gold - x.gold || seat(a) - seat(b);
-  });
+  return s.players.map((_, p) => p).sort((a, b) => s.players[b].bells - s.players[a].bells || seat(a) - seat(b));
 }
 /** Whether this game can have a loyalist at all: not solo, and not below `war.loyalistFrom` players (W-2). */
 export const hasLoyalist = (s: State) => s.players.length > 1 && s.players.length >= s.def.settings.war.loyalistFrom;
+/** The player with the fewest 🔔, however many they have (DD-225); none on a tie (DD-179). */
 export function findLoyalist(s: State): number | null {
-  if (!hasLoyalist(s) || s.players.every((p) => p.bells >= s.def.settings.war.bells)) return null;
+  if (!hasLoyalist(s)) return null;
   const order = rebelOrder(s), last = order.at(-1)!;
   return s.def.settings.war.noLoyalistOnTie && loyalistTie(s, order) ? null : last;
 }
@@ -71,8 +69,10 @@ export function loyalistTie(s: State, order = rebelOrder(s)): boolean {
 }
 
 task('warStart', (s, t) => {
-  const set = s.def.settings.war, order = rebelOrder(s), loyalist = findLoyalist(s), n = s.players.length;
-  const id = s.tacticDeck.pop()!, first = loyalist ?? s.first; // with no loyalist, the first player starts (DD-161)
+  const set = s.def.settings.war, loyalist = findLoyalist(s), n = s.players.length;
+  // The loyalist takes the first-player marker for the whole war; with none, it stays where it is (DD-161, DD-227).
+  if (loyalist !== null) s.first = loyalist;
+  const order = rebelOrder(s), id = s.tacticDeck.pop()!, first = s.first;
   const turn = s.players.map((_, k) => (first + k) % n);
   s.war = { loyalist, tactic: id, pool: 0, order, turn, sieges: [], hands: {}, gained: {}, swapped: {}, supply: { militia: set.militiaCards, mercenary: set.mercenaryCards } };
   const eff = tactic(s);
@@ -91,8 +91,8 @@ task('warStart', (s, t) => {
   // War-path: the hostile settlements' warriors join the siege of the patriot colony nearest to each.
   if (set.nativeWarPath) for (const [cell, n] of warParties(s, loyalist)) { const x = s.war.sieges.find((y) => y.cell === cell)!; x.cubes += n; s.war.pool += n; }
   // Who declared independence (20 🔔 or more) and everyone's bells, for telling why the war began and why the loyalist sides with the King.
-  // `tie`: the fewest 🔔, ✝️ and 🟡 were tied, so nobody sides with the King.
-  const tie = loyalist === null && hasLoyalist(s) && !s.players.every((p) => p.bells >= set.bells);
+  // `tie`: the fewest 🔔 were tied, so nobody sides with the King.
+  const tie = loyalist === null && hasLoyalist(s);
   log(s, { e: 'war', loyalist, tie, tactic: id, pool: s.war.pool, reason: t.reason, rebels: s.players.flatMap((p, k) => (p.bells >= set.bells ? [k] : [])), bells: s.players.map((p) => p.bells) });
   push(s, ...turn.map((p) => ({ t: 'raise', p })), { t: 'deploy', i: 0, stopped: [] },
     ...(loyalist !== null && mods(s, loyalist, 'betray').length ? [{ t: 'betray', p: loyalist }] : []),
@@ -216,14 +216,12 @@ decision('betray', {
 export function siegeStrength(s: State, x: Siege): { attack: Explained; defence: Explained; ref: number; loyalist: number } {
   const set = s.def.settings.war, eff = tactic(s), a: Part[] = [], d: Part[] = [], war = s.war!;
   const ex = (parts: Part[]): Explained => ({ total: parts.reduce((n, y) => n + y.value, 0), parts: parts.filter((y) => y.value !== 0) });
-  const pl = s.players[x.owner];
-  const near = (distance(s, pl.ship, x.cell) <= 1 ? 1 : 0) + (typeof pl.inf === 'number' && distance(s, pl.inf, x.cell) <= 1 ? 1 : 0);
   const own = strengthOf(s, x.stacks[x.owner] ?? [], x.cell);
   if (loyalistColony(s, x)) {
-    // Patriots against a loyalist colony: their cards against the colony, its terrain and buildings, the loyalist's tokens and guard; the King's tactic plays no part.
+    // Patriots against a loyalist colony: their cards against the colony, its terrain and buildings, the loyalist's guard; the King's tactic plays no part.
     a.push({ label: 'patriot cards', value: Object.entries(x.stacks).reduce((n, [q, c]) => (Number(q) === x.owner ? n : n + strengthOf(s, c, x.cell)), 0) });
     d.push({ label: 'colony', value: set.baseDefence }, { label: 'terrain', value: s.def.terrain[s.map.terrain[x.cell]!].defence }, ...buildingDefence(s, x.owner));
-    d.push({ label: 'tokens', value: near * set.tokenBonus }, { label: 'army', value: own });
+    d.push({ label: 'army', value: own });
     return { attack: ex(a), defence: ex(d), ref: 0, loyalist: 0 };
   }
   const cubes = x.cubes * set.refStrength;
@@ -236,7 +234,7 @@ export function siegeStrength(s: State, x: Siege): { attack: Explained; defence:
   if (eff.t !== 'noTerrain') d.push({ label: 'terrain', value: s.def.terrain[s.map.terrain[x.cell]!].defence });
   // Siege Artillery takes away the buildings' defence, not a Father's bonus for them (Kościuszko).
   d.push(...buildingDefence(s, x.owner).filter((y) => eff.t !== 'noBuildings' || y.label.startsWith('fathers:')));
-  d.push({ label: 'tokens', value: near * set.tokenBonus }, { label: 'army', value: own });
+  d.push({ label: 'army', value: own });
   if (x.betrayed) d.push({ label: 'benedict_arnold', value: x.betrayed });
   return { attack: ex(a), defence: ex(d), ref: cubes + (set.refStrengthIncludesTactic ? bonus : 0), loyalist: cards };
 }
@@ -262,7 +260,9 @@ task('sieges', (s) => {
     const { attack, defence, ref, loyalist } = siegeStrength(s, x), counter = loyalistColony(s, x);
     x.attack = attack.total;
     x.defence = defence.total;
-    x.dice = dice(s, Math.max(0, Math.min(set.war.diceCap, attack.total - defence.total)));
+    // One die per point of difference, however many (DD-231); `diceCap` limits them if set.
+    const gap = Math.max(0, attack.total - defence.total), cap = set.war.diceCap;
+    x.dice = dice(s, cap === null ? gap : Math.min(cap, gap));
     // A loyalist colony falls on the board's faces; the King's tactic is for his army.
     x.fell = counter ? x.dice.some((v) => set.combat.successFaces.includes(v)) : x.dice.filter((v) => faces.includes(v)).length >= need;
     if (x.fell && counter) {
@@ -305,8 +305,9 @@ export function scorePlayer(s: State, p: number): PlayerResult {
 task('score', (s, t) => {
   const players = s.players.map((_, p) => scorePlayer(s, p));
   const ok = players.filter((x) => x.qualifies);
-  const key = (x: PlayerResult) => [x.score, s.players[x.player].gold, collectionSize(s.players[x.player]) + (s.war?.gained[x.player]?.length ?? 0)];
-  const cmp = (a: PlayerResult, b: PlayerResult) => { const x = key(a), y = key(b); return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; };
+  // W-22: ties by gold, then crosses (DD-229), then agents.
+  const key = (x: PlayerResult) => [x.score, s.players[x.player].gold, s.players[x.player].crosses, collectionSize(s.players[x.player]) + (s.war?.gained[x.player]?.length ?? 0)];
+  const cmp = (a: PlayerResult, b: PlayerResult) => { const x = key(a), y = key(b); return y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || y[3] - x[3]; };
   ok.sort(cmp);
   s.over = { winners: ok.filter((x) => cmp(ok[0], x) === 0).map((x) => x.player), players, reason: t.reason };
   log(s, { e: 'over', winners: s.over.winners, scores: players.map((x) => x.score) });

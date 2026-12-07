@@ -1,9 +1,9 @@
 import type { Siege, State, View } from '@col/engine';
 import { attacked, loyalistColony, scorePlayer, siegeStrength, warStrength } from '@col/engine';
 
-/** Chance that a colony holds, given attack minus defence. */
+/** Chance that a colony holds, given attack minus defence: one die per point, however many (DD-231). */
 export function holdChance(gap: number, faces = 2, need = 1): number {
-  const n = Math.min(10, Math.max(0, Math.round(gap)));
+  const n = Math.max(0, Math.round(gap));
   if (n === 0) return 1;
   const q = faces / 6, none = (1 - q) ** n;
   return need === 1 ? none : none + n * q * (1 - q) ** (n - 1);

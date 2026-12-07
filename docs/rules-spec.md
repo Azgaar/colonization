@@ -50,7 +50,7 @@ Resources: food 🟦 (🐟), timber 🟫 (🪵), crops 🟩 (🌿, cash crops an
 | ID | Rule |
 |---|---|
 | P-1 | Any agent takes any standard action and applies its bonus |
-| P-2 | Criminals and slaves only produce. They count 1 as battle support and may be discarded to pay a card cost |
+| P-2 | Criminals and slaves only produce or supply (DD-223). They count 1 as battle support and may be discarded to pay a card cost |
 | P-3 | The played card goes to the discard |
 | P-4 | Removal effects never take a collection below 4 agents |
 
@@ -63,7 +63,7 @@ Resources: food 🟦 (🐟), timber 🟫 (🪵), crops 🟩 (🌿, cash crops an
 | M-3 | Ships stay on water, the pawn on land unless aboard. One token per cell, except a pawn aboard |
 | M-4 | The pawn may enter its own colony; no token enters a settlement or a foreign colony |
 | M-5 | **Explore** (1 💨): reveal a face-down fragment the token's cell touches, by side or corner (`explore.diagonal`) |
-| M-6 | On reveal, ruins and wrecks are marked; settlements are placed (N-1) |
+| M-6 | On reveal, ruins and wrecks are marked, while markers of that kind remain (`markers`); settlements are placed (N-1) |
 | M-7 | **Load / unload** (1 💨 per operation, any amount) between hold and warehouse, next to an own colony |
 | M-8 | **Landing / boarding** costs the entered cell, like any move |
 | M-9 | The hold has 4 slots: 1 per resource, 1 for the pawn, 1 per damage |
@@ -105,7 +105,7 @@ The ship must be on a Europe cell, unless stated.
 | C-2 | Both sides secretly add hand cards; the defender may add the top card of their deck unseen |
 | C-3 | Strength = cards (the played one too) + matching 🗡️ + terrain and other bonuses |
 | C-4 | Each side uses its own token's 🗡️ (ship or pawn); bombardment takes the higher. Terrain bonuses look at the fighter's cell |
-| C-5 | Attacker not stronger: nothing happens. Else roll dice equal to the difference; each 5–6 is 1 damage |
+| C-5 | Attacker not stronger: nothing happens. Else roll the die once per point of difference (DD-230); each 5–6 is 1 damage |
 | C-6 | A beaten pawn goes back aboard (M-12). Tokens are never destroyed |
 | C-7 | **Ship vs ship:** each damage fills a hold slot (max 4); the loser goes as M-14. The winner takes cargo up to its free space; a pawn takes none |
 | C-8 | **Colony:** defence +1, terrain, stockade +1, fort +2. Each success takes 1 resource or destroys 1 cheapest building. The pawn then goes to its nearest colony, or aboard; a bombarding ship stays |
@@ -150,7 +150,7 @@ The ship must be on a Europe cell, unless stated.
 | N-10 | No Convert left: none gained, no preaching |
 | N-11 | **Activation of settlement N** hits the owner of the nearest colony: hostility 0–2 gives 1 🟦, 3 nothing, 4–5 a raid. No such settlement or colony: nothing |
 | N-12 | **Raid** on the nearest colony (ties by turn order): discard 2 resources or lose 1 building. A stockade keeps the buildings; a fort stops raids. Too little to give: lose all resources |
-| N-13 | Pocahontas: hostility counts 1 lower for her owner |
+| N-13 | Pocahontas: hostility counts 1 lower for her owner, also when a gift makes an alliance (1 is enough) |
 | N-14 | A settlement revealed next to a colony is placed as usual |
 
 ## B. Founding Fathers
@@ -164,7 +164,7 @@ All 34 work as printed. Clarifications:
 | B-3 | Equiano: each slave goes to the common discard for the top agent of the deck and +1 🔔. P-4 does not apply |
 | B-4 | Las Casas: no attacks on natives; 2 🏅 per allied settlement at the end (stacks with Minuit) |
 | B-5 | Franklin and Whitney add to every matching production. Hooker and Squanto give ✝️ and 🐟 once. Rolfe: your 🌿 sales skip the demand track. Cabral: your ship always counts as in Europe |
-| B-6 | Champlain: any revealed legal cell, within the limit of 3 |
+| B-6 | Champlain: any revealed legal cell, within the limit of 3; on a ruin, its marker is removed and no ruin card drawn |
 | B-7 | Jefferson: the cheapest Father in the salon (ties: owner's choice) |
 | B-8 | Kościuszko: +1 for a stockade, +1 for a fort; Siege Artillery does not cancel it |
 | B-9 | Arnold works only for the loyalist |
@@ -176,14 +176,14 @@ All 34 work as printed. Clarifications:
 |---|---|
 | V-1 | 22 cards, one per round, no reshuffle |
 | V-2 | Effects resolve in printed order; players act in turn order |
-| V-3 | "Most": ties go clockwise from the first player. All at 0: nothing |
+| V-3 | "Most" and "Fewest": a tie picks nobody, and that part of the event does not happen (DD-224). Most with all at 0: nothing |
 | V-4 | Stock counts the warehouse, not the hold |
 | V-5 | Price changes stay within 0–7 and leave the demand track |
 | V-6 | "May" effects go round in turn order; joint ones (Great Awakening) are secret and simultaneous |
 | V-7 | Settlement activation comes last |
 | V-8 | 🟥 "per player" counts every player |
 | V-9 | "Add an agent": from the agent deck or common discard. "Remove from the top of your deck": refill first. P-4 applies |
-| V-10 | Great Awakening: chapel and church together. Stamp Act: 1 🔔 for town hall or newspaper. Sacred Forest: most timber, else most buildings |
+| V-10 | Great Awakening: chapel and church together. Stamp Act: 1 🔔 for town hall or newspaper. Sacred Forest: most timber, else (nobody has timber) most buildings |
 | V-11 | Smuggling events sell from the warehouse at market price, no bonuses |
 
 ## X. Ruins and wrecks
@@ -203,20 +203,20 @@ All 34 work as printed. Clarifications:
 | ID | Rule |
 |---|---|
 | W-1 | Starts after the tax when a player has 20 🔔 or round 10 ends |
-| W-2 | The loyalist has the fewest 🔔; a tie means none. No loyalist below 3 players (`war.loyalistFrom`) or if everyone has 20 🔔 |
+| W-2 | The loyalist has the fewest 🔔, however many (DD-225); a tie means none. No loyalist below 3 players (`war.loyalistFrom`). The loyalist takes the first-player marker; the whole war goes clockwise from the first player (DD-227) |
 | W-3 | Draw one King's tactic |
 | W-4 | Royal Army = all 🟥 plus the tactic. Each settlement at hostility 4–5 puts 🟥 equal to its population on the nearest patriot colony |
-| W-5 | The war is fought on the colony slots of the nation boards. Each patriot colony gets ⌊🟥 ÷ patriot colonies⌋; the rest go one each by most 🔔 (then ✝️, 🟡), colony 1 first |
-| W-6 | **Troops**, clockwise from the loyalist (none: the first player): take your whole agent pool as a hand; 1 Brave (🗡️ 2) per allied settlement; patriots may swap an agent without 🗡️ for Militia (🗡️ 1) for 1 🔔; anyone buys Mercenaries (🗡️ 1) for 5 🟡. 18 of each |
-| W-7 | **Placing**, clockwise from the loyalist until all pass: cards face down on a colony slot. Loyalist: any slot. Patriot: own slots or the loyalist's, never another patriot's. Stacks on enemy slots carry a nation token: a new enemy slot needs one left (6 a nation, less those on allies' cards); without, only own slots and enemy slots already attacked |
+| W-5 | The war is fought on the colony slots of the nation boards. Each patriot colony gets ⌊🟥 ÷ patriot colonies⌋; the rest go one each by most 🔔 (ties: nearer the first player, DD-226), colony 1 first |
+| W-6 | **Troops**, clockwise from the first player: take your whole agent pool as a hand; 1 Brave (🗡️ 2) per allied settlement; patriots may swap an agent without 🗡️ for Militia (🗡️ 1) for 1 🔔; anyone buys Mercenaries (🗡️ 1) for 5 🟡. 18 of each |
+| W-7 | **Placing**, clockwise from the first player until all pass: cards face down on a colony slot. Loyalist: any slot. Patriot: own slots or the loyalist's, never another patriot's. Stacks on enemy slots carry a nation token: a new enemy slot needs one left (6 a nation, less those on allies' cards); without, only own slots and enemy slots already attacked |
 | W-8 | Washington: 2 swaps per 🔔. Revere: up to 4 free swaps. Loyalist Militia tactic: 1 free Militia per ✝️ |
 | W-9 | Patriot colony attack: 1 per 🟥 + tactic + loyalist cards' 🗡️. Card count adds nothing |
-| W-10 | Defence: 1 + terrain + buildings + 1 per own token on or next to it (a pawn aboard only through its ship) + own cards' 🗡️. A loyalist colony is attacked by patriot cards' 🗡️, without the tactic |
+| W-10 | Defence: 1 + terrain + buildings + own cards' 🗡️ (DD-219: the owner's tokens no longer count). A loyalist colony is attacked by patriot cards' 🗡️, without the tactic |
 | W-11 | A slot with no enemy cubes or cards is not attacked |
-| W-12 | Attack higher: roll the difference (max 10); any success and the colony falls |
+| W-12 | Attack higher: roll one die per point of difference, however many (DD-231); any success and the colony falls |
 | W-13 | A fallen patriot colony goes to the loyalist if their 🗡️ beat the Royal Army (die roll on a tie), else to nobody. A fallen loyalist colony goes to the patriot with most 🗡️ there (die roll on a tie) |
 | W-14 | Tactics apply as printed. Loyalist Militia does nothing without a loyalist |
-| W-15 | Sieges resolve from the loyalist's colony 1 clockwise; the order changes nothing |
+| W-15 | Sieges resolve from the first player's colony 1 clockwise; the order changes nothing |
 
 ### Scoring
 
@@ -224,7 +224,7 @@ All 34 work as printed. Clarifications:
 |---|---|
 | W-20 | Patriot: 6 per colony held, 1 per 3 🔔. Loyalist: 4 per colony, taken ones too, no 🔔 |
 | W-21 | Everyone: 1 per 5 agents (war cards too), 1 per 4 🟡 (Fugger 3), 1 per 3 ✝️, 1 per building, 1 per Father, plus card bonuses. Round down |
-| W-22 | A nation with no colony after the war scores 0. The winner holds a colony and has the most points; ties: gold, then agents, then shared |
+| W-22 | A nation with no colony after the war scores 0. The winner holds a colony and has the most points; ties: gold, then ✝️ (DD-229), then agents, then shared |
 | W-23 | Nobody qualifies: the Crown wins. Solo: win by holding a colony |
 | W-24 | A loyalist colony taken by a patriot scores for them as their own |
 

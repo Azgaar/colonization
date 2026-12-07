@@ -28,11 +28,37 @@ export const year = (round: number) => S.rounds.firstYear + (round - 1) * S.roun
 /** Sentence with its full stop. */
 export const stop = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
 
+/** Gold, bell and cross coins: how many of each value. */
+export const COINS: Record<"gold" | "bells" | "crosses", Record<number, number>> = {
+  gold: { 1: 28, 3: 12, 5: 20, 10: 8 },
+  bells: { 1: 28, 3: 12, 5: 20 },
+  crosses: { 1: 20, 3: 10, 5: 8 }
+};
+/** Ruin and wreck markers of each kind: 16 random tiles of 74 hold at most 8 ruins in 99.7 % of games and 8 wrecks in 99.1 %, all revealed and none taken. */
+export const MARKERS = S.markers.ruin; // rules/settings.json `markers`; wrecks have as many
+/** 10 mm cubes for the box. Population never grows, so the largest settlements on the map at once set the black cubes. */
+const POPULATION = Object.values(R.tribes)
+  .flatMap(t => Array<number>(t.copies).fill(t.population))
+  .sort((a, b) => b - a)
+  .slice(0, S.natives.maxSettlements)
+  .reduce((a, b) => a + b, 0);
+export const CUBES = {
+  /** Of each resource colour: 5-player games peak near 28 of one colour. */
+  resource: S.players.max * 6,
+  /** Every player refuses every tax at the strongest King, every settlement at full hostility, and all their people join the King in the war;
+   *  rounded to tens (5-player games at the strongest King peak near 249). Ship damage uses them too: it never peaks with all the rest. */
+  red: Math.round((S.rounds.max * S.players.max * Math.max(...S.tax.kingPower) + S.natives.maxSettlements * S.natives.maxHostility + POPULATION) / 10) * 10,
+  /** Settlement population only. */
+  black: POPULATION
+};
+
 /* ---- symbols: emoji in the texts are drawn as the game's own icons ---- */
 /** Emoji to icon tags: `<i class="ic" data-i="gold"></i>`, drawn by the page from one SVG sprite (so a PDF holds each icon once). */
 export const icons = (html: string) =>
   emoji(
     html
+      // a settlement called by its number ("🛖 3", on the events) is one icon, the number in it (page.ts)
+      .replace(/🛖\s?([1-9])(?!\d)/gu, '<svg class="ic"><use href="#i-natives$1"/></svg>')
       .replace(/(\d) ПО(?![А-Яа-я])/g, "$1 🏅")
       .replace(/(\d) VP\b/g, "$1 🏅")
       // the English texts name icons as {gold}: each becomes its icon
@@ -88,6 +114,9 @@ export interface Option {
   cost?: string;
   text: string;
   rolls: string[];
+  /** Ruins and wrecks: the story before the rolls (or before the effect of a card with one outcome), and each roll's own story. */
+  lead?: string;
+  says?: Map<string, string>;
 }
 export interface Body {
   steps: string[];
@@ -178,17 +207,31 @@ for (const [k, f] of [
 ] as const)
   for (const r of sheet(f)) (IMG[k] ??= {})[toId(r.nickname)] = r.image;
 
+const BACKS = {
+  event: "global-event-back.png",
+  ruin: "burial-back.png",
+  wreck: "wreck-back.png",
+  tribe: "tribes-back.png",
+  tactic: "kings-tactic-back.jpeg",
+  agent: "agents-back.jpeg",
+  father: "fathers-back.jpeg"
+} as const;
 export const art = {
+  /** A deck's back picture, the whole card; none yet for a deck whose picture is still to be drawn (docs/art/backs.md). */
+  back: (kind: keyof typeof BACKS): Art | undefined => {
+    const src = `${A}/Backs/${BACKS[kind]}`;
+    return existsSync(src) ? { src, x: 50, y: 50, zoom: 1 } : undefined;
+  },
   agent: (id: string) => {
     const a = R.agents[id]!;
     const r = fromRules("agent", a.base, IMG.agent![id], `${A}/Agents`, [`${WEB}/agent/${a.base}.webp`]);
     // The rules' crop was set for the old full-height frame: here the window shows head to knees, so the height is this build's own.
     return FOCUS[`agent.${a.base}`] ? r : { ...r, y: 18, zoom: 1 };
   },
-  /** War cards: the Brave its own picture; militia a patriot with the flag, mercenaries a hired Highlander (as in the game). */
+  /** War cards: each its own picture, as in the game. */
   war: (id: "brave" | "militia" | "mercenary") => {
     const f = FOCUS[`war.${id}`];
-    const src = { brave: pick(`${A}/Agents/Brave.png`, `${WEB}/agent/brave.webp`), militia: pick(`${A}/Roles/patriot.png`), mercenary: pick(`${A}/Agents/Highlander.jpeg`) }[id];
+    const src = { brave: pick(`${A}/Agents/Brave.png`, `${WEB}/agent/brave.webp`), militia: pick(`${A}/Agents/Militia.png`, `${WEB}/agent/militia.webp`), mercenary: pick(`${A}/Agents/Mercenary.png`, `${WEB}/agent/mercenary.webp`) }[id];
     return { src, x: f?.[0] ?? 50, y: f?.[1] ?? 30, zoom: f?.[2] ?? 1 };
   },
   building: (id: string) => fromRules("building", id, IMG.building![id], `${A}/Buildings`, [`${WEB}/building/${id}.webp`]),
@@ -197,8 +240,10 @@ export const art = {
     const r = fromRules("father", id, IMG.father![id], `${A}/Founding Fathers`, [`${A}/Founding Fathers/${id.replace(/_/g, " ")}.png`, `${WEB}/father/${id}.webp`]);
     return FOCUS[`father.${id}`] ? r : { ...r, x: 50, y: 14, zoom: 1 };
   },
+  /** The full portraits (square), centred: the card shows their whole height and the middle of their width. */
   tribe: (id: string) => {
-    return fromRules("tribe", id, undefined, `${A}/Indians/small`, [`${A}/Indians/small/${id}.png`, `${A}/Indians/${id}.png`, `${WEB}/tribe/${id}.webp`]);
+    const r = fromRules("tribe", id, undefined, `${A}/Indians`, [`${A}/Indians/${id}.png`, `${WEB}/tribe/${id}.webp`]);
+    return FOCUS[`tribe.${id}`] ? r : { ...r, x: 50, y: 50, zoom: 1 };
   },
   nation: (id: string) => fromRules("nation", id, IMG.nation![id], `${A}/Colony`, [`${WEB}/nation/${id}.webp`]),
   emblem: (id: string) => pick(`${WEB}/emblem/${id}.svg`),
@@ -208,6 +253,12 @@ export const art = {
     return { src: pick(`${WEB}/event/${id}.webp`), x: f?.[0] ?? 50, y: f?.[1] ?? (kind === "event" ? 40 : 22), zoom: f?.[2] ?? 1 };
   },
   role: (id: string) => pick(`${A}/Roles/${id}.png`, `${WEB}/role/${id}.webp`),
+  /** The King's tactics: each its own picture; the Royalist painting for one that has none yet. */
+  tactic: (id: string): Art => {
+    const f = FOCUS[`tactic.${id}`];
+    const src = [`${A}/Tactics/${id}.png`, `${WEB}/tactic/${id}.webp`].find(existsSync);
+    return { src: src ?? pick(`${A}/Roles/royalist.png`, `${WEB}/role/royalist.webp`), x: f?.[0] ?? 50, y: f?.[1] ?? 30, zoom: f?.[2] ?? 1 };
+  },
   file: (rel: string) => pick(`${A}/${rel}`)
 };
 /** A picture as an <img> that covers its box, kept on its focus point. */
