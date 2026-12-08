@@ -22,7 +22,7 @@ export function fanTip(el: Element | null, nudge = false) {
 let drawnFor: string | null = null;
 export function fans(sp: Spaces) {
   if (!S.card || S.view !== 'map') { $('fw').innerHTML = ''; tipBox().hidden = true; drawnFor = null; return; }
-  const ok = (id: string) => !!sp[id]?.options?.length, sort = (l: string[]) => l.slice().sort((a, b) => +ok(b) - +ok(a)), id = (x: string) => x.split(':')[1];
+  const ok = (id: string) => !!sp[id]?.options?.length, id = (x: string) => x.split(':')[1];
   // A row that can't be played shows nothing on its right: what it costs and why it can't wait in its tip.
   const tip = (x: string, name: string, desc = '', no = sp[x]?.why ?? '', price = '') => { const why = ok(x) ? '' : no; return `<i class="tip" hidden><b>${name}</b>${desc ? `<span>${desc}</span>` : ''}${price && !ok(x) ? `<span>${t('fans.cost', { x: price })}</span>` : ''}${why ? `<span class="no">${why}</span>` : ''}</i>`; };
   // A row's name is short, its main word first, so a name cut to the column still reads; the tip gives it in full (`full`).
@@ -51,7 +51,8 @@ export function fans(sp: Spaces) {
   const goods = Object.keys(sp).filter((k) => k.startsWith('gather:')).map((k) => { const o = sp[k].options![0], tr = D.terrain[o.cell], name = tr ? cap(pick(D.names.terrain[tr])) : cap(t(`icon.${Places.ico(o.icon)}`)); return tl(k, ico(tr ?? Places.ico(o.icon)), name, Places.label(sp[k]), pick(ACT.produce)); }).join('');
   // A cell a piece stands on: off, named by its terrain, its tip says whose piece it is.
   const taken = Object.keys(sp).filter((k) => k.startsWith('taken:')).map((k) => { const tr = D.terrain[+id(k)]; return tr ? tl(k, ico(tr), cap(pick(D.names.terrain[tr])), '', pick(ACT.produce)) : ''; }).join('');
-  const lots = sort(P.buildings.filter((b) => D.buildings[b].work).map((b) => `lot:${b}`)), plans = sort(Object.keys(D.buildings).filter((b) => !P.buildings.includes(b)).map((b) => `build:${b}`));
+  // Buildings keep their order whatever the agent, so a row is found where it was last time; one that can't be played is dimmed, not moved.
+  const lots = P.buildings.filter((b) => D.buildings[b].work).map((b) => `lot:${b}`), plans = Object.keys(D.buildings).filter((b) => !P.buildings.includes(b)).map((b) => `build:${b}`);
   const bld = (x: string, r: string) => tl(x, img(art.building(id(x))), cap(pick(D.buildings[id(x)])), r, work(id(x)));
   const work_ = goods + taken + lots.map((x) => bld(x, right(x))).join('') + (sp.smuggle ? tl('smuggle', ico('gold'), pick(ACT.smuggle || msg('act.smuggle'))) : '');
   const build = plans.map((x) => tl(x, img(art.building(id(x))), cap(pick(D.buildings[id(x)])), '', work(id(x)), '', undefined, cost(sp[x].cost, 'timber'))).join('');

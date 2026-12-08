@@ -158,6 +158,7 @@ document.addEventListener('click', async (e: MouseEvent) => {
   else if ((x = q('[data-sell]'))) { const r = x.dataset.sell!, sell = X.sell!; if (r === 'ok') { Sim.mark(); for (const k of RES) if (sell[k] > 0) { const n = sell[k]; if (Sim.kind() === 'trade') Sim.apply({ c: 'sell', r: k, n }); } if (Sim.kind() === 'trade') Sim.apply({ c: 'done' }); X.sell = null; settle(); } else { sell[r] += +x.dataset.n!; paintStep(); } }
   else if ((x = q('[data-sel]'))) { const v = x.dataset.sel!; if (v === 'ok' || v === 'top') { const k = Sim.kind(), cards = pickedCards(); Sim.mark(); for (const card of cards) if (Sim.kind() === k) Sim.apply({ c: k === 'commit' ? 'add' : 'discard', card }); if (Sim.kind() === k && D.pending?.player === me) Sim.apply({ c: k === 'commit' ? (v === 'top' ? 'top' : 'done') : 'keep' }); X.sel = []; settle(); } else { const i = +v; X.sel = X.sel.includes(i) ? X.sel.filter((n) => n !== i) : [...X.sel, i]; paintStep(); } }
   else if ((x = q('[data-deploy]'))) { X.deploy = x.dataset.deploy!; paintStep(); }
+  else if (q('[data-place-all]')) { Sim.mark(); const at = Sim.s.pending?.siege; for (let c = Sim.legal().find((o) => o.c === 'place'); c && Sim.mine() && Sim.kind() === 'deploy' && Sim.s.pending?.siege === at; c = Sim.legal().find((o) => o.c === 'place')) Sim.apply(c); settle(); }
   else if ((x = q('[data-muster]'))) { X.muster += +x.dataset.muster!; paintStep(); }
   else if (q('[data-undo]')) undo();
   else if (q('[data-pass]')) { Sim.mark(); S.card = null; Sim.apply({ c: 'pass' }); settle(); }

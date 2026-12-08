@@ -143,7 +143,7 @@ export function setHostility(s: State, tribe: string, value: number) {
 }
 export function reducePopulation(s: State, x: Settlement, n: number) {
   x.pop = Math.max(0, x.pop - n);
-  if (x.pop === 0) { x.alive = false; x.ally = null; log(s, { e: 'settlementGone', settlement: x.n }); }
+  if (x.pop === 0) { if (x.ally !== null) log(s, { e: 'allianceLost', p: x.ally, settlement: x.n }); x.alive = false; x.ally = null; log(s, { e: 'settlementGone', settlement: x.n }); }
 }
 export function gainNative(s: State, p: number): boolean {
   if (s.nativesLeft <= 0) return false;

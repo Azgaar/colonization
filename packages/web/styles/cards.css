@@ -136,6 +136,19 @@ body.shaded .shade {
   margin: 0 0 7px;
   text-wrap: balance;
 }
+/* What to weigh before paying the King: short lines, read down the left. */
+.rc .tx ul.clues {
+  margin: 0 -4px 8px;
+  padding: 7px 0 0 18px;
+  border-top: 1px solid #3b322633;
+  font-size: 14.5px;
+  line-height: 1.3;
+  text-align: left;
+}
+.rc .tx ul.clues li {
+  margin: 0 0 4px;
+  text-wrap: pretty;
+}
 .rc .tx h3 {
   font-size: 18px;
   text-align: center;

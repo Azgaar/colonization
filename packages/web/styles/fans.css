@@ -243,11 +243,15 @@ body.lift[data-view="map"] .fan {
 .fan .tl .rot {
   font-size: 18px;
 }
+/* A long name (an action and its target) takes a second line rather than lose its end. */
 .fan .tl b {
   font: 400 13px/1.1 var(--sc);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 .fan .tl > span:nth-child(2) {
   min-width: 0;

@@ -1,6 +1,6 @@
 /* The flow of the game: the player's choices go to the engine, then the others play until it is the player's turn again. */
 import type { Choice } from '@col/engine';
-import { D, P, RES, showSeat } from './data.ts';
+import { D, P, RES, showSeat, t } from './data.ts';
 import { bub } from './input.ts';
 import { Board } from './map/board.ts';
 import { paint } from './paint.ts';
@@ -10,6 +10,7 @@ import { S, X } from './state.ts';
 import { paintStep } from './ui/decisions.ts';
 import { report } from './ui/reports.ts';
 import { tell } from './ui/notices.ts';
+import { Toast } from './ui/toasts.ts';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** The fields of an option that the engine takes with each action. */
 const KEEP: Record<string, string[]> = { produce: ['cell', 'icon'], docks: ['cell'], work: ['building'], build: ['building'], customs: ['r'], smuggle: ['r'], teach: ['building', 'target', 'from'], attack: ['token', 'mode', 'cell'], gift: ['settlement', 'r'], preach: ['settlement'], alliance: ['settlement'], recruit: ['n'] };
@@ -48,8 +49,8 @@ export async function act(c: Choice) { if (!['move', 'cargo'].includes(Sim.kind(
 /** Hot-seat: the person whose decision it is takes the screen. Hands are no secret between people at one table; bots still see only their own. */
 const take = () => { const p = Sim.waiting(); if (p !== null) showSeat(p); };
 export async function settle() {
-  // A move ends by itself only when nothing is left to do with it (no points left); otherwise the player ends it.
-  if (Sim.mine() && Sim.kind() === 'move' && Sim.legal().every((c) => c.c === 'end')) Sim.apply({ c: 'end' });
+  // A move ends by itself only when nothing is left to do with it; otherwise the player ends it. Points left unused are told, or the move seems cut short.
+  if (Sim.mine() && Sim.kind() === 'move' && Sim.legal().every((c) => c.c === 'end')) { const left = D.move?.points ?? 0; Sim.apply({ c: 'end' }); if (left > 0) Toast.add({ slim: true, html: `<b>${t('notes.move_stuck', { n: left })}</b>` }); }
   take();
   // The piece picked for a move is forgotten once the move is over.
   if (Sim.kind() !== 'move') S.actor = null;

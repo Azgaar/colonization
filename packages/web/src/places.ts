@@ -1,6 +1,6 @@
 /* What every place means for the agent in hand: the options there, or why there are none. All options come from the rules engine. */
 import type { BuildingWork, Mod, Resource } from '@col/data';
-import { foundCost, map, util } from '@col/engine';
+import { foundCost, map, util, warForces } from '@col/engine';
 import { ACT, art, colonyAt, D, me, P, pick, settlementAt, tokenAt, why as reason, RES, t, W } from './data.ts';
 import { icon } from './icons.ts';
 import { Sim, type Opt } from './sim.ts';
@@ -179,7 +179,7 @@ function effect(o: Opt): string[] {
     const w = D.buildings[o.building].work; if (w?.kind !== 'produce') return []; const n = D.works[o.card]?.[o.building], v = typeof n === 'number' ? n : w.amount;
     // Crosses stop at the most a player may hold: the row gives only what still fits, and says when none does.
     const most = D.settings.crosses.max, room = w.icon === 'crosses' ? most - P.crosses : Infinity;
-    return [...(w.consumes ? [plus(-w.consumes.amount, w.consumes.res)] : []), room <= 0 ? `<span class="no" title="${t('places.crosses_full', { max: most })}">${icon('crosses', 15)}&nbsp;${t('places.full')}</span>` : plus(Math.min(v, room), ico(w.icon))];
+    return [...(w.consumes ? [plus(-w.consumes.amount, w.consumes.res)] : []), room <= 0 ? `<span class="no" title="${t('places.crosses_full', { max: most })}">${icon('crosses', 15)}&nbsp;${t('places.full')} (${t('top.most', { max: most })})</span>` : plus(Math.min(v, room), ico(w.icon))];
   }
   if (o.a === 'build') return [plus(-(D.build[o.card]?.[o.building] ?? 0), 'timber'), plus(D.settings.score.building, 'vp')];
   if (o.a === 'trade') return o.all ? [plus(worth(o.card), 'gold')] : [];
@@ -216,10 +216,15 @@ function army() {
   targets.forEach((c, k) => { per[c.cell] = Math.floor(shared / targets.length) + (k < shared % targets.length ? 1 : 0) + (warPath ? D.parties[c.cell] ?? 0 : 0); });
   return { ref: D.war ? D.war.pool : D.ref, hostile, pool, loyal, targets: targets.length, per };
 }
+/** The war if it came now, against your colonies: your strongest defence (all you could raise, and your colonies' own) and the King's attack. */
+function threat() {
+  const A = army(), mine = homes(), f = warForces(Sim.s, me), held = mine.reduce((n, c) => n + c.defence, 0);
+  return { forces: f, held, defence: f.total + held, king: mine.reduce((n, c) => n + (A.per[c.cell] || 0) * D.settings.war.refStrength, 0), loyal: A.loyal === me };
+}
 const tokens = (id: string) => Sim.placed.filter((x) => x.space === id).map((x) => `<span class="placed" title="${pick(D.agents[x.card])}"><img src="${art.agent(x.card)}" alt=""></span>`).join('');
 const em = playerEmblem;
 /** A nation's name as text, for titles, options and labels. */
 const plain = (p: number) => pick(D.names.nations[D.players[p].nation]);
 /** A nation's name as shown everywhere in the page: its emblem, sized to the text, then the name. */
 const name = (p: number) => `<span class="nat">${em(p, 24)}${plain(p)}</span>`;
-export const Places = { points, spaces, forget, ways, wayOf, effect, verb, face, label, lack, army, tokens, em, name, plain, homes, inEurope, worth, price, sum, ico, AWAY, plus, gain };
+export const Places = { points, spaces, forget, ways, wayOf, effect, verb, face, label, lack, army, threat, tokens, em, name, plain, homes, inEurope, worth, price, sum, ico, AWAY, plus, gain };

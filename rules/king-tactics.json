@@ -24,13 +24,13 @@
       "copies": 1,
       "nickname": "Ships of the Line",
       "name": "Линейные корабли",
-      "effect": "Атака: +1 🗡️ за каждый соседний {ocean}",
+      "effect": "Атака: +1 🗡️ за каждую клетку {ocean} вокруг {colony}",
       "$fx": {
         "t": "perOcean",
         "add": 1,
         "per": 1
       },
-      "$checked": "1dca96a9af"
+      "$checked": "2e3f584e3b"
     },
     {
       "copies": 1,

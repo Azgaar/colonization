@@ -141,7 +141,7 @@
  "tactic.line_infantry": "Атака: +1 🗡️ за каждые 3 🟥",
  "tactic.loyalist_militia": "Лоялист: 1 ополчение за каждый ✝️",
  "tactic.native_scouts": "Защита: местность не в счёт",
- "tactic.ships_of_the_line": "Атака: +1 🗡️ за каждый соседний {ocean}",
+ "tactic.ships_of_the_line": "Атака: +1 🗡️ за каждую клетку {ocean} вокруг {colony}",
  "tactic.siege_artillery": "Защита: <i>частокол</i> и <i>форт</i> не в счёт",
  "tactic.surprise_assault": "Успех: 🎲 4, 5 и 6",
  "terrain.desert": "",

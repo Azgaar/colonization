@@ -249,7 +249,7 @@ const nodes: { [K in Node['n']]: Fn<K> } = {
     if (p !== null) for (const r of RESOURCES) s.players[p].wh[r] += n.wh[r] ?? 0;
   },
   raidAll(s) { push(s, ...s.settlements.filter((x) => x.alive).map((x) => ({ t: 'raid', n: x.n }))); },
-  breakAlliances(s, n) { for (const x of s.settlements) if (x.alive && x.ally !== null && combinedHostility(s, x.ally, x.tribe) >= n.min) x.ally = null; },
+  breakAlliances(s, n) { for (const x of s.settlements) if (x.alive && x.ally !== null && combinedHostility(s, x.ally, x.tribe) >= n.min) { log(s, { e: 'allianceLost', p: x.ally, settlement: x.n }); x.ally = null; } },
   nativeGifts(s, n) {
     for (const x of s.settlements) if (x.alive) {
       const col = nearestColony(s, x.cell);

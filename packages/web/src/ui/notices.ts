@@ -69,6 +69,8 @@ function single(x: Entry, at: number): Omit<Note, 'key'>[] {
     return [{ at, pic: art.agent(x.a[0]), ms: 10000, tone: x.hits ? 'good' : 'bad', cell: x.cell, ...(x.p === me || x.defender === me ? { only: 'page' as const } : {}), html: `<b>${head}</b>${bar(x.attack, 'atk')}${bar(x.defence, 'def')}<small>${x.dice.length ? `${dice(x.dice)} ` : ''}${x.hits ? t('reports.hits', { hits: x.hits }) : t('reports.no_success')}</small>` }];
   }
   if (x.e === 'plunder') return [{ at, mark: em(x.p!), tone: 'bad', html: `<b>${name(x.p!)}</b>${typeof x.from === 'number' ? t('notes.plunder', { from: name(x.from) }) : t('reports.takes')} ${icon(x.r, 18)}` }];
+  // An alliance ends quietly in the engine (the tribe grew hostile, an event, the village gone): it is told, as its allies leave the war.
+  if (x.e === 'allianceLost') { const v = D.settlements.find((q) => q.n === x.settlement); return v ? [{ at, pic: art.tribe(v.tribe), tone: x.p === me ? 'bad' : '', cell: v.cell, html: `<b>${t('notes.alliance_lost', { tribe: pick(D.names.tribes[v.tribe]), who: name(x.p!) })}</b>` }] : []; }
   if (x.e === 'toEurope') return [{ at, mark: em(x.p!), html: `<b>${name(x.p!)}</b>${t(x.token)} ${t('reports.sent_europe')}` }];
   if (x.e === 'round') return [{ at, only: 'toast', slim: true, mark: dial(x.n), html: `<b>${t('notes.new_round', { n: x.n, of: D.settings.rounds.max, year: year(x.n) })}</b>` }];
   if (x.e === 'war') return [{ at, pic: 'art/event/seven_years_war.webp', tone: 'bad', html: `<b>${t('war')}</b>${t('loyalist')}: ${x.loyalist === null ? t('none') : name(x.loyalist)}` }];

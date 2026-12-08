@@ -1,5 +1,5 @@
 /* The top line, the King's army box, the Governors sheet and the game menu. */
-import { hasLoyalist, warForces } from '@col/engine';
+import { hasLoyalist } from '@col/engine';
 import { $, cap, D, me, P, t } from '../data.ts';
 import type { Entry } from '../sim.ts';
 import { icon, mark } from '../icons.ts';
@@ -16,12 +16,12 @@ import { scoresTold } from './war.ts';
 /** The King's panel, short: the Royal Army (the barracks and the hostile natives), then you against the King in all, as the war would come now.
  *  What your side is made of is one quiet line under it; what limits militia and mercenaries is in its tooltip. The loyalist, whom the King does not attack, sees the army only. */
 function army() {
-  const A = Places.army(), war = D.settings.war, mine = Places.homes(), rc = icon('redcoat', 16);
+  const A = Places.army(), war = D.settings.war, rc = icon('redcoat', 16);
   const row = (k: string, v: string | number, why = '', cls = '') => `<dt class="${cls}"${why ? ` title="${why}"` : ''}>${k}</dt><dd class="${cls}"${why ? ` title="${why}"` : ''}>${v}</dd>`;
   const out = [row(t('top.barracks'), `${D.ref}${rc}`, t('top.barracks_why')),
     row(t('top.war_parties'), `+${A.hostile}${rc}`, t(war.nativeWarPath ? 'top.war_parties_why' : 'top.hostile_why', { n: war.hostileFrom, k: war.hostileCubes }))];
   if (A.loyal === me) return out.join('');
-  const f = warForces(Sim.s, me), held = mine.reduce((n, c) => n + c.defence, 0), king = mine.reduce((n, c) => n + (A.per[c.cell] || 0) * war.refStrength, 0);
+  const { forces: f, held, king } = Places.threat();
   const parts = [[f.agents, 'top.part_agents'], [f.militia.n, 'top.part_militia'], [f.mercenaries.n, 'top.part_mercenaries'], [f.braves * war.allyCubes, 'top.part_allies'], [held, 'top.part_colonies']] as const;
   const why = [t(`top.militia_by_${f.militia.by}`), t(`top.mercenaries_by_${f.mercenaries.by}`, { n: war.mercenaryGold })].join(' ');
   out.push(row(t('top.you_king'), `${f.total + held}${icon('power', 15)} / ${king}${icon('power', 15)}`, t('top.you_king_why'), 'sum'),
@@ -42,7 +42,7 @@ export function top() {
   // The final scores wait until the war has been told siege by siege. Under each score, the bells: the race to the war, and to the loyalist's seat.
   const told = scoresTold(), vp = (i: number) => (told ? D.players[i]!.score : '?');
   $('court').innerHTML = D.players.map((_, i) => `<button class="${i === me ? 'me' : ''}${i === who ? ' now' : ''}" data-sheet data-hvp="${i}" aria-label="${Places.plain(i)}. ${t('vp')}: ${vp(i)}. ${t('bells')}: ${D.players[i]!.bells}${i === A.loyal ? `. ${t('top.likely_loyalist')}` : ''}">${Places.em(i, 38)}${i === A.loyal ? `<span class="loy" title="${t('top.likely_loyalist')}">${icon('king', 11)}</span>` : ''}<span><b>${icon('vp', 17)}${vp(i)}</b><small title="${t('bells')}">${icon('bells', 13)}${D.players[i]!.bells}</small></span></button>`).join('') + `<button class="gear book" data-guide title="${t('guide.almanac')} (F1)" aria-label="${t('guide.almanac')}">${mark('almanac', 22)}</button><button class="gear" data-menu title="${t('title.options')}" aria-label="${t('title.options')}">${mark('options', 22)}</button>`;
-  $('king').hidden = !U.king || S.war >= 0 || !!S.card; $('king').innerHTML = `<h3>${t('top.estimate')}</h3><dl>${army()}</dl><p>${t('loyalist')}: <b>${A.loyal === null ? t('none') : Places.name(A.loyal)}</b>${A.loyal === me ? ` (${t('you')})` : ''}${fewest(A.loyal)}.</p>${hasLoyalist(Sim.s) ? `<p class="loyx">${t('top.loyalist_means', { loyal: D.settings.score.loyalistColony, patriot: D.settings.score.patriotColony, vp: icon('vp', 15), bells: icon('bells', 15) })}</p>` : ''}`;
+  $('king').hidden = !U.king || S.war >= 0 || !!S.card; $('king').innerHTML = `<h3>${t('top.estimate')}</h3><dl>${army()}</dl><p>${t('loyalist')}: <b>${A.loyal === null ? t('none') : Places.name(A.loyal)}</b>${A.loyal === me ? ` (${t('you')})` : ''}${fewest(A.loyal)}.</p>${hasLoyalist(Sim.s) ? `<p class="loyx">${t('top.loyalist_means', { loyal: D.settings.score.loyalistColony, patriot: D.settings.score.patriotColony, vp: icon('vp', 15), bells: icon('bells', 15) })}</p>` : ''}<p class="loyx">${t('top.vp_note')}</p>`;
   vpBox();
   $('sheet').className = `sheet${U.sheet ? ' on' : ''}`;
   $('sheet').innerHTML = `<button class="x" data-sheet>${t('close')}</button><h2>${t('rivals')}</h2>${D.players.map((p, i) => `<div class="riv${i === me ? ' me' : ''}"><span>${Places.name(i)}${i === me ? ` <small>(${t('you')})</small>` : ''}<small class="two-l"><span title="${t('top.agents')}">${icon('population', 15)}${p.agents}</span> <span title="${t('gold')}">${icon('gold', 15)}${p.gold}</span> <span title="${t('buildings')}">${icon('building', 15)}${p.buildings.length}</span> <span title="${t('fathers')}">${icon('fathers', 15)}${p.fathers.length}</span> <span title="${t('bells')}">${icon('bells', 15)}${p.bells}</span> <span title="${t('crosses')}">${icon('crosses', 15)}${p.crosses}</span></small></span><button class="v" data-vp="${i}" title="${t('vp')}">${icon('vp', 26)}${vp(i)}</button></div>`).join('')}${U.sheet && Dev.forecast ? foresight() : ''}${U.sheet ? chronicle() : ''}`;
