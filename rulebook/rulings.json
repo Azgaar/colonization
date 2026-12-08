@@ -92,16 +92,16 @@
     "ru": "Считаются только 🟥 на ячейке этой колонии, без карт лоялиста, только полными группами. Бонус входит в силу королевской армии, когда лоялист хочет забрать колонию."
   },
   "tactic.ships_of_the_line": {
-    "en": "Count the ocean cells among the eight around the colony, open sea and unexplored ocean included; whole pairs only. It applies even where the loyalist attacks alone, and is part of the Royal Army’s strength when the loyalist wants to take the colony.",
-    "ru": "Считайте клетки океана среди восьми соседних с колонией, включая открытое море и неоткрытый океан, только полными парами. Действует и там, где атакует один лоялист, и входит в силу королевской армии, когда лоялист хочет забрать колонию."
+    "en": "Count the ocean cells among the eight around the colony, open sea and unexplored ocean included. It applies even where the loyalist attacks alone, and is part of the Royal Army’s strength when the loyalist wants to take the colony.",
+    "ru": "Считайте клетки океана среди восьми соседних с колонией, включая открытое море и неоткрытый океан. Действует и там, где атакует один лоялист, и входит в силу королевской армии, когда лоялист хочет забрать колонию."
   },
   "tactic.native_scouts": {
     "en": "Only the terrain of the colony’s cell is lost. A card’s own terrain bonus, such as the highlander’s in the mountains, still counts.",
     "ru": "Теряется только местность клетки колонии. Собственный бонус карты за местность, например горца в горах, по-прежнему действует."
   },
   "tactic.hessian_mercenaries": {
-    "en": "The cubes join the barracks before the share-out and are shared out like all the others.",
-    "ru": "Кубики добавляются к армии до раздачи и раздаются вместе с остальными."
+    "en": "Every player counts, the loyalist included. The cubes join the barracks before the share-out and are shared out like all the others.",
+    "ru": "Считаются все игроки, включая лоялиста. Кубики добавляются к армии до раздачи и раздаются вместе с остальными."
   },
   "tactic.surprise_assault": {
     "en": "For the sieges of this war only.",

@@ -147,7 +147,7 @@ export interface PoiCardDef extends Named { flavor?: string; story?: string; do:
 export interface TribeDef extends Named { terrain: TerrainId; hostility: number; population: number; copies: number; loot: { gold?: number; res?: Resource; amount?: number } }
 export type TacticEffect =
   | { t: 'perCubes'; add: number; per: number } | { t: 'perOcean'; add: number; per: number }
-  | { t: 'noTerrain' } | { t: 'cubes'; add: number } | { t: 'successFrom'; faces: number[] }
+  | { t: 'noTerrain' } | { t: 'cubes'; add: number; perPlayer?: boolean } | { t: 'successFrom'; faces: number[] }
   | { t: 'noBuildings' } | { t: 'militiaPerCross'; value: number } | { t: 'minSuccesses'; value: number } | { t: 'none' };
 export interface TacticDef extends Named { effect: TacticEffect }
 export interface TerrainDef extends Named { yields: Icon[]; defence: number; move: number | 'all' }

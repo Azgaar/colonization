@@ -1020,7 +1020,7 @@ describe('War', () => {
     start(s);
     // War-path (DD-158): the hostile settlement's people join the pool, all on the colony nearest it.
     const pop = s.settlements.at(-1)!.pop;
-    expect(s.war!.pool).toBe(3 + 4 + pop);
+    expect(s.war!.pool).toBe(3 + 4 * 2 + pop);
   });
   it('[W-5] cubes are shared out evenly, the rest from the most rebellious, colony 1 first', () => {
     const s = eve(3);
@@ -1273,7 +1273,7 @@ describe('settings without a rule of their own', () => {
       s.war = { loyalist: null, tactic: 'ships_of_the_line', pool: 2, order: [0], turn: [0], sieges: [], hands: {}, gained: {}, swapped: {}, supply: { militia: 0, mercenary: 0 } };
       return siegeStrength(s, { owner: 0, cell: at(5, 5), slot: 1, cubes: 2, stacks: {}, betrayed: 0 }).ref;
     };
-    // 2 cubes at strength 1 (DD-49): 2 without the tactic, 6 with Ships of the Line's bonus.
-    expect([ref(), ref(defWith({ 'settings.war.refStrengthIncludesTactic': false }))]).toEqual([6, 2]);
+    // 2 cubes at strength 1 (DD-49): 2 without the tactic, 10 with Ships of the Line's bonus.
+    expect([ref(), ref(defWith({ 'settings.war.refStrengthIncludesTactic': false }))]).toEqual([10, 2]);
   });
 });

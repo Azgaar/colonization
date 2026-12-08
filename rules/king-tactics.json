@@ -24,13 +24,13 @@
       "copies": 1,
       "nickname": "Ships of the Line",
       "name": "Линейные корабли",
-      "effect": "Атака: +1 🗡️ за каждые 2 соседних {ocean}",
+      "effect": "Атака: +1 🗡️ за каждый соседний {ocean}",
       "$fx": {
         "t": "perOcean",
         "add": 1,
-        "per": 2
+        "per": 1
       },
-      "$checked": "64fbe7823f"
+      "$checked": "1dca96a9af"
     },
     {
       "copies": 1,
@@ -46,12 +46,13 @@
       "copies": 1,
       "nickname": "Hessian Mercenaries",
       "name": "Гессенские наёмники",
-      "effect": "Армия Короля: +4 🟥",
+      "effect": "Армия Короля: +4 🟥 за каждого игрока",
       "$fx": {
         "t": "cubes",
-        "add": 4
+        "add": 4,
+        "perPlayer": true
       },
-      "$checked": "43976230f2"
+      "$checked": "0428154554"
     },
     {
       "copies": 1,

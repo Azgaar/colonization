@@ -77,7 +77,7 @@ task('warStart', (s, t) => {
   s.war = { loyalist, tactic: id, pool: 0, order, turn, sieges: [], hands: {}, gained: {}, swapped: {}, supply: { militia: set.militiaCards, mercenary: set.mercenaryCards } };
   const eff = tactic(s);
   const hostile = set.nativeWarPath ? 0 : count(s.settlements, (x) => x.alive && s.hostility[x.tribe] >= set.hostileFrom);
-  s.war.pool = s.ref + hostile * set.hostileCubes + (eff.t === 'cubes' ? eff.add : 0);
+  s.war.pool = s.ref + hostile * set.hostileCubes + (eff.t === 'cubes' ? eff.add * (eff.perPlayer ? n : 1) : 0);
   // Every colony has its slot, numbered in founding order: the patriots' from the most rebellious, then the loyalist's.
   // The table plays the sieges from the loyalist's colony 1, clockwise; no siege changes another, so the order changes no result.
   for (const p of [...order.filter((q) => q !== loyalist), ...(loyalist !== null ? [loyalist] : [])])

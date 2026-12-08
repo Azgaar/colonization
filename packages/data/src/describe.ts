@@ -164,9 +164,9 @@ export function describe(R: GameDef) {
     const e = t.effect as Any;
     switch (e.t) {
       case 'perCubes': return `Attack: ${sign(e.add)} 🗡️ for every ${e.per} 🟥 at the {colony}`;
-      case 'perOcean': return `Attack: ${sign(e.add)} 🗡️ for every ${e.per} {ocean} around the {colony}`;
+      case 'perOcean': return `Attack: ${sign(e.add)} 🗡️ for ${e.per === 1 ? 'each' : `every ${e.per}`} {ocean} around the {colony}`;
       case 'noTerrain': return 'Defence: no terrain bonus';
-      case 'cubes': return `+${e.add} 🟥 before they are dealt`;
+      case 'cubes': return `+${e.add} 🟥${e.perPlayer ? ' for each player' : ''} before they are dealt`;
       case 'successFrom': return `Success: ${e.faces.length === 1 ? 'only ' : ''}🎲 ${list(e.faces.map(String))}`;
       case 'noBuildings': return 'Defence: no <i>stockade</i> or <i>fort</i>';
       case 'militiaPerCross': return `Loyalist: ${e.value} militia for each ✝️`;

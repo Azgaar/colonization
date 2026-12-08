@@ -154,9 +154,9 @@ function war(tactic: string, prepare: (s: State) => void = () => {}, n = 2, ref 
 const finish = (s: State, ...dice: number[]) => { while (!s.over) { if (dice.length) rig(s, ...dice); act(s, legal(s).find((c) => c.c === 'pass' || c.n === 0 || c.c === 'skip')!); } return s.war!.sieges[0]; };
 const tactics: Record<string, () => void> = {
   line_infantry: () => { const s = war('line_infantry', undefined, 2, 7); expect(siegeStrength(s, s.war!.sieges[0]).attack.total).toBe(7 + 2); },
-  ships_of_the_line: () => { const s = war('ships_of_the_line'); expect(siegeStrength(s, s.war!.sieges[0]).attack.total).toBe(3 + 2); },
+  ships_of_the_line: () => { const s = war('ships_of_the_line'); expect(siegeStrength(s, s.war!.sieges[0]).attack.total).toBe(3 + 4); },
   native_scouts: () => { const d = (t: string) => { const s = war(t, (x) => { x.map.terrain[at(5, 5)] = 'mountains'; }); return siegeStrength(s, s.war!.sieges[0]).defence.total; }; expect([d('gentlemans_war'), d('native_scouts')]).toEqual([3, 1]); },
-  hessian_mercenaries: () => expect(war('hessian_mercenaries').war!.pool).toBe(7),
+  hessian_mercenaries: () => expect(war('hessian_mercenaries').war!.pool).toBe(3 + 4 * 2),
   surprise_assault: () => { expect(finish(war('surprise_assault', undefined, 2, 2), 4).fell).toBe(true); expect(finish(war('gentlemans_war', undefined, 2, 2), 4).fell).toBe(false); },
   siege_artillery: () => {
     const d = (t: string, k = false) => { const s = war(t, (x) => { build(x, 0, 'stockade', 'fort'); if (k) father(x, 0, 'thaddeus_kosciuszko'); }); return siegeStrength(s, s.war!.sieges[0]).defence.total; };

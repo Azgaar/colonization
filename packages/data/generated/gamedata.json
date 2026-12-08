@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "sourceHash": "1ef17842346da05c",
+ "sourceHash": "4bb8314717c13e65",
  "resources": {
   "food": {
    "id": "food",
@@ -4351,7 +4351,7 @@
    "effect": {
     "t": "perOcean",
     "add": 1,
-    "per": 2
+    "per": 1
    }
   },
   "native_scouts": {
@@ -4368,7 +4368,8 @@
    "en": "Hessian Mercenaries",
    "effect": {
     "t": "cubes",
-    "add": 4
+    "add": 4,
+    "perPlayer": true
    }
   },
   "surprise_assault": {
